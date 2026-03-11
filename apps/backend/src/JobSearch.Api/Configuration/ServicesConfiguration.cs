@@ -1,6 +1,7 @@
 using JobSearch.Api.Infrastructure.Logging;
 using JobSearch.Api.Interfaces;
 using JobSearch.Api.Services.Browser;
+using JobSearch.Api.Services.Browser.Popups;
 using JobSearch.Api.Services.Executors;
 using JobSearch.Api.Services.Jobs;
 
@@ -15,6 +16,9 @@ public static class ServicesConfiguration
 
         // Register Browser Automation
         services.AddSingleton<IBrowserAutomation, PlaywrightBrowserAutomation>();
+
+        // Register Popup Handler
+        services.AddScoped<LinkedinPopupHandler>();
 
         // Register Configuration Executors
         services.AddScoped<LinkedinConfigurationExecutor>();

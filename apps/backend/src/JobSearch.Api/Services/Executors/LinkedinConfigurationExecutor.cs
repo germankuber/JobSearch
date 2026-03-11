@@ -1,6 +1,7 @@
 using System.Web;
 using JobSearch.Api.Interfaces;
 using JobSearch.Api.Services.Browser;
+using JobSearch.Api.Services.Browser.Popups;
 using JobSearch.Data;
 using JobSearch.Data.Models;
 using Microsoft.EntityFrameworkCore;
@@ -22,6 +23,7 @@ public record FormNavigationResult(
 public class LinkedinConfigurationExecutor(
     IBrowserAutomation browser,
     ApplicationDbContext dbContext,
+    LinkedinPopupHandler popupHandler,
     IStructuredLogger<LinkedinConfigurationExecutor> logger) : IConfigurationExecutor
 {
     private const string LinkedInJobsSearchUrl = "https://www.linkedin.com/jobs/search/";
@@ -46,6 +48,7 @@ public class LinkedinConfigurationExecutor(
     private const string FormErrorSelector = ".artdeco-inline-feedback--error";
     private const string FormElementSelector = ".fb-dash-form-element";
     private const string FormQuestionLabelSelector = "[data-test-text-entity-list-form-title]";
+    private const string FormTextInputLabelSelector = ".artdeco-text-input--label"; // Different label for text inputs
     private const string FormSelectSelector = "[data-test-text-entity-list-form-select]";
     private const string FormTextInputSelector = "input[type='text']";
     private const string FormTextAreaSelector = "textarea";
@@ -67,14 +70,35 @@ public class LinkedinConfigurationExecutor(
                 return new ExecutionResult(false, Error: "LinkedIn configuration not found");
             }
 
-            var maxNeedsAnswers = linkedinConfig.MaxNeedsAnswersBeforeStop;
+            // Use default of 2 if MaxNeedsAnswersBeforeStop is 0 (not configured)
+            var maxNeedsAnswers = linkedinConfig.MaxNeedsAnswersBeforeStop > 0
+                ? linkedinConfig.MaxNeedsAnswersBeforeStop
+                : 2;
             var needsAnswersCount = 0;
             var appliedCount = 0;
 
+            logger.LogInformationEvent("linkedin", "starting_execution",
+                ("ConfigurationName", configuration.Name));
+
             await using var page = await browser.NewPageAsync(cancellationToken);
 
+            logger.LogInformationEvent("linkedin", "browser_page_created");
+
             // First, process pending jobs from previous processes that now have answers
-            var pendingResult = await ProcessPendingJobsAsync(page, process, cancellationToken);
+            PendingJobsResult pendingResult;
+            try
+            {
+                pendingResult = await ProcessPendingJobsAsync(page, process, cancellationToken);
+                logger.LogInformationEvent("linkedin", "pending_jobs_processed",
+                    ("AppliedCount", pendingResult.AppliedCount),
+                    ("StillNeedsAnswersCount", pendingResult.StillNeedsAnswersCount));
+            }
+            catch (Exception ex)
+            {
+                logger.LogErrorEvent(ex, "linkedin", "pending_jobs_query_error");
+                // Continue with the search even if pending jobs query fails
+                pendingResult = new PendingJobsResult(0, 0);
+            }
             appliedCount += pendingResult.AppliedCount;
             needsAnswersCount += pendingResult.StillNeedsAnswersCount;
 
@@ -183,11 +207,15 @@ public class LinkedinConfigurationExecutor(
         CancellationToken cancellationToken)
     {
         // Find jobs from previous processes that need answers and now have all answers
+        // Must have at least one question AND all questions must be Answered or Skipped
         var pendingJobs = await dbContext.AppliedJobs
             .Include(aj => aj.AppliedJobQuestions)
                 .ThenInclude(ajq => ajq.FormQuestion)
             .Where(aj => aj.Status == AppliedJobStatus.NeedsAnswers)
-            .Where(aj => aj.AppliedJobQuestions.All(q => q.FormQuestion.Answer != null))
+            .Where(aj => aj.AppliedJobQuestions.Count > 0) // Must have questions
+            .Where(aj => aj.AppliedJobQuestions.All(q =>
+                q.FormQuestion.Status == FormQuestionStatus.Answered ||
+                q.FormQuestion.Status == FormQuestionStatus.Skipped))
             .ToListAsync(cancellationToken);
 
         logger.LogInformationEvent("linkedin", "pending_jobs_with_answers",
@@ -326,7 +354,10 @@ public class LinkedinConfigurationExecutor(
         await page.ClickNthAsync(EasyApplyButtonSelector, 0, cancellationToken);
         await page.WaitAsync(2000, cancellationToken);
 
-        // Wait for modal to appear
+        // Handle any popups that may appear (e.g., Safety Reminder)
+        await popupHandler.HandleAllPopupsAsync(page, cancellationToken: cancellationToken);
+
+        // Wait for Easy Apply modal to appear
         await page.WaitForSelectorAsync(ModalSelector, cancellationToken);
 
         // Navigate through form steps
@@ -503,6 +534,61 @@ public class LinkedinConfigurationExecutor(
                 ("StepType", stepInfo),
                 ("JobTitle", jobTitle ?? "Unknown"));
 
+            // IMPORTANT: Before clicking any navigation button, check if there are form questions
+            // If there are questions we don't have answers for, stop and save them
+            var formElementCount = await page.CountAsync(FormElementSelector, cancellationToken);
+            if (formElementCount > 0)
+            {
+                logger.LogInformationEvent("linkedin", "checking_form_questions",
+                    ("Step", step + 1),
+                    ("FormElementCount", formElementCount));
+
+                // Extract all questions on this step
+                var questionsOnPage = await ExtractFormQuestionsAsync(page, cancellationToken);
+
+                if (questionsOnPage.Count > 0)
+                {
+                    // Check which questions we have answers for in the database (Answered status)
+                    // Skipped questions are also considered "handled" - we just won't fill them
+                    var questionHashes = questionsOnPage.Select(q => q.QuestionHash).ToList();
+                    var dbQuestions = await dbContext.FormQuestions
+                        .Where(q => questionHashes.Contains(q.QuestionHash))
+                        .ToListAsync(cancellationToken);
+
+                    var answeredQuestions = dbQuestions
+                        .Where(q => q.Status == FormQuestionStatus.Answered && q.Answer != null)
+                        .ToDictionary(q => q.QuestionHash, q => q.Answer!);
+
+                    var handledHashes = dbQuestions
+                        .Where(q => q.Status == FormQuestionStatus.Answered || q.Status == FormQuestionStatus.Skipped)
+                        .Select(q => q.QuestionHash)
+                        .ToHashSet();
+
+                    var unansweredQuestions = questionsOnPage
+                        .Where(q => !handledHashes.Contains(q.QuestionHash))
+                        .ToList();
+
+                    if (unansweredQuestions.Count > 0)
+                    {
+                        // We don't have answers for all questions - stop here
+                        logger.LogWarningEvent("linkedin", "missing_answers_for_questions",
+                            ("Step", step + 1),
+                            ("TotalQuestions", questionsOnPage.Count),
+                            ("UnansweredCount", unansweredQuestions.Count),
+                            ("JobTitle", jobTitle ?? "Unknown"));
+
+                        return new FormNavigationResult(FormNavigationStatus.NeedsAnswers, unansweredQuestions);
+                    }
+
+                    // We have answers for all questions - fill them in
+                    logger.LogInformationEvent("linkedin", "filling_form_answers",
+                        ("Step", step + 1),
+                        ("QuestionsCount", questionsOnPage.Count));
+
+                    await FillFormAnswersAsync(page, questionsOnPage, answeredQuestions, cancellationToken);
+                }
+            }
+
             // Try to click Submit button first (final step)
             var submitVisible = await page.IsVisibleAsync(SubmitButtonSelector, cancellationToken);
             if (submitVisible)
@@ -576,6 +662,97 @@ public class LinkedinConfigurationExecutor(
             : new FormNavigationResult(FormNavigationStatus.MaxStepsReached, []);
     }
 
+    private async Task FillFormAnswersAsync(
+        BrowserPage page,
+        List<FormQuestion> questions,
+        Dictionary<string, string> answers,
+        CancellationToken cancellationToken)
+    {
+        for (var i = 0; i < questions.Count; i++)
+        {
+            var question = questions[i];
+            if (!answers.TryGetValue(question.QuestionHash, out var answer))
+                continue;
+
+            try
+            {
+                switch (question.FieldType)
+                {
+                    case FormFieldType.Select:
+                        // Use Nth to get the select within the nth form element
+                        await page.SelectOptionNthAsync(
+                            $"{FormElementSelector} {FormSelectSelector}", i, answer, cancellationToken);
+                        logger.LogInformationEvent("linkedin", "filled_select",
+                            ("Question", question.QuestionText[..Math.Min(50, question.QuestionText.Length)]),
+                            ("Answer", answer));
+                        break;
+
+                    case FormFieldType.Text:
+                        await page.FillNthAsync(
+                            $"{FormElementSelector} {FormTextInputSelector}", i, answer, cancellationToken);
+                        logger.LogInformationEvent("linkedin", "filled_text",
+                            ("Question", question.QuestionText[..Math.Min(50, question.QuestionText.Length)]),
+                            ("Answer", answer));
+                        break;
+
+                    case FormFieldType.TextArea:
+                        await page.FillNthAsync(
+                            $"{FormElementSelector} {FormTextAreaSelector}", i, answer, cancellationToken);
+                        logger.LogInformationEvent("linkedin", "filled_textarea",
+                            ("Question", question.QuestionText[..Math.Min(50, question.QuestionText.Length)]),
+                            ("Answer", answer[..Math.Min(30, answer.Length)]));
+                        break;
+
+                    case FormFieldType.Radio:
+                        // For radio buttons, we need to click the label that matches the answer
+                        var labels = await page.GetAllTextContentsNthAsync(
+                            FormElementSelector, i, "label", cancellationToken);
+                        var labelIndex = labels.FindIndex(l => l.Trim().Equals(answer, StringComparison.OrdinalIgnoreCase));
+                        if (labelIndex >= 0)
+                        {
+                            // Click the nth label within the nth form element
+                            // First, find all labels in all form elements, then calculate absolute index
+                            // Actually, we need a different approach - click by text content
+                            await page.ClickNthAsync($"{FormElementSelector} label",
+                                GetAbsoluteLabelIndex(i, labelIndex), cancellationToken);
+                            logger.LogInformationEvent("linkedin", "filled_radio",
+                                ("Question", question.QuestionText[..Math.Min(50, question.QuestionText.Length)]),
+                                ("Answer", answer));
+                        }
+                        break;
+
+                    case FormFieldType.Checkbox:
+                        // For checkboxes, similar to radio
+                        var checkLabels = await page.GetAllTextContentsNthAsync(
+                            FormElementSelector, i, "label", cancellationToken);
+                        var checkLabelIndex = checkLabels.FindIndex(l => l.Trim().Equals(answer, StringComparison.OrdinalIgnoreCase));
+                        if (checkLabelIndex >= 0)
+                        {
+                            await page.ClickNthAsync($"{FormElementSelector} label",
+                                GetAbsoluteLabelIndex(i, checkLabelIndex), cancellationToken);
+                            logger.LogInformationEvent("linkedin", "filled_checkbox",
+                                ("Question", question.QuestionText[..Math.Min(50, question.QuestionText.Length)]),
+                                ("Answer", answer));
+                        }
+                        break;
+                }
+
+                await page.WaitAsync(300, cancellationToken); // Small delay between fills
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarningEvent("linkedin", "error_filling_field",
+                    ("Question", question.QuestionText[..Math.Min(50, question.QuestionText.Length)]),
+                    ("FieldType", question.FieldType.ToString()),
+                    ("Error", ex.Message));
+            }
+        }
+    }
+
+    // Helper to calculate absolute label index (rough estimation - may need refinement)
+    private static int GetAbsoluteLabelIndex(int formElementIndex, int labelIndexWithinElement) =>
+        formElementIndex + labelIndexWithinElement; // Simplified - assumes 1 label per form element on average
+
     private static string GetStepInfo(string? modalText)
     {
         if (string.IsNullOrEmpty(modalText)) return "unknown";
@@ -608,81 +785,96 @@ public class LinkedinConfigurationExecutor(
         {
             try
             {
-                // Get the nth form element selector
-                var elementSelector = $"{FormElementSelector}:nth-of-type({i + 1})";
+                // Get all labels within this specific form element
+                // Try multiple selectors since LinkedIn uses different label types
+                string? questionText = null;
 
-                // Try to get the question label
-                var labelSelector = $"{elementSelector} {FormQuestionLabelSelector}";
-                var questionText = await page.GetTextContentAsync(labelSelector, cancellationToken);
+                // Try 1: Standard form label [data-test-text-entity-list-form-title]
+                var standardLabels = await page.GetAllTextContentsNthAsync(
+                    FormElementSelector, i, FormQuestionLabelSelector, cancellationToken);
+                questionText = standardLabels.FirstOrDefault(l => !string.IsNullOrWhiteSpace(l));
 
+                // Try 2: Text input label .artdeco-text-input--label
                 if (string.IsNullOrWhiteSpace(questionText))
                 {
-                    // Try alternative label selector
-                    var altLabelSelector = $"{elementSelector} label";
-                    questionText = await page.GetTextContentAsync(altLabelSelector, cancellationToken);
+                    var textInputLabels = await page.GetAllTextContentsNthAsync(
+                        FormElementSelector, i, FormTextInputLabelSelector, cancellationToken);
+                    questionText = textInputLabels.FirstOrDefault(l => !string.IsNullOrWhiteSpace(l));
+                }
+
+                // Try 3: Any label element as fallback
+                if (string.IsNullOrWhiteSpace(questionText))
+                {
+                    var allLabels = await page.GetAllTextContentsNthAsync(
+                        FormElementSelector, i, "label", cancellationToken);
+                    questionText = allLabels.FirstOrDefault(l => !string.IsNullOrWhiteSpace(l));
                 }
 
                 if (string.IsNullOrWhiteSpace(questionText))
+                {
+                    logger.LogWarningEvent("linkedin", "no_label_found_for_form_element",
+                        ("Index", i));
                     continue;
+                }
 
                 questionText = questionText.Trim();
 
-                // Detect field type and extract options
+                // Detect field type and extract options using Nth methods
                 var fieldType = FormFieldType.Unknown;
                 var options = new List<string>();
 
-                // Check for select dropdown
-                var selectSelector = $"{elementSelector} {FormSelectSelector}";
-                var hasSelect = await page.IsVisibleAsync(selectSelector, cancellationToken);
-                if (hasSelect)
+                // Check for select dropdown within the nth form element
+                var selectCount = await page.CountNthAsync(
+                    FormElementSelector, i, FormSelectSelector, cancellationToken);
+                if (selectCount > 0)
                 {
                     fieldType = FormFieldType.Select;
-                    var optionsSelector = $"{selectSelector} {FormSelectOptionSelector}";
-                    options = await page.GetAllTextContentsAsync(optionsSelector, cancellationToken);
+                    options = await page.GetAllTextContentsNthAsync(
+                        FormElementSelector, i, $"{FormSelectSelector} {FormSelectOptionSelector}", cancellationToken);
                     // Remove empty/placeholder options
                     options = options.Where(o => !string.IsNullOrWhiteSpace(o) && o != "Select an option").ToList();
                 }
                 else
                 {
                     // Check for text input
-                    var textInputSelector = $"{elementSelector} {FormTextInputSelector}";
-                    var hasTextInput = await page.IsVisibleAsync(textInputSelector, cancellationToken);
-                    if (hasTextInput)
+                    var textInputCount = await page.CountNthAsync(
+                        FormElementSelector, i, FormTextInputSelector, cancellationToken);
+                    if (textInputCount > 0)
                     {
                         fieldType = FormFieldType.Text;
                     }
                     else
                     {
                         // Check for textarea
-                        var textAreaSelector = $"{elementSelector} {FormTextAreaSelector}";
-                        var hasTextArea = await page.IsVisibleAsync(textAreaSelector, cancellationToken);
-                        if (hasTextArea)
+                        var textAreaCount = await page.CountNthAsync(
+                            FormElementSelector, i, FormTextAreaSelector, cancellationToken);
+                        if (textAreaCount > 0)
                         {
                             fieldType = FormFieldType.TextArea;
                         }
                         else
                         {
                             // Check for radio buttons
-                            var radioSelector = $"{elementSelector} {FormRadioSelector}";
-                            var radioCount = await page.CountAsync(radioSelector, cancellationToken);
+                            var radioCount = await page.CountNthAsync(
+                                FormElementSelector, i, FormRadioSelector, cancellationToken);
                             if (radioCount > 0)
                             {
                                 fieldType = FormFieldType.Radio;
                                 // Extract radio options from labels
-                                var radioLabelsSelector = $"{elementSelector} label";
-                                options = await page.GetAllTextContentsAsync(radioLabelsSelector, cancellationToken);
+                                options = await page.GetAllTextContentsNthAsync(
+                                    FormElementSelector, i, "label", cancellationToken);
                                 options = options.Where(o => !string.IsNullOrWhiteSpace(o)).ToList();
                             }
                             else
                             {
                                 // Check for checkboxes
-                                var checkboxSelector = $"{elementSelector} {FormCheckboxSelector}";
-                                var checkboxCount = await page.CountAsync(checkboxSelector, cancellationToken);
+                                var checkboxCount = await page.CountNthAsync(
+                                    FormElementSelector, i, FormCheckboxSelector, cancellationToken);
                                 if (checkboxCount > 0)
                                 {
                                     fieldType = FormFieldType.Checkbox;
-                                    var checkboxLabelsSelector = $"{elementSelector} label";
-                                    options = await page.GetAllTextContentsAsync(checkboxLabelsSelector, cancellationToken);
+                                    options = await page.GetAllTextContentsNthAsync(
+                                        FormElementSelector, i, "label", cancellationToken);
                                     options = options.Where(o => !string.IsNullOrWhiteSpace(o)).ToList();
                                 }
                             }

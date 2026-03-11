@@ -25,12 +25,32 @@ public class FormQuestionConfiguration : IEntityTypeConfiguration<FormQuestion>
             .HasMaxLength(20);
 
         builder.Property(fq => fq.Options)
-            .HasMaxLength(2000);
+            .HasColumnType("text");
 
         builder.Property(fq => fq.Answer)
             .HasMaxLength(500);
 
-        // Unique index on hash for fast lookup
-        builder.HasIndex(fq => fq.QuestionHash).IsUnique();
+        builder.Property(fq => fq.Status)
+            .HasConversion<string>()
+            .HasMaxLength(20);
+
+        builder.Property(fq => fq.Scope)
+            .HasConversion<string>()
+            .HasMaxLength(20);
+
+        // Relationships
+        builder.HasOne(fq => fq.Provider)
+            .WithMany()
+            .HasForeignKey(fq => fq.ProviderId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.HasOne(fq => fq.Configuration)
+            .WithMany()
+            .HasForeignKey(fq => fq.ConfigurationId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        // Unique index: same question hash per provider+configuration scope
+        builder.HasIndex(fq => new { fq.QuestionHash, fq.ProviderId, fq.ConfigurationId })
+            .IsUnique();
     }
 }

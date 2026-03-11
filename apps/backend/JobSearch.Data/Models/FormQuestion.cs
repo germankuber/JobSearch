@@ -12,6 +12,20 @@ public enum FormFieldType
     Unknown
 }
 
+public enum FormQuestionStatus
+{
+    Pending,    // Question discovered, waiting for user to provide answer
+    Answered,   // User provided an answer
+    Skipped     // User decided to skip this question
+}
+
+public enum FormQuestionScope
+{
+    Unset,          // Not yet assigned - user needs to decide scope
+    Provider,       // Answer applies to all configurations for this provider (e.g., email, phone)
+    Configuration   // Answer is specific to a particular configuration
+}
+
 public class FormQuestion
 {
     public Guid Id { get; set; }
@@ -29,7 +43,6 @@ public class FormQuestion
     /// <summary>
     /// JSON array of options for select/radio fields. E.g., ["Yes", "No"]
     /// </summary>
-    [MaxLength(2000)]
     public string? Options { get; set; }
 
     public DateTime FirstSeenAt { get; set; } = DateTime.UtcNow;
@@ -40,7 +53,29 @@ public class FormQuestion
     [MaxLength(500)]
     public string? Answer { get; set; }
 
-    // Navigation property
+    /// <summary>
+    /// Status of the question: Pending, Answered, or Skipped
+    /// </summary>
+    public FormQuestionStatus Status { get; set; } = FormQuestionStatus.Pending;
+
+    /// <summary>
+    /// Scope of the question: Unset (default), Provider (global), or Configuration (specific)
+    /// </summary>
+    public FormQuestionScope Scope { get; set; } = FormQuestionScope.Unset;
+
+    /// <summary>
+    /// The provider this question belongs to (when Scope is Provider)
+    /// </summary>
+    public Guid? ProviderId { get; set; }
+
+    /// <summary>
+    /// The specific configuration this question belongs to (when Scope is Configuration)
+    /// </summary>
+    public Guid? ConfigurationId { get; set; }
+
+    // Navigation properties
+    public Provider? Provider { get; set; }
+    public Configuration? Configuration { get; set; }
     public ICollection<AppliedJobQuestion> AppliedJobQuestions { get; set; } = [];
 
     public static string ComputeQuestionHash(string questionText)

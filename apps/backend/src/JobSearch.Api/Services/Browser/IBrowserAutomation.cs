@@ -23,6 +23,14 @@ public interface IBrowserPage : IAsyncDisposable
     Task SelectOptionAsync(string selector, string value, CancellationToken cancellationToken = default);
     Task<string?> GetAttributeAsync(string selector, string attribute, CancellationToken cancellationToken = default);
     Task<List<string>> GetAllTextContentsAsync(string selector, CancellationToken cancellationToken = default);
+
+    // Nth element methods - for handling multiple elements with same selector
+    Task<string?> GetTextContentNthAsync(string selector, int index, CancellationToken cancellationToken = default);
+    Task<bool> IsVisibleNthAsync(string selector, int index, CancellationToken cancellationToken = default);
+    Task<int> CountNthAsync(string parentSelector, int parentIndex, string childSelector, CancellationToken cancellationToken = default);
+    Task<List<string>> GetAllTextContentsNthAsync(string parentSelector, int parentIndex, string childSelector, CancellationToken cancellationToken = default);
+    Task FillNthAsync(string selector, int index, string value, CancellationToken cancellationToken = default);
+    Task SelectOptionNthAsync(string selector, int index, string value, CancellationToken cancellationToken = default);
 }
 
 public class BrowserPage(IBrowserPage page) : IAsyncDisposable
@@ -71,6 +79,24 @@ public class BrowserPage(IBrowserPage page) : IAsyncDisposable
 
     public Task<List<string>> GetAllTextContentsAsync(string selector, CancellationToken cancellationToken = default) =>
         page.GetAllTextContentsAsync(selector, cancellationToken);
+
+    public Task<string?> GetTextContentNthAsync(string selector, int index, CancellationToken cancellationToken = default) =>
+        page.GetTextContentNthAsync(selector, index, cancellationToken);
+
+    public Task<bool> IsVisibleNthAsync(string selector, int index, CancellationToken cancellationToken = default) =>
+        page.IsVisibleNthAsync(selector, index, cancellationToken);
+
+    public Task<int> CountNthAsync(string parentSelector, int parentIndex, string childSelector, CancellationToken cancellationToken = default) =>
+        page.CountNthAsync(parentSelector, parentIndex, childSelector, cancellationToken);
+
+    public Task<List<string>> GetAllTextContentsNthAsync(string parentSelector, int parentIndex, string childSelector, CancellationToken cancellationToken = default) =>
+        page.GetAllTextContentsNthAsync(parentSelector, parentIndex, childSelector, cancellationToken);
+
+    public Task FillNthAsync(string selector, int index, string value, CancellationToken cancellationToken = default) =>
+        page.FillNthAsync(selector, index, value, cancellationToken);
+
+    public Task SelectOptionNthAsync(string selector, int index, string value, CancellationToken cancellationToken = default) =>
+        page.SelectOptionNthAsync(selector, index, value, cancellationToken);
 
     public ValueTask DisposeAsync() => page.DisposeAsync();
 }

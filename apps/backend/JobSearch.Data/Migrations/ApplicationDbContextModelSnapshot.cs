@@ -141,6 +141,9 @@ namespace JobSearch.Data.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<Guid?>("ConfigurationId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("FieldType")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -150,8 +153,10 @@ namespace JobSearch.Data.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Options")
-                        .HasMaxLength(2000)
-                        .HasColumnType("character varying(2000)");
+                        .HasColumnType("text");
+
+                    b.Property<Guid?>("ProviderId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("QuestionHash")
                         .IsRequired()
@@ -163,9 +168,23 @@ namespace JobSearch.Data.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<string>("Scope")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("QuestionHash")
+                    b.HasIndex("ConfigurationId");
+
+                    b.HasIndex("ProviderId");
+
+                    b.HasIndex("QuestionHash", "ProviderId", "ConfigurationId")
                         .IsUnique();
 
                     b.ToTable("FormQuestions", (string)null);
@@ -311,6 +330,23 @@ namespace JobSearch.Data.Migrations
                         .HasForeignKey("ProviderId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("Provider");
+                });
+
+            modelBuilder.Entity("JobSearch.Data.Models.FormQuestion", b =>
+                {
+                    b.HasOne("JobSearch.Data.Models.Configuration", "Configuration")
+                        .WithMany()
+                        .HasForeignKey("ConfigurationId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("JobSearch.Data.Models.Provider", "Provider")
+                        .WithMany()
+                        .HasForeignKey("ProviderId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Configuration");
 
                     b.Navigation("Provider");
                 });

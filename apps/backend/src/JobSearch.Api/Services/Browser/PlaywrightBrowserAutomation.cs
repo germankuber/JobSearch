@@ -100,5 +100,23 @@ internal class PlaywrightPage(IPage page) : IBrowserPage
     public async Task<List<string>> GetAllTextContentsAsync(string selector, CancellationToken cancellationToken = default) =>
         (await page.Locator(selector).AllTextContentsAsync()).ToList();
 
+    public async Task<string?> GetTextContentNthAsync(string selector, int index, CancellationToken cancellationToken = default) =>
+        await page.Locator(selector).Nth(index).TextContentAsync();
+
+    public async Task<bool> IsVisibleNthAsync(string selector, int index, CancellationToken cancellationToken = default) =>
+        await page.Locator(selector).Nth(index).IsVisibleAsync();
+
+    public async Task<int> CountNthAsync(string parentSelector, int parentIndex, string childSelector, CancellationToken cancellationToken = default) =>
+        await page.Locator(parentSelector).Nth(parentIndex).Locator(childSelector).CountAsync();
+
+    public async Task<List<string>> GetAllTextContentsNthAsync(string parentSelector, int parentIndex, string childSelector, CancellationToken cancellationToken = default) =>
+        (await page.Locator(parentSelector).Nth(parentIndex).Locator(childSelector).AllTextContentsAsync()).ToList();
+
+    public async Task FillNthAsync(string selector, int index, string value, CancellationToken cancellationToken = default) =>
+        await page.Locator(selector).Nth(index).FillAsync(value);
+
+    public async Task SelectOptionNthAsync(string selector, int index, string value, CancellationToken cancellationToken = default) =>
+        await page.Locator(selector).Nth(index).SelectOptionAsync(value);
+
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 }
