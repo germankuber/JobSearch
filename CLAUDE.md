@@ -115,16 +115,61 @@ public Task<IResult> OnHandle(GetHelloQuery request, CancellationToken cancellat
 
 ---
 
-## TypeScript Generation
+## TypeScript Generation & Frontend API Usage
 
 The project uses NSwag to generate TypeScript clients from the OpenAPI specification.
 
 **Configuration**: `apps/backend/nswag.json`
 **Output**: `apps/frontend/src/services/api/JobSearchApiClient.ts`
 
-To generate the TypeScript client:
-1. Run the backend: `dotnet run --project apps/backend/src/JobSearch.Api`
-2. Run NSwag: `nswag run apps/backend/nswag.json`
+### IMPORTANT: Always Use Generated Client
+
+**NEVER create manual API files or fetch calls.** Always use the NSwag-generated client:
+
+```typescript
+// CORRECT - Use generated client
+import { ProvidersClient } from "@/services/api/JobSearchApiClient";
+
+const client = new ProvidersClient();
+const response = await client.getAllProviders();
+
+// WRONG - Never create manual fetch calls
+const response = await fetch("/api/providers"); // DO NOT DO THIS
+```
+
+### Workflow for API Changes
+
+**IMPORTANT**: After ANY backend endpoint change (add, modify, delete), you MUST follow this workflow:
+
+1. **Make backend changes** (add/modify/delete endpoints)
+2. **Build backend**: `dotnet build apps/backend/JobSearch.slnx`
+3. **Restart backend**: (user restarts manually or `dotnet run --project apps/backend/src/JobSearch.Api`)
+4. **Regenerate client**: `nswag run apps/backend/nswag.json`
+5. **Run frontend check**: `cd apps/frontend && pnpm check`
+   - If typecheck fails: Fix broken references in frontend code
+   - If lint fails: Fix linting issues
+6. **Verify build**: `pnpm build`
+
+This workflow ensures:
+- The frontend TypeScript client is always in sync with the backend API
+- Breaking changes are caught immediately by type checking
+- No orphaned references to deleted endpoints remain
+
+### Proxy Configuration
+
+The frontend uses Vite proxy to forward `/api` requests to the backend:
+
+```typescript
+// vite.config.ts - Already configured
+proxy: {
+  '/api': {
+    target: 'http://localhost:5000',
+    changeOrigin: true,
+  },
+}
+```
+
+The generated client automatically uses `/api` prefix, which gets proxied to the backend.
 
 ---
 
@@ -151,6 +196,15 @@ pnpm dev
 
 # Build
 pnpm build
+
+# Type checking (catches API client mismatches)
+pnpm typecheck
+
+# Linting
+pnpm lint
+
+# Full check (typecheck + lint)
+pnpm check
 ```
 
 ---

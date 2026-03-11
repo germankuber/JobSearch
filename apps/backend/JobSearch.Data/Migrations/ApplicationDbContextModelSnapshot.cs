@@ -23,6 +23,37 @@ namespace JobSearch.Data.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "vector");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("JobSearch.Data.Models.Configuration", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("ProviderId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProviderId");
+
+                    b.ToTable("Configurations", (string)null);
+                });
+
             modelBuilder.Entity("JobSearch.Data.Models.LinkedinConfiguration", b =>
                 {
                     b.Property<Guid>("Id")
@@ -37,27 +68,15 @@ namespace JobSearch.Data.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<Guid>("ConfigurationId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Country")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("Description")
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)");
-
                     b.Property<bool>("EasyApply")
                         .HasColumnType("boolean");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
-
-                    b.Property<Guid>("ProviderId")
-                        .HasColumnType("uuid");
 
                     b.Property<string>("Skill")
                         .HasMaxLength(200)
@@ -68,14 +87,12 @@ namespace JobSearch.Data.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
-                    b.Property<DateTime?>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone");
-
                     b.HasKey("Id");
 
-                    b.HasIndex("ProviderId");
+                    b.HasIndex("ConfigurationId")
+                        .IsUnique();
 
-                    b.ToTable("LinkedinConfigurations");
+                    b.ToTable("LinkedinConfigurations", (string)null);
                 });
 
             modelBuilder.Entity("JobSearch.Data.Models.Provider", b =>
@@ -98,7 +115,7 @@ namespace JobSearch.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Providers");
+                    b.ToTable("Providers", (string)null);
 
                     b.HasData(
                         new
@@ -110,10 +127,10 @@ namespace JobSearch.Data.Migrations
                         });
                 });
 
-            modelBuilder.Entity("JobSearch.Data.Models.LinkedinConfiguration", b =>
+            modelBuilder.Entity("JobSearch.Data.Models.Configuration", b =>
                 {
                     b.HasOne("JobSearch.Data.Models.Provider", "Provider")
-                        .WithMany("LinkedinConfigurations")
+                        .WithMany("Configurations")
                         .HasForeignKey("ProviderId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -121,9 +138,25 @@ namespace JobSearch.Data.Migrations
                     b.Navigation("Provider");
                 });
 
+            modelBuilder.Entity("JobSearch.Data.Models.LinkedinConfiguration", b =>
+                {
+                    b.HasOne("JobSearch.Data.Models.Configuration", "Configuration")
+                        .WithOne("LinkedinConfiguration")
+                        .HasForeignKey("JobSearch.Data.Models.LinkedinConfiguration", "ConfigurationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Configuration");
+                });
+
+            modelBuilder.Entity("JobSearch.Data.Models.Configuration", b =>
+                {
+                    b.Navigation("LinkedinConfiguration");
+                });
+
             modelBuilder.Entity("JobSearch.Data.Models.Provider", b =>
                 {
-                    b.Navigation("LinkedinConfigurations");
+                    b.Navigation("Configurations");
                 });
 #pragma warning restore 612, 618
         }

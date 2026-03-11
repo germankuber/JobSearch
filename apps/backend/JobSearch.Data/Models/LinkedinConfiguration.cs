@@ -7,13 +7,6 @@ public class LinkedinConfiguration
     public Guid Id { get; set; }
 
     [Required]
-    [MaxLength(100)]
-    public string Name { get; set; } = string.Empty;
-
-    [MaxLength(500)]
-    public string? Description { get; set; }
-
-    [Required]
     [MaxLength(200)]
     public string Title { get; set; } = string.Empty;
 
@@ -31,13 +24,9 @@ public class LinkedinConfiguration
 
     public bool EasyApply { get; set; }
 
-    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-
-    public DateTime? UpdatedAt { get; set; }
-
-    // Foreign key
-    public Guid ProviderId { get; set; }
+    // Foreign key to Configuration (one-to-one)
+    public Guid ConfigurationId { get; set; }
 
     // Navigation property
-    public Provider Provider { get; set; } = null!;
+    public Configuration Configuration { get; set; } = null!;
 }

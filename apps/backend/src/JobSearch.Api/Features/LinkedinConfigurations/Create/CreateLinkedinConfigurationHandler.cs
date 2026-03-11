@@ -1,6 +1,7 @@
 using JobSearch.Api.Interfaces;
 using JobSearch.Data;
 using JobSearch.Data.Models;
+using ConfigurationEntity = JobSearch.Data.Models.Configuration;
 
 namespace JobSearch.Api.Features.LinkedinConfigurations.Create;
 
@@ -9,34 +10,43 @@ public class CreateLinkedinConfigurationHandler(ApplicationDbContext dbContext)
 {
     public async Task<IResult> OnHandle(CreateLinkedinConfigurationCommand request, CancellationToken cancellationToken)
     {
-        var configuration = new LinkedinConfiguration
+        // Create the base Configuration
+        var configuration = new ConfigurationEntity
         {
             Id = Guid.NewGuid(),
             ProviderId = ProviderIds.LinkedIn,
             Name = request.Name,
             Description = request.Description,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        // Create the LinkedIn-specific configuration
+        var linkedinConfiguration = new LinkedinConfiguration
+        {
+            Id = Guid.NewGuid(),
+            ConfigurationId = configuration.Id,
             Title = request.Title,
             Skill = request.Skill,
             Company = request.Company,
             City = request.City,
             Country = request.Country,
-            EasyApply = request.EasyApply,
-            CreatedAt = DateTime.UtcNow
+            EasyApply = request.EasyApply
         };
 
-        dbContext.LinkedinConfigurations.Add(configuration);
+        dbContext.Configurations.Add(configuration);
+        dbContext.LinkedinConfigurations.Add(linkedinConfiguration);
         await dbContext.SaveChangesAsync(cancellationToken);
 
         var response = new CreateLinkedinConfigurationResponse(
             configuration.Id,
             configuration.Name,
             configuration.Description,
-            configuration.Title,
-            configuration.Skill,
-            configuration.Company,
-            configuration.City,
-            configuration.Country,
-            configuration.EasyApply,
+            linkedinConfiguration.Title,
+            linkedinConfiguration.Skill,
+            linkedinConfiguration.Company,
+            linkedinConfiguration.City,
+            linkedinConfiguration.Country,
+            linkedinConfiguration.EasyApply,
             configuration.CreatedAt);
 
         return Results.Created($"/api/linkedin-configurations/{configuration.Id}", response);

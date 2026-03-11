@@ -6,6 +6,7 @@ namespace JobSearch.Data;
 public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : DbContext(options)
 {
     public DbSet<Provider> Providers { get; set; }
+    public DbSet<Configuration> Configurations { get; set; }
     public DbSet<LinkedinConfiguration> LinkedinConfigurations { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
@@ -18,6 +19,11 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         {
             builder.HasPostgresExtension("vector");
         }
+
+        // Configure ProviderType enum to be stored as string
+        builder.Entity<Provider>()
+            .Property(p => p.Name)
+            .HasConversion<string>();
 
         builder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
     }

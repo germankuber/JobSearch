@@ -1,3 +1,5 @@
+using JobSearch.Data.Models;
+
 namespace JobSearch.Api.Features.Providers.GetAll;
 
 public record GetAllProvidersResponse(
@@ -5,6 +7,6 @@ public record GetAllProvidersResponse(
 
 public record ProviderDto(
     Guid Id,
-    string Name,
+    ProviderType Name,
     string? Description,
     DateTime CreatedAt);

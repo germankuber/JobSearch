@@ -8,6 +8,8 @@ public class ProviderConfiguration : IEntityTypeConfiguration<Provider>
 {
     public void Configure(EntityTypeBuilder<Provider> builder)
     {
+        builder.ToTable("Providers");
+
         builder.HasKey(x => x.Id);
 
         builder.Property(x => x.Name)
@@ -20,17 +22,12 @@ public class ProviderConfiguration : IEntityTypeConfiguration<Provider>
         builder.Property(x => x.CreatedAt)
             .IsRequired();
 
-        builder.HasMany(x => x.LinkedinConfigurations)
-            .WithOne(x => x.Provider)
-            .HasForeignKey(x => x.ProviderId)
-            .OnDelete(DeleteBehavior.Cascade);
-
         // Seed data
         builder.HasData(
             new Provider
             {
                 Id = ProviderIds.LinkedIn,
-                Name = "LinkedIn",
+                Name = ProviderType.LinkedIn,
                 Description = "LinkedIn job search provider",
                 CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc)
             }

@@ -2,6 +2,8 @@ import { createBrowserRouter } from "react-router-dom";
 import { MainLayout } from "@/widgets/layout";
 import { DashboardPage } from "@/pages/dashboard";
 import { ConfigurationsPage } from "@/pages/configurations";
+import { SelectProviderPage } from "@/pages/configurations/new";
+import { LinkedinConfigPage } from "@/pages/configurations/new/linkedin";
 
 export const router = createBrowserRouter([
   {
@@ -15,6 +17,14 @@ export const router = createBrowserRouter([
       {
         path: "configurations",
         element: <ConfigurationsPage />,
+      },
+      {
+        path: "configurations/new",
+        element: <SelectProviderPage />,
+      },
+      {
+        path: "configurations/new/linkedin",
+        element: <LinkedinConfigPage />,
       },
     ],
   },

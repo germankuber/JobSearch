@@ -6,9 +6,7 @@ public class Provider
 {
     public Guid Id { get; set; }
 
-    [Required]
-    [MaxLength(100)]
-    public string Name { get; set; } = string.Empty;
+    public ProviderType Name { get; set; }
 
     [MaxLength(500)]
     public string? Description { get; set; }
@@ -16,7 +14,7 @@ public class Provider
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     // Navigation properties
-    public List<LinkedinConfiguration> LinkedinConfigurations { get; set; } = [];
+    public List<Configuration> Configurations { get; set; } = [];
 }
 
 // Fixed IDs for providers

@@ -1,6 +1,8 @@
+using System.Text.Json.Serialization;
 using JobSearch.Api.Configuration;
 using JobSearch.Api.Infrastructure.Logging;
 using JobSearch.Api.Interfaces;
+using JobSearch.Api.Services.Executors;
 using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -18,6 +20,12 @@ Log.Logger = new LoggerConfiguration()
 
 builder.Host.UseSerilog();
 
+// Configure JSON serialization - enums as strings
+builder.Services.ConfigureHttpJsonOptions(options =>
+{
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
+});
+
 // Add services
 builder.Services.ConfigureEfCore(builder.Configuration);
 builder.Services.ConfigureMediatR();
@@ -31,6 +39,10 @@ builder.Services.AddOpenApiDocument(config =>
 
 // Register StructuredLogger
 builder.Services.AddSingleton(typeof(IStructuredLogger<>), typeof(StructuredLogger<>));
+
+// Register Configuration Executors
+builder.Services.AddScoped<LinkedinConfigurationExecutor>();
+builder.Services.AddScoped<IConfigurationExecutorFactory, ConfigurationExecutorFactory>();
 
 // Configure CORS
 builder.Services.AddCors(options =>

@@ -8,14 +8,9 @@ public class LinkedinConfigurationConfiguration : IEntityTypeConfiguration<Linke
 {
     public void Configure(EntityTypeBuilder<LinkedinConfiguration> builder)
     {
+        builder.ToTable("LinkedinConfigurations");
+
         builder.HasKey(x => x.Id);
-
-        builder.Property(x => x.Name)
-            .IsRequired()
-            .HasMaxLength(100);
-
-        builder.Property(x => x.Description)
-            .HasMaxLength(500);
 
         builder.Property(x => x.Title)
             .IsRequired()
@@ -36,14 +31,7 @@ public class LinkedinConfigurationConfiguration : IEntityTypeConfiguration<Linke
         builder.Property(x => x.EasyApply)
             .IsRequired();
 
-        builder.Property(x => x.CreatedAt)
-            .IsRequired();
-
-        builder.HasOne(x => x.Provider)
-            .WithMany(x => x.LinkedinConfigurations)
-            .HasForeignKey(x => x.ProviderId)
-            .OnDelete(DeleteBehavior.Cascade);
-
-        builder.HasIndex(x => x.ProviderId);
+        builder.HasIndex(x => x.ConfigurationId)
+            .IsUnique();
     }
 }
