@@ -67,8 +67,26 @@ internal class PlaywrightPage(IPage page) : IBrowserPage
     public async Task ClickAsync(string selector, CancellationToken cancellationToken = default) =>
         await page.ClickAsync(selector);
 
+    public async Task PressKeyAsync(string selector, string key, CancellationToken cancellationToken = default) =>
+        await page.PressAsync(selector, key);
+
     public async Task WaitForSelectorAsync(string selector, CancellationToken cancellationToken = default) =>
         await page.WaitForSelectorAsync(selector);
+
+    public async Task WaitAsync(int milliseconds, CancellationToken cancellationToken = default) =>
+        await page.WaitForTimeoutAsync(milliseconds);
+
+    public async Task<bool> IsVisibleAsync(string selector, CancellationToken cancellationToken = default) =>
+        await page.Locator(selector).IsVisibleAsync();
+
+    public async Task<string?> GetTextContentAsync(string selector, CancellationToken cancellationToken = default) =>
+        await page.Locator(selector).TextContentAsync();
+
+    public async Task<int> CountAsync(string selector, CancellationToken cancellationToken = default) =>
+        await page.Locator(selector).CountAsync();
+
+    public async Task ClickNthAsync(string selector, int index, CancellationToken cancellationToken = default) =>
+        await page.Locator(selector).Nth(index).ClickAsync();
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 }

@@ -12,7 +12,13 @@ public interface IBrowserPage : IAsyncDisposable
     Task<string> GetTitleAsync(CancellationToken cancellationToken = default);
     Task FillAsync(string selector, string value, CancellationToken cancellationToken = default);
     Task ClickAsync(string selector, CancellationToken cancellationToken = default);
+    Task PressKeyAsync(string selector, string key, CancellationToken cancellationToken = default);
     Task WaitForSelectorAsync(string selector, CancellationToken cancellationToken = default);
+    Task WaitAsync(int milliseconds, CancellationToken cancellationToken = default);
+    Task<bool> IsVisibleAsync(string selector, CancellationToken cancellationToken = default);
+    Task<string?> GetTextContentAsync(string selector, CancellationToken cancellationToken = default);
+    Task<int> CountAsync(string selector, CancellationToken cancellationToken = default);
+    Task ClickNthAsync(string selector, int index, CancellationToken cancellationToken = default);
 }
 
 public class BrowserPage(IBrowserPage page) : IAsyncDisposable
@@ -29,8 +35,26 @@ public class BrowserPage(IBrowserPage page) : IAsyncDisposable
     public Task ClickAsync(string selector, CancellationToken cancellationToken = default) =>
         page.ClickAsync(selector, cancellationToken);
 
+    public Task PressKeyAsync(string selector, string key, CancellationToken cancellationToken = default) =>
+        page.PressKeyAsync(selector, key, cancellationToken);
+
     public Task WaitForSelectorAsync(string selector, CancellationToken cancellationToken = default) =>
         page.WaitForSelectorAsync(selector, cancellationToken);
+
+    public Task WaitAsync(int milliseconds, CancellationToken cancellationToken = default) =>
+        page.WaitAsync(milliseconds, cancellationToken);
+
+    public Task<bool> IsVisibleAsync(string selector, CancellationToken cancellationToken = default) =>
+        page.IsVisibleAsync(selector, cancellationToken);
+
+    public Task<string?> GetTextContentAsync(string selector, CancellationToken cancellationToken = default) =>
+        page.GetTextContentAsync(selector, cancellationToken);
+
+    public Task<int> CountAsync(string selector, CancellationToken cancellationToken = default) =>
+        page.CountAsync(selector, cancellationToken);
+
+    public Task ClickNthAsync(string selector, int index, CancellationToken cancellationToken = default) =>
+        page.ClickNthAsync(selector, index, cancellationToken);
 
     public ValueTask DisposeAsync() => page.DisposeAsync();
 }
