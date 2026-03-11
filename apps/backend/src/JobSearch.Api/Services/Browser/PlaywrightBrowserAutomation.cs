@@ -91,5 +91,14 @@ internal class PlaywrightPage(IPage page) : IBrowserPage
     public Task<string> GetUrlAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult(page.Url);
 
+    public async Task SelectOptionAsync(string selector, string value, CancellationToken cancellationToken = default) =>
+        await page.Locator(selector).SelectOptionAsync(value);
+
+    public async Task<string?> GetAttributeAsync(string selector, string attribute, CancellationToken cancellationToken = default) =>
+        await page.Locator(selector).GetAttributeAsync(attribute);
+
+    public async Task<List<string>> GetAllTextContentsAsync(string selector, CancellationToken cancellationToken = default) =>
+        (await page.Locator(selector).AllTextContentsAsync()).ToList();
+
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 }

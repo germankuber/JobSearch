@@ -20,6 +20,9 @@ public interface IBrowserPage : IAsyncDisposable
     Task<int> CountAsync(string selector, CancellationToken cancellationToken = default);
     Task ClickNthAsync(string selector, int index, CancellationToken cancellationToken = default);
     Task<string> GetUrlAsync(CancellationToken cancellationToken = default);
+    Task SelectOptionAsync(string selector, string value, CancellationToken cancellationToken = default);
+    Task<string?> GetAttributeAsync(string selector, string attribute, CancellationToken cancellationToken = default);
+    Task<List<string>> GetAllTextContentsAsync(string selector, CancellationToken cancellationToken = default);
 }
 
 public class BrowserPage(IBrowserPage page) : IAsyncDisposable
@@ -59,6 +62,15 @@ public class BrowserPage(IBrowserPage page) : IAsyncDisposable
 
     public Task<string> GetUrlAsync(CancellationToken cancellationToken = default) =>
         page.GetUrlAsync(cancellationToken);
+
+    public Task SelectOptionAsync(string selector, string value, CancellationToken cancellationToken = default) =>
+        page.SelectOptionAsync(selector, value, cancellationToken);
+
+    public Task<string?> GetAttributeAsync(string selector, string attribute, CancellationToken cancellationToken = default) =>
+        page.GetAttributeAsync(selector, attribute, cancellationToken);
+
+    public Task<List<string>> GetAllTextContentsAsync(string selector, CancellationToken cancellationToken = default) =>
+        page.GetAllTextContentsAsync(selector, cancellationToken);
 
     public ValueTask DisposeAsync() => page.DisposeAsync();
 }

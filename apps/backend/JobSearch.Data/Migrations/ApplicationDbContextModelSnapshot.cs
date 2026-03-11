@@ -71,6 +71,35 @@ namespace JobSearch.Data.Migrations
                     b.ToTable("AppliedJobs", (string)null);
                 });
 
+            modelBuilder.Entity("JobSearch.Data.Models.AppliedJobQuestion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AnswerGiven")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<Guid>("AppliedJobId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("FormQuestionId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FormQuestionId");
+
+                    b.HasIndex("AppliedJobId", "FormQuestionId")
+                        .IsUnique();
+
+                    b.ToTable("AppliedJobQuestions", (string)null);
+                });
+
             modelBuilder.Entity("JobSearch.Data.Models.Configuration", b =>
                 {
                     b.Property<Guid>("Id")
@@ -100,6 +129,46 @@ namespace JobSearch.Data.Migrations
                     b.HasIndex("ProviderId");
 
                     b.ToTable("Configurations", (string)null);
+                });
+
+            modelBuilder.Entity("JobSearch.Data.Models.FormQuestion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Answer")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("FieldType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime>("FirstSeenAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Options")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("QuestionHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("QuestionText")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("QuestionHash")
+                        .IsUnique();
+
+                    b.ToTable("FormQuestions", (string)null);
                 });
 
             modelBuilder.Entity("JobSearch.Data.Models.JobApplicationProcess", b =>
@@ -152,6 +221,9 @@ namespace JobSearch.Data.Migrations
 
                     b.Property<bool>("EasyApply")
                         .HasColumnType("boolean");
+
+                    b.Property<int>("MaxNeedsAnswersBeforeStop")
+                        .HasColumnType("integer");
 
                     b.Property<string>("Skill")
                         .HasMaxLength(200)
@@ -213,6 +285,25 @@ namespace JobSearch.Data.Migrations
                     b.Navigation("JobApplicationProcess");
                 });
 
+            modelBuilder.Entity("JobSearch.Data.Models.AppliedJobQuestion", b =>
+                {
+                    b.HasOne("JobSearch.Data.Models.AppliedJob", "AppliedJob")
+                        .WithMany("AppliedJobQuestions")
+                        .HasForeignKey("AppliedJobId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("JobSearch.Data.Models.FormQuestion", "FormQuestion")
+                        .WithMany("AppliedJobQuestions")
+                        .HasForeignKey("FormQuestionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("AppliedJob");
+
+                    b.Navigation("FormQuestion");
+                });
+
             modelBuilder.Entity("JobSearch.Data.Models.Configuration", b =>
                 {
                     b.HasOne("JobSearch.Data.Models.Provider", "Provider")
@@ -246,11 +337,21 @@ namespace JobSearch.Data.Migrations
                     b.Navigation("Configuration");
                 });
 
+            modelBuilder.Entity("JobSearch.Data.Models.AppliedJob", b =>
+                {
+                    b.Navigation("AppliedJobQuestions");
+                });
+
             modelBuilder.Entity("JobSearch.Data.Models.Configuration", b =>
                 {
                     b.Navigation("JobApplicationProcesses");
 
                     b.Navigation("LinkedinConfiguration");
+                });
+
+            modelBuilder.Entity("JobSearch.Data.Models.FormQuestion", b =>
+                {
+                    b.Navigation("AppliedJobQuestions");
                 });
 
             modelBuilder.Entity("JobSearch.Data.Models.JobApplicationProcess", b =>

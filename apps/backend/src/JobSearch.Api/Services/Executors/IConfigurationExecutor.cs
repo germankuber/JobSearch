@@ -10,4 +10,5 @@ public interface IConfigurationExecutor
 public record ExecutionResult(
     bool Success,
     string? Message = null,
-    string? Error = null);
+    string? Error = null,
+    bool NeedsAnswers = false);
