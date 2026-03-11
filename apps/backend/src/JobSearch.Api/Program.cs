@@ -1,0 +1,61 @@
+using JobSearch.Api.Configuration;
+using JobSearch.Api.Infrastructure.Logging;
+using JobSearch.Api.Interfaces;
+using Serilog;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// Configure Serilog with colored console output
+var enableColoredLogs = builder.Configuration.GetValue("ConsoleLogs:UseColors", true);
+
+Log.Logger = new LoggerConfiguration()
+    .MinimumLevel.Information()
+    .MinimumLevel.Override("Microsoft.AspNetCore", Serilog.Events.LogEventLevel.Warning)
+    .MinimumLevel.Override("SlimMessageBus", Serilog.Events.LogEventLevel.Warning)
+    .Enrich.FromLogContext()
+    .WriteTo.Console(formatter: new StructuredLogFormatter(enableColoredLogs))
+    .CreateLogger();
+
+builder.Host.UseSerilog();
+
+// Add services
+builder.Services.ConfigureMediatR();
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddOpenApiDocument(config =>
+{
+    config.Title = "JobSearch API";
+    config.Version = "v1";
+    config.Description = "JobSearch API - Vertical Slice Architecture";
+});
+
+// Register StructuredLogger
+builder.Services.AddSingleton(typeof(IStructuredLogger<>), typeof(StructuredLogger<>));
+
+// Configure CORS
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowFrontend", policy =>
+    {
+        policy.WithOrigins("http://localhost:3000")
+              .AllowAnyHeader()
+              .AllowAnyMethod();
+    });
+});
+
+var app = builder.Build();
+
+// Configure the HTTP request pipeline
+if (app.Environment.IsDevelopment())
+{
+    app.UseOpenApi();
+    app.UseSwaggerUi();
+}
+
+app.UseCors("AllowFrontend");
+app.MapFeatures();
+
+Log.ForContext("event.module", "startup")
+   .ForContext("event.name", "application_started")
+   .Information("JobSearch API started");
+
+app.Run();
