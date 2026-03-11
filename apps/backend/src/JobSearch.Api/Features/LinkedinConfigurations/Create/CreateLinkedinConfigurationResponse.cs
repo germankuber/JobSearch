@@ -1,0 +1,13 @@
+namespace JobSearch.Api.Features.LinkedinConfigurations.Create;
+
+public record CreateLinkedinConfigurationResponse(
+    Guid Id,
+    string Name,
+    string? Description,
+    string Title,
+    string? Skill,
+    string? Company,
+    string? City,
+    string? Country,
+    bool EasyApply,
+    DateTime CreatedAt);

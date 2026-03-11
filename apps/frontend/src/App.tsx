@@ -1,12 +1,8 @@
-import { DashboardLayout } from '@/layouts';
-import { Dashboard } from '@/pages';
+import { RouterProvider } from "react-router-dom";
+import { router } from "@/app/routes";
 
 function App() {
-  return (
-    <DashboardLayout>
-      <Dashboard />
-    </DashboardLayout>
-  );
+  return <RouterProvider router={router} />;
 }
 
 export default App;

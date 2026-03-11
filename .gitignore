@@ -9,6 +9,10 @@ build/
 # .NET
 bin/
 obj/
+**/bin/
+**/obj/
+**/bin\*
+**/obj\*
 *.user
 *.suo
 .vs/

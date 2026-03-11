@@ -1,1 +1,1 @@
-export { Dashboard } from './Dashboard';
+export { DashboardPage } from "./ui/DashboardPage";
