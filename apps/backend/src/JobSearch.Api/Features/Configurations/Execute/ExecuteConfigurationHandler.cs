@@ -1,13 +1,15 @@
+using Hangfire;
 using JobSearch.Api.Interfaces;
-using JobSearch.Api.Services.Executors;
+using JobSearch.Api.Services.Jobs;
 using JobSearch.Data;
+using JobSearch.Data.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace JobSearch.Api.Features.Configurations.Execute;
 
 public class ExecuteConfigurationHandler(
     ApplicationDbContext dbContext,
-    IConfigurationExecutorFactory executorFactory)
+    IBackgroundJobClient backgroundJobClient)
     : IRequestHandler<ExecuteConfigurationCommand, IResult>
 {
     public async Task<IResult> OnHandle(ExecuteConfigurationCommand request, CancellationToken cancellationToken)
@@ -25,20 +27,22 @@ public class ExecuteConfigurationHandler(
                 "Configuration not found"));
         }
 
-        var executor = executorFactory.GetExecutor(configuration);
-        if (executor == null)
+        // Create a new JobApplicationProcess
+        var process = new JobApplicationProcess
         {
-            return Results.BadRequest(new ExecuteConfigurationResponse(
-                false,
-                null,
-                $"No executor found for provider '{configuration.Provider.Name}'"));
-        }
+            ConfigurationId = configuration.Id,
+            Status = JobApplicationProcessStatus.Running
+        };
+        dbContext.JobApplicationProcesses.Add(process);
+        await dbContext.SaveChangesAsync(cancellationToken);
 
-        var result = await executor.ExecuteAsync(configuration, cancellationToken);
+        // Enqueue the background job
+        backgroundJobClient.Enqueue<IJobApplicationBackgroundService>(
+            service => service.ExecuteAsync(process.Id, CancellationToken.None));
 
         return Results.Ok(new ExecuteConfigurationResponse(
-            result.Success,
-            result.Message,
-            result.Error));
+            true,
+            $"Job application process started with ID: {process.Id}",
+            null));
     }
 }

@@ -38,6 +38,9 @@ builder.Services.AddOpenApiDocument(config =>
 // Register application services
 builder.Services.ConfigureServices();
 
+// Configure Hangfire
+builder.Services.ConfigureHangfire(builder.Configuration);
+
 // Configure CORS
 builder.Services.AddCors(options =>
 {
@@ -56,6 +59,7 @@ if (app.Environment.IsDevelopment())
 {
     app.UseOpenApi();
     app.UseSwaggerUi();
+    app.UseHangfireDashboard();
 }
 
 app.UseCors("AllowFrontend");

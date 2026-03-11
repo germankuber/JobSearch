@@ -2,6 +2,7 @@ using JobSearch.Api.Infrastructure.Logging;
 using JobSearch.Api.Interfaces;
 using JobSearch.Api.Services.Browser;
 using JobSearch.Api.Services.Executors;
+using JobSearch.Api.Services.Jobs;
 
 namespace JobSearch.Api.Configuration;
 
@@ -18,6 +19,9 @@ public static class ServicesConfiguration
         // Register Configuration Executors
         services.AddScoped<LinkedinConfigurationExecutor>();
         services.AddScoped<IConfigurationExecutorFactory, ConfigurationExecutorFactory>();
+
+        // Register Background Job Services
+        services.AddScoped<IJobApplicationBackgroundService, JobApplicationBackgroundService>();
 
         return services;
     }

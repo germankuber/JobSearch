@@ -1,17 +1,16 @@
 using JobSearch.Data.Models;
-using ConfigurationEntity = JobSearch.Data.Models.Configuration;
 
 namespace JobSearch.Api.Services.Executors;
 
 public interface IConfigurationExecutorFactory
 {
-    IConfigurationExecutor? GetExecutor(ConfigurationEntity configuration);
+    IConfigurationExecutor? GetExecutor(ProviderType providerType);
 }
 
 public class ConfigurationExecutorFactory(IServiceProvider serviceProvider) : IConfigurationExecutorFactory
 {
-    public IConfigurationExecutor? GetExecutor(ConfigurationEntity configuration) =>
-        configuration.Provider.Name switch
+    public IConfigurationExecutor? GetExecutor(ProviderType providerType) =>
+        providerType switch
         {
             ProviderType.LinkedIn => serviceProvider.GetRequiredService<LinkedinConfigurationExecutor>(),
             _ => null

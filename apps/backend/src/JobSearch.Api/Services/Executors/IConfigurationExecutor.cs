@@ -1,10 +1,10 @@
-using ConfigurationEntity = JobSearch.Data.Models.Configuration;
+using JobSearch.Data.Models;
 
 namespace JobSearch.Api.Services.Executors;
 
 public interface IConfigurationExecutor
 {
-    Task<ExecutionResult> ExecuteAsync(ConfigurationEntity configuration, CancellationToken cancellationToken);
+    Task<ExecutionResult> ExecuteAsync(JobApplicationProcess process, CancellationToken cancellationToken);
 }
 
 public record ExecutionResult(

@@ -23,4 +23,5 @@ public class Configuration
     // Navigation properties
     public Provider Provider { get; set; } = null!;
     public LinkedinConfiguration? LinkedinConfiguration { get; set; }
+    public ICollection<JobApplicationProcess> JobApplicationProcesses { get; set; } = [];
 }
