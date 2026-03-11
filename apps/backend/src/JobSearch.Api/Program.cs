@@ -19,6 +19,7 @@ Log.Logger = new LoggerConfiguration()
 builder.Host.UseSerilog();
 
 // Add services
+builder.Services.ConfigureEfCore(builder.Configuration);
 builder.Services.ConfigureMediatR();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddOpenApiDocument(config =>

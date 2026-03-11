@@ -19,22 +19,12 @@ public class TestBrowserHandler(IStructuredLogger<TestBrowserHandler> logger)
         try
         {
             using var playwright = await Playwright.CreateAsync();
-            // Usar Chrome instalado con el perfil del usuario
-            var userDataDir = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-                "Library/Application Support/Google/Chrome");
 
-            var context = await playwright.Chromium.LaunchPersistentContextAsync(
-                userDataDir,
-                new BrowserTypeLaunchPersistentContextOptions
-                {
-                    Headless = false,
-                    SlowMo = 100,
-                    Channel = "chrome", // Usa Chrome instalado, no Chromium
-                    Args = ["--profile-directory=Default"] // Perfil por defecto
-                });
-
-            var page = context.Pages.Count > 0 ? context.Pages[0] : await context.NewPageAsync();
+            // Conectar a Chrome corriendo con --remote-debugging-port=9222
+            // Para iniciar Chrome así: /Applications/Google\ Chrome.app/Contents/MacOS/Google\ Chrome --remote-debugging-port=9222
+            var browser = await playwright.Chromium.ConnectOverCDPAsync("http://localhost:9222");
+            var context = browser.Contexts[0];
+            var page = await context.NewPageAsync();
 
             // Go to Google
             await page.GotoAsync("https://www.google.com", new PageGotoOptions
