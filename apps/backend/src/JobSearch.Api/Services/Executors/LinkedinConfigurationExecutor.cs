@@ -2,6 +2,7 @@ using System.Web;
 using JobSearch.Api.Interfaces;
 using JobSearch.Api.Services.Browser;
 using JobSearch.Api.Services.Browser.Popups;
+using JobSearch.Api.Services.Linkedin;
 using JobSearch.Data;
 using JobSearch.Data.Models;
 using Microsoft.EntityFrameworkCore;
@@ -24,38 +25,11 @@ public class LinkedinConfigurationExecutor(
     IBrowserAutomation browser,
     ApplicationDbContext dbContext,
     LinkedinPopupHandler popupHandler,
+    LinkedinFormExtractor formExtractor,
+    LinkedinFormFiller formFiller,
     IStructuredLogger<LinkedinConfigurationExecutor> logger) : IConfigurationExecutor
 {
     private const string LinkedInJobsSearchUrl = "https://www.linkedin.com/jobs/search/";
-
-    // LinkedIn selectors
-    private const string JobListItemSelector = "li[data-occludable-job-id]";
-    private const string JobCardLinkSelector = ".job-card-container__link";
-    private const string JobTitleSelector = ".job-details-jobs-unified-top-card__job-title";
-    private const string CompanySelector = ".job-details-jobs-unified-top-card__company-name";
-    private const string EasyApplyButtonSelector = ".jobs-apply-button--top-card .jobs-apply-button";
-    private const string AlreadyAppliedSelector = ".artdeco-inline-feedback--success";
-    private const string ModalSelector = ".jobs-easy-apply-modal";
-    private const string SuccessModalSelector = "[id='post-apply-modal']";
-    private const string DismissButtonSelector = ".artdeco-modal__dismiss";
-
-    // Form navigation buttons
-    private const string NextButtonSelector = "[data-easy-apply-next-button]";
-    private const string SubmitButtonSelector = "[aria-label='Submit application']";
-    private const string ReviewButtonSelector = "[aria-label='Review your application']";
-
-    // Form question extraction selectors
-    private const string FormErrorSelector = ".artdeco-inline-feedback--error";
-    private const string FormElementSelector = ".fb-dash-form-element";
-    private const string FormQuestionLabelSelector = "[data-test-text-entity-list-form-title]";
-    private const string FormTextInputLabelSelector = ".artdeco-text-input--label"; // Different label for text inputs
-    private const string FormSelectSelector = "[data-test-text-entity-list-form-select]";
-    private const string FormTextInputSelector = "input[type='text']";
-    private const string FormTextAreaSelector = "textarea";
-    private const string FormRadioSelector = "input[type='radio']";
-    private const string FormCheckboxSelector = "input[type='checkbox']";
-    private const string FormSelectOptionSelector = "option";
-
     private const int MaxFormSteps = 10;
 
     public async Task<ExecutionResult> ExecuteAsync(JobApplicationProcess process, CancellationToken cancellationToken)
@@ -124,7 +98,7 @@ public class LinkedinConfigurationExecutor(
             await page.WaitAsync(3000, cancellationToken);
 
             // Check if we have job results
-            var jobCount = await page.CountAsync(JobListItemSelector, cancellationToken);
+            var jobCount = await page.CountAsync(LinkedinSelectors.JobListItem, cancellationToken);
             logger.LogInformationEvent("linkedin", "jobs_found",
                 ("JobCount", jobCount));
 
@@ -268,7 +242,7 @@ public class LinkedinConfigurationExecutor(
         try
         {
             // Click job card at index
-            await page.ClickNthAsync(JobCardLinkSelector, jobIndex, cancellationToken);
+            await page.ClickNthAsync(LinkedinSelectors.JobCardLink, jobIndex, cancellationToken);
             await page.WaitAsync(2000, cancellationToken);
 
             var jobUrl = await page.GetUrlAsync(cancellationToken);
@@ -290,8 +264,8 @@ public class LinkedinConfigurationExecutor(
         CancellationToken cancellationToken)
     {
         // Extract job title and company
-        var jobTitle = await page.GetTextContentAsync(JobTitleSelector, cancellationToken);
-        var company = await page.GetTextContentAsync(CompanySelector, cancellationToken);
+        var jobTitle = await page.GetTextContentAsync(LinkedinSelectors.JobTitle, cancellationToken);
+        var company = await page.GetTextContentAsync(LinkedinSelectors.Company, cancellationToken);
 
         jobTitle = jobTitle?.Trim();
         company = company?.Trim();
@@ -316,7 +290,7 @@ public class LinkedinConfigurationExecutor(
         }
 
         // Check if already applied on LinkedIn (shows "Applied X minutes ago")
-        var alreadyAppliedOnLinkedin = await page.IsVisibleAsync(AlreadyAppliedSelector, cancellationToken);
+        var alreadyAppliedOnLinkedin = await page.IsVisibleAsync(LinkedinSelectors.AlreadyApplied, cancellationToken);
         if (alreadyAppliedOnLinkedin)
         {
             logger.LogInformationEvent("linkedin", "already_applied_on_linkedin",
@@ -342,7 +316,7 @@ public class LinkedinConfigurationExecutor(
         }
 
         // Click Easy Apply button (first one, there may be 2 on the page)
-        var easyApplyCount = await page.CountAsync(EasyApplyButtonSelector, cancellationToken);
+        var easyApplyCount = await page.CountAsync(LinkedinSelectors.EasyApplyButton, cancellationToken);
         if (easyApplyCount == 0)
         {
             logger.LogWarningEvent("linkedin", "no_easy_apply",
@@ -351,14 +325,14 @@ public class LinkedinConfigurationExecutor(
             return new JobProcessResult(JobProcessStatus.Skipped, "No Easy Apply button");
         }
 
-        await page.ClickNthAsync(EasyApplyButtonSelector, 0, cancellationToken);
+        await page.ClickNthAsync(LinkedinSelectors.EasyApplyButton, 0, cancellationToken);
         await page.WaitAsync(2000, cancellationToken);
 
         // Handle any popups that may appear (e.g., Safety Reminder)
         await popupHandler.HandleAllPopupsAsync(page, cancellationToken: cancellationToken);
 
         // Wait for Easy Apply modal to appear
-        await page.WaitForSelectorAsync(ModalSelector, cancellationToken);
+        await page.WaitForSelectorAsync(LinkedinSelectors.Modal, cancellationToken);
 
         // Navigate through form steps
         var formResult = await NavigateFormStepsAsync(page, jobTitle, company, cancellationToken);
@@ -397,10 +371,10 @@ public class LinkedinConfigurationExecutor(
                     ("Url", jobUrl));
 
                 // Click Done/Dismiss to close the modal
-                var dismissVisible = await page.IsVisibleAsync(DismissButtonSelector, cancellationToken);
+                var dismissVisible = await page.IsVisibleAsync(LinkedinSelectors.DismissButton, cancellationToken);
                 if (dismissVisible)
                 {
-                    await page.ClickAsync(DismissButtonSelector, cancellationToken);
+                    await page.ClickAsync(LinkedinSelectors.DismissButton, cancellationToken);
                     await page.WaitAsync(1000, cancellationToken);
                 }
 
@@ -476,10 +450,10 @@ public class LinkedinConfigurationExecutor(
                     ("QuestionsCount", formResult.ExtractedQuestions.Count));
 
                 // Close the modal
-                var dismissVisible = await page.IsVisibleAsync(DismissButtonSelector, cancellationToken);
+                var dismissVisible = await page.IsVisibleAsync(LinkedinSelectors.DismissButton, cancellationToken);
                 if (dismissVisible)
                 {
-                    await page.ClickAsync(DismissButtonSelector, cancellationToken);
+                    await page.ClickAsync(LinkedinSelectors.DismissButton, cancellationToken);
                     await page.WaitAsync(1000, cancellationToken);
                 }
 
@@ -506,7 +480,7 @@ public class LinkedinConfigurationExecutor(
             await page.WaitAsync(1500, cancellationToken);
 
             // Check if success modal appeared (application sent)
-            var successVisible = await page.IsVisibleAsync(SuccessModalSelector, cancellationToken);
+            var successVisible = await page.IsVisibleAsync(LinkedinSelectors.SuccessModal, cancellationToken);
             if (successVisible)
             {
                 logger.LogInformationEvent("linkedin", "application_submitted",
@@ -517,7 +491,7 @@ public class LinkedinConfigurationExecutor(
             }
 
             // Check if modal is still open
-            var modalVisible = await page.IsVisibleAsync(ModalSelector, cancellationToken);
+            var modalVisible = await page.IsVisibleAsync(LinkedinSelectors.Modal, cancellationToken);
             if (!modalVisible)
             {
                 logger.LogWarningEvent("linkedin", "modal_closed_unexpectedly",
@@ -526,7 +500,7 @@ public class LinkedinConfigurationExecutor(
             }
 
             // Get current step info from modal
-            var modalText = await page.GetTextContentAsync(ModalSelector, cancellationToken);
+            var modalText = await page.GetTextContentAsync(LinkedinSelectors.Modal, cancellationToken);
             var stepInfo = GetStepInfo(modalText);
 
             logger.LogInformationEvent("linkedin", "form_step",
@@ -536,7 +510,7 @@ public class LinkedinConfigurationExecutor(
 
             // IMPORTANT: Before clicking any navigation button, check if there are form questions
             // If there are questions we don't have answers for, stop and save them
-            var formElementCount = await page.CountAsync(FormElementSelector, cancellationToken);
+            var formElementCount = await page.CountAsync(LinkedinSelectors.FormElement, cancellationToken);
             if (formElementCount > 0)
             {
                 logger.LogInformationEvent("linkedin", "checking_form_questions",
@@ -544,7 +518,7 @@ public class LinkedinConfigurationExecutor(
                     ("FormElementCount", formElementCount));
 
                 // Extract all questions on this step
-                var questionsOnPage = await ExtractFormQuestionsAsync(page, cancellationToken);
+                var questionsOnPage = await formExtractor.ExtractFormQuestionsAsync(page, cancellationToken);
 
                 if (questionsOnPage.Count > 0)
                 {
@@ -585,54 +559,54 @@ public class LinkedinConfigurationExecutor(
                         ("Step", step + 1),
                         ("QuestionsCount", questionsOnPage.Count));
 
-                    await FillFormAnswersAsync(page, questionsOnPage, answeredQuestions, cancellationToken);
+                    await formFiller.FillFormAnswersAsync(page, questionsOnPage, answeredQuestions, cancellationToken);
                 }
             }
 
             // Try to click Submit button first (final step)
-            var submitVisible = await page.IsVisibleAsync(SubmitButtonSelector, cancellationToken);
+            var submitVisible = await page.IsVisibleAsync(LinkedinSelectors.SubmitButton, cancellationToken);
             if (submitVisible)
             {
                 logger.LogInformationEvent("linkedin", "clicking_submit",
                     ("JobTitle", jobTitle ?? "Unknown"));
-                await page.ClickAsync(SubmitButtonSelector, cancellationToken);
+                await page.ClickAsync(LinkedinSelectors.SubmitButton, cancellationToken);
                 await page.WaitAsync(2000, cancellationToken);
 
                 // Check for validation errors after submit
-                var hasError = await page.IsVisibleAsync(FormErrorSelector, cancellationToken);
+                var hasError = await page.IsVisibleAsync(LinkedinSelectors.FormError, cancellationToken);
                 if (hasError)
                 {
                     logger.LogWarningEvent("linkedin", "validation_error_on_submit",
                         ("JobTitle", jobTitle ?? "Unknown"));
-                    var questions = await ExtractFormQuestionsAsync(page, cancellationToken);
+                    var questions = await formExtractor.ExtractFormQuestionsAsync(page, cancellationToken);
                     return new FormNavigationResult(FormNavigationStatus.NeedsAnswers, questions);
                 }
                 continue;
             }
 
             // Try Review button
-            var reviewVisible = await page.IsVisibleAsync(ReviewButtonSelector, cancellationToken);
+            var reviewVisible = await page.IsVisibleAsync(LinkedinSelectors.ReviewButton, cancellationToken);
             if (reviewVisible)
             {
                 logger.LogInformationEvent("linkedin", "clicking_review",
                     ("JobTitle", jobTitle ?? "Unknown"));
-                await page.ClickAsync(ReviewButtonSelector, cancellationToken);
+                await page.ClickAsync(LinkedinSelectors.ReviewButton, cancellationToken);
                 await page.WaitAsync(1500, cancellationToken);
                 continue;
             }
 
             // Try Next button
-            var nextVisible = await page.IsVisibleAsync(NextButtonSelector, cancellationToken);
+            var nextVisible = await page.IsVisibleAsync(LinkedinSelectors.NextButton, cancellationToken);
             if (nextVisible)
             {
                 logger.LogInformationEvent("linkedin", "clicking_next",
                     ("Step", step + 1),
                     ("StepType", stepInfo));
-                await page.ClickAsync(NextButtonSelector, cancellationToken);
+                await page.ClickAsync(LinkedinSelectors.NextButton, cancellationToken);
                 await page.WaitAsync(1500, cancellationToken);
 
                 // Check for validation errors after clicking next
-                var hasError = await page.IsVisibleAsync(FormErrorSelector, cancellationToken);
+                var hasError = await page.IsVisibleAsync(LinkedinSelectors.FormError, cancellationToken);
                 if (hasError)
                 {
                     logger.LogWarningEvent("linkedin", "validation_error_after_next",
@@ -641,7 +615,7 @@ public class LinkedinConfigurationExecutor(
                         ("JobTitle", jobTitle ?? "Unknown"));
 
                     // Extract unanswered questions
-                    var questions = await ExtractFormQuestionsAsync(page, cancellationToken);
+                    var questions = await formExtractor.ExtractFormQuestionsAsync(page, cancellationToken);
                     return new FormNavigationResult(FormNavigationStatus.NeedsAnswers, questions);
                 }
                 continue;
@@ -656,102 +630,11 @@ public class LinkedinConfigurationExecutor(
 
         // Check one more time for success
         await page.WaitAsync(2000, cancellationToken);
-        var finalSuccess = await page.IsVisibleAsync(SuccessModalSelector, cancellationToken);
+        var finalSuccess = await page.IsVisibleAsync(LinkedinSelectors.SuccessModal, cancellationToken);
         return finalSuccess
             ? new FormNavigationResult(FormNavigationStatus.Success, [])
             : new FormNavigationResult(FormNavigationStatus.MaxStepsReached, []);
     }
-
-    private async Task FillFormAnswersAsync(
-        BrowserPage page,
-        List<FormQuestion> questions,
-        Dictionary<string, string> answers,
-        CancellationToken cancellationToken)
-    {
-        for (var i = 0; i < questions.Count; i++)
-        {
-            var question = questions[i];
-            if (!answers.TryGetValue(question.QuestionHash, out var answer))
-                continue;
-
-            try
-            {
-                switch (question.FieldType)
-                {
-                    case FormFieldType.Select:
-                        // Use Nth to get the select within the nth form element
-                        await page.SelectOptionNthAsync(
-                            $"{FormElementSelector} {FormSelectSelector}", i, answer, cancellationToken);
-                        logger.LogInformationEvent("linkedin", "filled_select",
-                            ("Question", question.QuestionText[..Math.Min(50, question.QuestionText.Length)]),
-                            ("Answer", answer));
-                        break;
-
-                    case FormFieldType.Text:
-                        await page.FillNthAsync(
-                            $"{FormElementSelector} {FormTextInputSelector}", i, answer, cancellationToken);
-                        logger.LogInformationEvent("linkedin", "filled_text",
-                            ("Question", question.QuestionText[..Math.Min(50, question.QuestionText.Length)]),
-                            ("Answer", answer));
-                        break;
-
-                    case FormFieldType.TextArea:
-                        await page.FillNthAsync(
-                            $"{FormElementSelector} {FormTextAreaSelector}", i, answer, cancellationToken);
-                        logger.LogInformationEvent("linkedin", "filled_textarea",
-                            ("Question", question.QuestionText[..Math.Min(50, question.QuestionText.Length)]),
-                            ("Answer", answer[..Math.Min(30, answer.Length)]));
-                        break;
-
-                    case FormFieldType.Radio:
-                        // For radio buttons, we need to click the label that matches the answer
-                        var labels = await page.GetAllInnerTextsNthAsync(
-                            FormElementSelector, i, "label", cancellationToken);
-                        var labelIndex = labels.FindIndex(l => l.Trim().Equals(answer, StringComparison.OrdinalIgnoreCase));
-                        if (labelIndex >= 0)
-                        {
-                            // Click the nth label within the nth form element
-                            // First, find all labels in all form elements, then calculate absolute index
-                            // Actually, we need a different approach - click by text content
-                            await page.ClickNthAsync($"{FormElementSelector} label",
-                                GetAbsoluteLabelIndex(i, labelIndex), cancellationToken);
-                            logger.LogInformationEvent("linkedin", "filled_radio",
-                                ("Question", question.QuestionText[..Math.Min(50, question.QuestionText.Length)]),
-                                ("Answer", answer));
-                        }
-                        break;
-
-                    case FormFieldType.Checkbox:
-                        // For checkboxes, similar to radio
-                        var checkLabels = await page.GetAllInnerTextsNthAsync(
-                            FormElementSelector, i, "label", cancellationToken);
-                        var checkLabelIndex = checkLabels.FindIndex(l => l.Trim().Equals(answer, StringComparison.OrdinalIgnoreCase));
-                        if (checkLabelIndex >= 0)
-                        {
-                            await page.ClickNthAsync($"{FormElementSelector} label",
-                                GetAbsoluteLabelIndex(i, checkLabelIndex), cancellationToken);
-                            logger.LogInformationEvent("linkedin", "filled_checkbox",
-                                ("Question", question.QuestionText[..Math.Min(50, question.QuestionText.Length)]),
-                                ("Answer", answer));
-                        }
-                        break;
-                }
-
-                await page.WaitAsync(300, cancellationToken); // Small delay between fills
-            }
-            catch (Exception ex)
-            {
-                logger.LogWarningEvent("linkedin", "error_filling_field",
-                    ("Question", question.QuestionText[..Math.Min(50, question.QuestionText.Length)]),
-                    ("FieldType", question.FieldType.ToString()),
-                    ("Error", ex.Message));
-            }
-        }
-    }
-
-    // Helper to calculate absolute label index (rough estimation - may need refinement)
-    private static int GetAbsoluteLabelIndex(int formElementIndex, int labelIndexWithinElement) =>
-        formElementIndex + labelIndexWithinElement; // Simplified - assumes 1 label per form element on average
 
     private static string GetStepInfo(string? modalText)
     {
@@ -768,145 +651,6 @@ public class LinkedinConfigurationExecutor(
         if (lowerText.Contains("submit")) return "submit";
 
         return "other";
-    }
-
-    private async Task<List<FormQuestion>> ExtractFormQuestionsAsync(
-        BrowserPage page,
-        CancellationToken cancellationToken)
-    {
-        var questions = new List<FormQuestion>();
-
-        // Count form elements
-        var formElementCount = await page.CountAsync(FormElementSelector, cancellationToken);
-        logger.LogInformationEvent("linkedin", "extracting_form_questions",
-            ("FormElementCount", formElementCount));
-
-        for (var i = 0; i < formElementCount; i++)
-        {
-            try
-            {
-                // Get all labels within this specific form element
-                // Try multiple selectors since LinkedIn uses different label types
-                // Use InnerText to get only visible text (avoids duplicates from hidden accessibility elements)
-                string? questionText = null;
-
-                // Try 1: Standard form label [data-test-text-entity-list-form-title]
-                var standardLabels = await page.GetAllInnerTextsNthAsync(
-                    FormElementSelector, i, FormQuestionLabelSelector, cancellationToken);
-                questionText = standardLabels.FirstOrDefault(l => !string.IsNullOrWhiteSpace(l));
-
-                // Try 2: Text input label .artdeco-text-input--label
-                if (string.IsNullOrWhiteSpace(questionText))
-                {
-                    var textInputLabels = await page.GetAllInnerTextsNthAsync(
-                        FormElementSelector, i, FormTextInputLabelSelector, cancellationToken);
-                    questionText = textInputLabels.FirstOrDefault(l => !string.IsNullOrWhiteSpace(l));
-                }
-
-                // Try 3: Any label element as fallback
-                if (string.IsNullOrWhiteSpace(questionText))
-                {
-                    var allLabels = await page.GetAllInnerTextsNthAsync(
-                        FormElementSelector, i, "label", cancellationToken);
-                    questionText = allLabels.FirstOrDefault(l => !string.IsNullOrWhiteSpace(l));
-                }
-
-                if (string.IsNullOrWhiteSpace(questionText))
-                {
-                    logger.LogWarningEvent("linkedin", "no_label_found_for_form_element",
-                        ("Index", i));
-                    continue;
-                }
-
-                questionText = questionText.Trim();
-
-                // Detect field type and extract options using Nth methods
-                var fieldType = FormFieldType.Unknown;
-                var options = new List<string>();
-
-                // Check for select dropdown within the nth form element
-                var selectCount = await page.CountNthAsync(
-                    FormElementSelector, i, FormSelectSelector, cancellationToken);
-                if (selectCount > 0)
-                {
-                    fieldType = FormFieldType.Select;
-                    options = await page.GetAllTextContentsNthAsync(
-                        FormElementSelector, i, $"{FormSelectSelector} {FormSelectOptionSelector}", cancellationToken);
-                    // Remove empty/placeholder options
-                    options = options.Where(o => !string.IsNullOrWhiteSpace(o) && o != "Select an option").ToList();
-                }
-                else
-                {
-                    // Check for text input
-                    var textInputCount = await page.CountNthAsync(
-                        FormElementSelector, i, FormTextInputSelector, cancellationToken);
-                    if (textInputCount > 0)
-                    {
-                        fieldType = FormFieldType.Text;
-                    }
-                    else
-                    {
-                        // Check for textarea
-                        var textAreaCount = await page.CountNthAsync(
-                            FormElementSelector, i, FormTextAreaSelector, cancellationToken);
-                        if (textAreaCount > 0)
-                        {
-                            fieldType = FormFieldType.TextArea;
-                        }
-                        else
-                        {
-                            // Check for radio buttons
-                            var radioCount = await page.CountNthAsync(
-                                FormElementSelector, i, FormRadioSelector, cancellationToken);
-                            if (radioCount > 0)
-                            {
-                                fieldType = FormFieldType.Radio;
-                                // Extract radio options from labels (use InnerText to avoid duplicates)
-                                options = await page.GetAllInnerTextsNthAsync(
-                                    FormElementSelector, i, "label", cancellationToken);
-                                options = options.Where(o => !string.IsNullOrWhiteSpace(o)).ToList();
-                            }
-                            else
-                            {
-                                // Check for checkboxes
-                                var checkboxCount = await page.CountNthAsync(
-                                    FormElementSelector, i, FormCheckboxSelector, cancellationToken);
-                                if (checkboxCount > 0)
-                                {
-                                    fieldType = FormFieldType.Checkbox;
-                                    options = await page.GetAllInnerTextsNthAsync(
-                                        FormElementSelector, i, "label", cancellationToken);
-                                    options = options.Where(o => !string.IsNullOrWhiteSpace(o)).ToList();
-                                }
-                            }
-                        }
-                    }
-                }
-
-                var formQuestion = new FormQuestion
-                {
-                    QuestionText = questionText,
-                    QuestionHash = FormQuestion.ComputeQuestionHash(questionText),
-                    FieldType = fieldType,
-                    Options = options.Count > 0 ? System.Text.Json.JsonSerializer.Serialize(options) : null
-                };
-
-                questions.Add(formQuestion);
-
-                logger.LogInformationEvent("linkedin", "extracted_question",
-                    ("QuestionText", questionText),
-                    ("FieldType", fieldType.ToString()),
-                    ("OptionsCount", options.Count));
-            }
-            catch (Exception ex)
-            {
-                logger.LogWarningEvent("linkedin", "error_extracting_question",
-                    ("Index", i),
-                    ("Error", ex.Message));
-            }
-        }
-
-        return questions;
     }
 
     private static string BuildSearchUrl(LinkedinConfiguration config)
