@@ -1,6 +1,7 @@
 using JobSearch.Api.Features.Configurations;
 using JobSearch.Api.Features.FormQuestions;
 using JobSearch.Api.Features.LinkedinConfigurations;
+using JobSearch.Api.Features.Processes;
 using JobSearch.Api.Features.Providers;
 
 namespace JobSearch.Api.Configuration;
@@ -11,5 +12,6 @@ public static class FeaturesConfiguration
         app.MapProvidersFeature()
            .MapConfigurationsFeature()
            .MapLinkedinConfigurationsFeature()
-           .MapFormQuestionsFeature();
+           .MapFormQuestionsFeature()
+           .MapProcessesFeature();
 }

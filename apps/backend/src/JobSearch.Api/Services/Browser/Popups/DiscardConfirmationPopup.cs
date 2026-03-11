@@ -7,8 +7,10 @@ namespace JobSearch.Api.Services.Browser.Popups;
 public class DiscardConfirmationPopup : ILinkedinPopup
 {
     public string Name => "DiscardConfirmation";
-    public string DetectionSelector => "[data-test-dialog-title='Discard application']";
-    public string ActionButtonSelector => "[data-test-dialog-primary-btn]";
+    // Detect by looking for dialog with "Discard" in title or a Discard button
+    public string DetectionSelector => "[data-test-dialog-title*='Discard'], h2:has-text('Discard')";
+    // Click the Discard button
+    public string ActionButtonSelector => "[data-test-dialog-primary-btn], button:has-text('Discard')";
     public bool ShouldDismiss => true;
     public int Priority => 5;
 }

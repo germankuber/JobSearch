@@ -12,4 +12,6 @@ public record ConfigurationDto(
     ProviderType ProviderName,
     Guid ProviderId,
     DateTime CreatedAt,
-    int PendingQuestionsCount);
+    int PendingQuestionsCount,
+    int ProcessCount,
+    int TotalApplicationsCount);

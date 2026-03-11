@@ -141,6 +141,25 @@ public class LinkedinConfigurationExecutor(
 
                 // Wait between jobs
                 await page.WaitAsync(1000, cancellationToken);
+
+                // After processing (especially NeedsAnswers), LinkedIn might reload the page
+                // Check if we're still on the search results page with job cards
+                var currentJobCount = await page.CountAsync(LinkedinSelectors.JobListItem, cancellationToken);
+                if (currentJobCount == 0)
+                {
+                    logger.LogWarningEvent("linkedin", "job_list_lost_after_processing",
+                        ("JobIndex", jobIndex),
+                        ("Status", jobResult.Status.ToString()));
+
+                    // Re-navigate to search results
+                    await page.NavigateAsync(url, cancellationToken);
+                    await page.WaitAsync(3000, cancellationToken);
+
+                    // Update job count
+                    jobCount = await page.CountAsync(LinkedinSelectors.JobListItem, cancellationToken);
+                    logger.LogInformationEvent("linkedin", "re_navigated_to_search",
+                        ("NewJobCount", jobCount));
+                }
             }
 
             if (needsAnswersCount >= maxNeedsAnswers)
@@ -453,17 +472,26 @@ public class LinkedinConfigurationExecutor(
                 var dismissVisible = await page.IsVisibleAsync(LinkedinSelectors.DismissButton, cancellationToken);
                 if (dismissVisible)
                 {
+                    var urlBefore = await page.GetUrlAsync(cancellationToken);
                     logger.LogInformationEvent("linkedin", "closing_modal_needs_answers",
-                        ("JobTitle", jobTitle ?? "Unknown"));
+                        ("JobTitle", jobTitle ?? "Unknown"),
+                        ("UrlBefore", urlBefore));
 
                     await page.ClickAsync(LinkedinSelectors.DismissButton, cancellationToken);
-                    await page.WaitAsync(1000, cancellationToken);
+                    await page.WaitAsync(1500, cancellationToken);
 
                     // Handle "Save this application?" popup - click Discard
                     await popupHandler.HandleAllPopupsAsync(page, cancellationToken: cancellationToken);
 
-                    // Wait for LinkedIn to process the discard (may cause page refresh)
+                    // Wait for LinkedIn to process the discard
                     await page.WaitAsync(2000, cancellationToken);
+
+                    var urlAfter = await page.GetUrlAsync(cancellationToken);
+                    logger.LogInformationEvent("linkedin", "modal_closed_needs_answers",
+                        ("JobTitle", jobTitle ?? "Unknown"),
+                        ("UrlBefore", urlBefore),
+                        ("UrlAfter", urlAfter),
+                        ("UrlChanged", urlBefore != urlAfter));
                 }
 
                 return new JobProcessResult(JobProcessStatus.NeedsAnswers);

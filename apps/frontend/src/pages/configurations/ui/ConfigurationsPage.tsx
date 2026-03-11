@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Settings, Plus, Loader2, Play, HelpCircle } from "lucide-react";
+import { Settings, Plus, Loader2, Play, HelpCircle, Activity } from "lucide-react";
 import {
   Button,
   Table,
@@ -107,9 +107,11 @@ export function ConfigurationsPage() {
                 <TableHead>Nombre</TableHead>
                 <TableHead>Descripción</TableHead>
                 <TableHead>Proveedor</TableHead>
+                <TableHead className="text-center">Procesos</TableHead>
+                <TableHead className="text-center">Aplicaciones</TableHead>
                 <TableHead>Preguntas</TableHead>
                 <TableHead>Creado</TableHead>
-                <TableHead className="w-[140px]">Acciones</TableHead>
+                <TableHead className="w-[160px]">Acciones</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -123,6 +125,12 @@ export function ConfigurationsPage() {
                     <span className="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
                       {config.providerName}
                     </span>
+                  </TableCell>
+                  <TableCell className="text-center">
+                    <span className="font-medium">{config.processCount ?? 0}</span>
+                  </TableCell>
+                  <TableCell className="text-center">
+                    <span className="font-medium">{config.totalApplicationsCount ?? 0}</span>
                   </TableCell>
                   <TableCell>
                     {(config.pendingQuestionsCount ?? 0) > 0 ? (
@@ -138,6 +146,14 @@ export function ConfigurationsPage() {
                   </TableCell>
                   <TableCell>
                     <div className="flex gap-1">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => navigate(`/configurations/${config.id}/processes`)}
+                        title="Ver procesos"
+                      >
+                        <Activity className="h-4 w-4" />
+                      </Button>
                       <Button
                         variant="ghost"
                         size="icon"

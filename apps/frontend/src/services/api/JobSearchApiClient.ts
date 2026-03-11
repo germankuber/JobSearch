@@ -25,6 +25,10 @@ export interface IJobSearchApiClient {
     getQuestionsByConfiguration(configurationId: string, onlyPending?: boolean | null | undefined): Promise<GetByConfigurationResponse>;
 
     deleteFormQuestion(id: string): Promise<void>;
+
+    getProcessesByConfiguration(configurationId: string): Promise<GetProcessesByConfigurationResponse>;
+
+    getAppliedJobsByProcess(processId: string, pageNumber?: number | null | undefined, pageSize?: number | null | undefined, status?: AppliedJobStatus | null | undefined, jobTitle?: string | null | undefined, company?: string | null | undefined): Promise<GetAppliedJobsResponse>;
 }
 
 export class JobSearchApiClient implements IJobSearchApiClient {
@@ -360,6 +364,100 @@ export class JobSearchApiClient implements IJobSearchApiClient {
         }
         return Promise.resolve<void>(null as any);
     }
+
+    getProcessesByConfiguration(configurationId: string, signal?: AbortSignal): Promise<GetProcessesByConfigurationResponse> {
+        let url_ = this.baseUrl + "/api/configurations/{configurationId}/processes";
+        if (configurationId === undefined || configurationId === null)
+            throw new Error("The parameter 'configurationId' must be defined.");
+        url_ = url_.replace("{configurationId}", encodeURIComponent("" + configurationId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            signal,
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processGetProcessesByConfiguration(_response);
+        });
+    }
+
+    protected processGetProcessesByConfiguration(response: Response): Promise<GetProcessesByConfigurationResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = GetProcessesByConfigurationResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<GetProcessesByConfigurationResponse>(null as any);
+    }
+
+    getAppliedJobsByProcess(processId: string, pageNumber?: number | null | undefined, pageSize?: number | null | undefined, status?: AppliedJobStatus | null | undefined, jobTitle?: string | null | undefined, company?: string | null | undefined, signal?: AbortSignal): Promise<GetAppliedJobsResponse> {
+        let url_ = this.baseUrl + "/api/processes/{processId}/applied-jobs?";
+        if (processId === undefined || processId === null)
+            throw new Error("The parameter 'processId' must be defined.");
+        url_ = url_.replace("{processId}", encodeURIComponent("" + processId));
+        if (pageNumber !== undefined && pageNumber !== null)
+            url_ += "pageNumber=" + encodeURIComponent("" + pageNumber) + "&";
+        if (pageSize !== undefined && pageSize !== null)
+            url_ += "pageSize=" + encodeURIComponent("" + pageSize) + "&";
+        if (status !== undefined && status !== null)
+            url_ += "status=" + encodeURIComponent("" + status) + "&";
+        if (jobTitle !== undefined && jobTitle !== null)
+            url_ += "jobTitle=" + encodeURIComponent("" + jobTitle) + "&";
+        if (company !== undefined && company !== null)
+            url_ += "company=" + encodeURIComponent("" + company) + "&";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            signal,
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processGetAppliedJobsByProcess(_response);
+        });
+    }
+
+    protected processGetAppliedJobsByProcess(response: Response): Promise<GetAppliedJobsResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = GetAppliedJobsResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<GetAppliedJobsResponse>(null as any);
+    }
 }
 
 export class GetAllProvidersResponse implements IGetAllProvidersResponse {
@@ -510,6 +608,8 @@ export class ConfigurationDto implements IConfigurationDto {
     providerId?: string;
     createdAt?: Date;
     pendingQuestionsCount?: number;
+    processCount?: number;
+    totalApplicationsCount?: number;
 
     constructor(data?: IConfigurationDto) {
         if (data) {
@@ -529,6 +629,8 @@ export class ConfigurationDto implements IConfigurationDto {
             this.providerId = _data["providerId"];
             this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : <any>undefined;
             this.pendingQuestionsCount = _data["pendingQuestionsCount"];
+            this.processCount = _data["processCount"];
+            this.totalApplicationsCount = _data["totalApplicationsCount"];
         }
     }
 
@@ -548,6 +650,8 @@ export class ConfigurationDto implements IConfigurationDto {
         data["providerId"] = this.providerId;
         data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : <any>undefined;
         data["pendingQuestionsCount"] = this.pendingQuestionsCount;
+        data["processCount"] = this.processCount;
+        data["totalApplicationsCount"] = this.totalApplicationsCount;
         return data;
     }
 }
@@ -560,6 +664,8 @@ export interface IConfigurationDto {
     providerId?: string;
     createdAt?: Date;
     pendingQuestionsCount?: number;
+    processCount?: number;
+    totalApplicationsCount?: number;
 }
 
 export class ExecuteConfigurationResponse implements IExecuteConfigurationResponse {
@@ -1109,6 +1215,323 @@ export interface IConfigurationFormQuestionDto {
     status?: FormQuestionStatus;
     scope?: FormQuestionScope;
     firstSeenAt?: Date;
+}
+
+export class GetProcessesByConfigurationResponse implements IGetProcessesByConfigurationResponse {
+    configurationId?: string;
+    configurationName?: string;
+    processes?: ProcessSummaryDto[];
+
+    constructor(data?: IGetProcessesByConfigurationResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.configurationId = _data["configurationId"];
+            this.configurationName = _data["configurationName"];
+            if (Array.isArray(_data["processes"])) {
+                this.processes = [] as any;
+                for (let item of _data["processes"])
+                    this.processes!.push(ProcessSummaryDto.fromJS(item));
+            }
+        }
+    }
+
+    static fromJS(data: any): GetProcessesByConfigurationResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new GetProcessesByConfigurationResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["configurationId"] = this.configurationId;
+        data["configurationName"] = this.configurationName;
+        if (Array.isArray(this.processes)) {
+            data["processes"] = [];
+            for (let item of this.processes)
+                data["processes"].push(item ? item.toJSON() : <any>undefined);
+        }
+        return data;
+    }
+}
+
+export interface IGetProcessesByConfigurationResponse {
+    configurationId?: string;
+    configurationName?: string;
+    processes?: ProcessSummaryDto[];
+}
+
+export class ProcessSummaryDto implements IProcessSummaryDto {
+    id?: string;
+    startedAt?: Date;
+    finishedAt?: Date | undefined;
+    status?: JobApplicationProcessStatus;
+    totalApplications?: number;
+    appliedCount?: number;
+    needsAnswersCount?: number;
+    alreadyAppliedCount?: number;
+    errorCount?: number;
+    pendingQuestionsCount?: number;
+
+    constructor(data?: IProcessSummaryDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.startedAt = _data["startedAt"] ? new Date(_data["startedAt"].toString()) : <any>undefined;
+            this.finishedAt = _data["finishedAt"] ? new Date(_data["finishedAt"].toString()) : <any>undefined;
+            this.status = _data["status"];
+            this.totalApplications = _data["totalApplications"];
+            this.appliedCount = _data["appliedCount"];
+            this.needsAnswersCount = _data["needsAnswersCount"];
+            this.alreadyAppliedCount = _data["alreadyAppliedCount"];
+            this.errorCount = _data["errorCount"];
+            this.pendingQuestionsCount = _data["pendingQuestionsCount"];
+        }
+    }
+
+    static fromJS(data: any): ProcessSummaryDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new ProcessSummaryDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["startedAt"] = this.startedAt ? this.startedAt.toISOString() : <any>undefined;
+        data["finishedAt"] = this.finishedAt ? this.finishedAt.toISOString() : <any>undefined;
+        data["status"] = this.status;
+        data["totalApplications"] = this.totalApplications;
+        data["appliedCount"] = this.appliedCount;
+        data["needsAnswersCount"] = this.needsAnswersCount;
+        data["alreadyAppliedCount"] = this.alreadyAppliedCount;
+        data["errorCount"] = this.errorCount;
+        data["pendingQuestionsCount"] = this.pendingQuestionsCount;
+        return data;
+    }
+}
+
+export interface IProcessSummaryDto {
+    id?: string;
+    startedAt?: Date;
+    finishedAt?: Date | undefined;
+    status?: JobApplicationProcessStatus;
+    totalApplications?: number;
+    appliedCount?: number;
+    needsAnswersCount?: number;
+    alreadyAppliedCount?: number;
+    errorCount?: number;
+    pendingQuestionsCount?: number;
+}
+
+export enum JobApplicationProcessStatus {
+    Running = "Running",
+    Completed = "Completed",
+    Error = "Error",
+}
+
+export class GetAppliedJobsResponse implements IGetAppliedJobsResponse {
+    processId?: string;
+    startedAt?: Date;
+    finishedAt?: Date | undefined;
+    processStatus?: JobApplicationProcessStatus;
+    appliedJobs?: AppliedJobDto[];
+    pagination?: PaginationInfo;
+
+    constructor(data?: IGetAppliedJobsResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.processId = _data["processId"];
+            this.startedAt = _data["startedAt"] ? new Date(_data["startedAt"].toString()) : <any>undefined;
+            this.finishedAt = _data["finishedAt"] ? new Date(_data["finishedAt"].toString()) : <any>undefined;
+            this.processStatus = _data["processStatus"];
+            if (Array.isArray(_data["appliedJobs"])) {
+                this.appliedJobs = [] as any;
+                for (let item of _data["appliedJobs"])
+                    this.appliedJobs!.push(AppliedJobDto.fromJS(item));
+            }
+            this.pagination = _data["pagination"] ? PaginationInfo.fromJS(_data["pagination"]) : <any>undefined;
+        }
+    }
+
+    static fromJS(data: any): GetAppliedJobsResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new GetAppliedJobsResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["processId"] = this.processId;
+        data["startedAt"] = this.startedAt ? this.startedAt.toISOString() : <any>undefined;
+        data["finishedAt"] = this.finishedAt ? this.finishedAt.toISOString() : <any>undefined;
+        data["processStatus"] = this.processStatus;
+        if (Array.isArray(this.appliedJobs)) {
+            data["appliedJobs"] = [];
+            for (let item of this.appliedJobs)
+                data["appliedJobs"].push(item ? item.toJSON() : <any>undefined);
+        }
+        data["pagination"] = this.pagination ? this.pagination.toJSON() : <any>undefined;
+        return data;
+    }
+}
+
+export interface IGetAppliedJobsResponse {
+    processId?: string;
+    startedAt?: Date;
+    finishedAt?: Date | undefined;
+    processStatus?: JobApplicationProcessStatus;
+    appliedJobs?: AppliedJobDto[];
+    pagination?: PaginationInfo;
+}
+
+export class AppliedJobDto implements IAppliedJobDto {
+    id?: string;
+    url?: string;
+    jobTitle?: string | undefined;
+    company?: string | undefined;
+    status?: AppliedJobStatus;
+    appliedAt?: Date;
+    totalQuestionsCount?: number;
+    pendingQuestionsCount?: number;
+    answeredQuestionsCount?: number;
+
+    constructor(data?: IAppliedJobDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.url = _data["url"];
+            this.jobTitle = _data["jobTitle"];
+            this.company = _data["company"];
+            this.status = _data["status"];
+            this.appliedAt = _data["appliedAt"] ? new Date(_data["appliedAt"].toString()) : <any>undefined;
+            this.totalQuestionsCount = _data["totalQuestionsCount"];
+            this.pendingQuestionsCount = _data["pendingQuestionsCount"];
+            this.answeredQuestionsCount = _data["answeredQuestionsCount"];
+        }
+    }
+
+    static fromJS(data: any): AppliedJobDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new AppliedJobDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["url"] = this.url;
+        data["jobTitle"] = this.jobTitle;
+        data["company"] = this.company;
+        data["status"] = this.status;
+        data["appliedAt"] = this.appliedAt ? this.appliedAt.toISOString() : <any>undefined;
+        data["totalQuestionsCount"] = this.totalQuestionsCount;
+        data["pendingQuestionsCount"] = this.pendingQuestionsCount;
+        data["answeredQuestionsCount"] = this.answeredQuestionsCount;
+        return data;
+    }
+}
+
+export interface IAppliedJobDto {
+    id?: string;
+    url?: string;
+    jobTitle?: string | undefined;
+    company?: string | undefined;
+    status?: AppliedJobStatus;
+    appliedAt?: Date;
+    totalQuestionsCount?: number;
+    pendingQuestionsCount?: number;
+    answeredQuestionsCount?: number;
+}
+
+export enum AppliedJobStatus {
+    Applied = "Applied",
+    Error = "Error",
+    AlreadyApplied = "AlreadyApplied",
+    NeedsAnswers = "NeedsAnswers",
+}
+
+export class PaginationInfo implements IPaginationInfo {
+    pageNumber?: number;
+    pageSize?: number;
+    totalCount?: number;
+    totalPages?: number;
+
+    constructor(data?: IPaginationInfo) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.pageNumber = _data["pageNumber"];
+            this.pageSize = _data["pageSize"];
+            this.totalCount = _data["totalCount"];
+            this.totalPages = _data["totalPages"];
+        }
+    }
+
+    static fromJS(data: any): PaginationInfo {
+        data = typeof data === 'object' ? data : {};
+        let result = new PaginationInfo();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["pageNumber"] = this.pageNumber;
+        data["pageSize"] = this.pageSize;
+        data["totalCount"] = this.totalCount;
+        data["totalPages"] = this.totalPages;
+        return data;
+    }
+}
+
+export interface IPaginationInfo {
+    pageNumber?: number;
+    pageSize?: number;
+    totalCount?: number;
+    totalPages?: number;
 }
 
 export class SwaggerException extends Error {

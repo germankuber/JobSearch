@@ -5,6 +5,8 @@ import { ConfigurationsPage } from "@/pages/configurations";
 import { SelectProviderPage } from "@/pages/configurations/new";
 import { LinkedinConfigPage } from "@/pages/configurations/new/linkedin";
 import { ConfigurationQuestionsPage } from "@/pages/configurations/questions";
+import { ConfigurationProcessesPage } from "@/pages/configurations/processes";
+import { ProcessAppliedJobsPage } from "@/pages/processes/applied-jobs";
 
 export const router = createBrowserRouter([
   {
@@ -30,6 +32,14 @@ export const router = createBrowserRouter([
       {
         path: "configurations/:configurationId/questions",
         element: <ConfigurationQuestionsPage />,
+      },
+      {
+        path: "configurations/:configurationId/processes",
+        element: <ConfigurationProcessesPage />,
+      },
+      {
+        path: "processes/:processId/applied-jobs",
+        element: <ProcessAppliedJobsPage />,
       },
     ],
   },

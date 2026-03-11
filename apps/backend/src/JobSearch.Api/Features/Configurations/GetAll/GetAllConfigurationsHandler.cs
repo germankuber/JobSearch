@@ -26,7 +26,9 @@ public class GetAllConfigurationsHandler(ApplicationDbContext dbContext)
                     .Select(ajq => ajq.FormQuestion)
                     .Where(fq => fq.Status == FormQuestionStatus.Pending)
                     .Distinct()
-                    .Count()))
+                    .Count(),
+                c.JobApplicationProcesses.Count,
+                c.JobApplicationProcesses.SelectMany(p => p.AppliedJobs).Count()))
             .ToListAsync(cancellationToken);
 
         return Results.Ok(new GetAllConfigurationsResponse(configurations));

@@ -85,12 +85,28 @@ public class LinkedinFormExtractor(
         int index,
         CancellationToken cancellationToken)
     {
-        // Try 1: Standard form label
+        // Try 1: Standard form label (for selects)
         var standardLabels = await page.GetAllInnerTextsNthAsync(
             LinkedinSelectors.FormElement, index, LinkedinSelectors.FormQuestionLabel, cancellationToken);
         var text = standardLabels.FirstOrDefault(l => !string.IsNullOrWhiteSpace(l));
 
-        // Try 2: Text input label
+        // Try 2: Radio button label
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            var radioLabels = await page.GetAllInnerTextsNthAsync(
+                LinkedinSelectors.FormElement, index, LinkedinSelectors.FormRadioLabel, cancellationToken);
+            text = radioLabels.FirstOrDefault(l => !string.IsNullOrWhiteSpace(l));
+        }
+
+        // Try 3: Checkbox label
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            var checkboxLabels = await page.GetAllInnerTextsNthAsync(
+                LinkedinSelectors.FormElement, index, LinkedinSelectors.FormCheckboxLabel, cancellationToken);
+            text = checkboxLabels.FirstOrDefault(l => !string.IsNullOrWhiteSpace(l));
+        }
+
+        // Try 4: Text input label
         if (string.IsNullOrWhiteSpace(text))
         {
             var textInputLabels = await page.GetAllInnerTextsNthAsync(
@@ -98,12 +114,12 @@ public class LinkedinFormExtractor(
             text = textInputLabels.FirstOrDefault(l => !string.IsNullOrWhiteSpace(l));
         }
 
-        // Try 3: Any label element as fallback
+        // Try 5: Legend element as fallback (common for fieldsets)
         if (string.IsNullOrWhiteSpace(text))
         {
-            var allLabels = await page.GetAllInnerTextsNthAsync(
-                LinkedinSelectors.FormElement, index, "label", cancellationToken);
-            text = allLabels.FirstOrDefault(l => !string.IsNullOrWhiteSpace(l));
+            var legendLabels = await page.GetAllInnerTextsNthAsync(
+                LinkedinSelectors.FormElement, index, "legend", cancellationToken);
+            text = legendLabels.FirstOrDefault(l => !string.IsNullOrWhiteSpace(l));
         }
 
         return text;

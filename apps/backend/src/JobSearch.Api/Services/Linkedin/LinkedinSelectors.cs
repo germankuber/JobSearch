@@ -27,6 +27,8 @@ public static class LinkedinSelectors
     // Form labels
     public const string FormQuestionLabel = "[data-test-text-entity-list-form-title]";
     public const string FormTextInputLabel = ".artdeco-text-input--label";
+    public const string FormRadioLabel = "[data-test-form-builder-radio-button-form-component__title]";
+    public const string FormCheckboxLabel = "[data-test-checkbox-form-title]";
 
     // Form inputs
     public const string FormSelect = "[data-test-text-entity-list-form-select]";
