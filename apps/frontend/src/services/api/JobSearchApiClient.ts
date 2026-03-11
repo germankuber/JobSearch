@@ -22,7 +22,7 @@ export interface IJobSearchApiClient {
 
     answerFormQuestion(id: string, request: AnswerFormQuestionRequest): Promise<AnswerFormQuestionResponse>;
 
-    getQuestionsByConfiguration(configurationId: string): Promise<GetByConfigurationResponse>;
+    getQuestionsByConfiguration(configurationId: string, onlyPending?: boolean | null | undefined): Promise<GetByConfigurationResponse>;
 }
 
 export class JobSearchApiClient implements IJobSearchApiClient {
@@ -277,11 +277,13 @@ export class JobSearchApiClient implements IJobSearchApiClient {
         return Promise.resolve<AnswerFormQuestionResponse>(null as any);
     }
 
-    getQuestionsByConfiguration(configurationId: string, signal?: AbortSignal): Promise<GetByConfigurationResponse> {
-        let url_ = this.baseUrl + "/api/configurations/{configurationId}/questions";
+    getQuestionsByConfiguration(configurationId: string, onlyPending?: boolean | null | undefined, signal?: AbortSignal): Promise<GetByConfigurationResponse> {
+        let url_ = this.baseUrl + "/api/configurations/{configurationId}/questions?";
         if (configurationId === undefined || configurationId === null)
             throw new Error("The parameter 'configurationId' must be defined.");
         url_ = url_.replace("{configurationId}", encodeURIComponent("" + configurationId));
+        if (onlyPending !== undefined && onlyPending !== null)
+            url_ += "onlyPending=" + encodeURIComponent("" + onlyPending) + "&";
         url_ = url_.replace(/[?&]$/, "");
 
         let options_: RequestInit = {

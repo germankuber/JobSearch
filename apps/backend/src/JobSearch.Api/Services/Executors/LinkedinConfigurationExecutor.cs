@@ -705,7 +705,7 @@ public class LinkedinConfigurationExecutor(
 
                     case FormFieldType.Radio:
                         // For radio buttons, we need to click the label that matches the answer
-                        var labels = await page.GetAllTextContentsNthAsync(
+                        var labels = await page.GetAllInnerTextsNthAsync(
                             FormElementSelector, i, "label", cancellationToken);
                         var labelIndex = labels.FindIndex(l => l.Trim().Equals(answer, StringComparison.OrdinalIgnoreCase));
                         if (labelIndex >= 0)
@@ -723,7 +723,7 @@ public class LinkedinConfigurationExecutor(
 
                     case FormFieldType.Checkbox:
                         // For checkboxes, similar to radio
-                        var checkLabels = await page.GetAllTextContentsNthAsync(
+                        var checkLabels = await page.GetAllInnerTextsNthAsync(
                             FormElementSelector, i, "label", cancellationToken);
                         var checkLabelIndex = checkLabels.FindIndex(l => l.Trim().Equals(answer, StringComparison.OrdinalIgnoreCase));
                         if (checkLabelIndex >= 0)
@@ -787,17 +787,18 @@ public class LinkedinConfigurationExecutor(
             {
                 // Get all labels within this specific form element
                 // Try multiple selectors since LinkedIn uses different label types
+                // Use InnerText to get only visible text (avoids duplicates from hidden accessibility elements)
                 string? questionText = null;
 
                 // Try 1: Standard form label [data-test-text-entity-list-form-title]
-                var standardLabels = await page.GetAllTextContentsNthAsync(
+                var standardLabels = await page.GetAllInnerTextsNthAsync(
                     FormElementSelector, i, FormQuestionLabelSelector, cancellationToken);
                 questionText = standardLabels.FirstOrDefault(l => !string.IsNullOrWhiteSpace(l));
 
                 // Try 2: Text input label .artdeco-text-input--label
                 if (string.IsNullOrWhiteSpace(questionText))
                 {
-                    var textInputLabels = await page.GetAllTextContentsNthAsync(
+                    var textInputLabels = await page.GetAllInnerTextsNthAsync(
                         FormElementSelector, i, FormTextInputLabelSelector, cancellationToken);
                     questionText = textInputLabels.FirstOrDefault(l => !string.IsNullOrWhiteSpace(l));
                 }
@@ -805,7 +806,7 @@ public class LinkedinConfigurationExecutor(
                 // Try 3: Any label element as fallback
                 if (string.IsNullOrWhiteSpace(questionText))
                 {
-                    var allLabels = await page.GetAllTextContentsNthAsync(
+                    var allLabels = await page.GetAllInnerTextsNthAsync(
                         FormElementSelector, i, "label", cancellationToken);
                     questionText = allLabels.FirstOrDefault(l => !string.IsNullOrWhiteSpace(l));
                 }
@@ -860,8 +861,8 @@ public class LinkedinConfigurationExecutor(
                             if (radioCount > 0)
                             {
                                 fieldType = FormFieldType.Radio;
-                                // Extract radio options from labels
-                                options = await page.GetAllTextContentsNthAsync(
+                                // Extract radio options from labels (use InnerText to avoid duplicates)
+                                options = await page.GetAllInnerTextsNthAsync(
                                     FormElementSelector, i, "label", cancellationToken);
                                 options = options.Where(o => !string.IsNullOrWhiteSpace(o)).ToList();
                             }
@@ -873,7 +874,7 @@ public class LinkedinConfigurationExecutor(
                                 if (checkboxCount > 0)
                                 {
                                     fieldType = FormFieldType.Checkbox;
-                                    options = await page.GetAllTextContentsNthAsync(
+                                    options = await page.GetAllInnerTextsNthAsync(
                                         FormElementSelector, i, "label", cancellationToken);
                                     options = options.Where(o => !string.IsNullOrWhiteSpace(o)).ToList();
                                 }

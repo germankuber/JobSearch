@@ -11,6 +11,19 @@ export {
   TableCell,
   TableCaption,
 } from "./table";
+export { RadioGroup, Radio, type RadioOption } from "./radio-group";
+export { Switch } from "./switch";
+export {
+  Select,
+  SelectGroup,
+  SelectValue,
+  SelectTrigger,
+  SelectContent,
+  SelectLabel,
+  SelectItem,
+  SelectSeparator,
+  SimpleSelect,
+} from "./select";
 export {
   Sidebar,
   SidebarContent,

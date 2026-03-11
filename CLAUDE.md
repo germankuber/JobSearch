@@ -139,35 +139,21 @@ const response = await fetch("/api/providers"); // DO NOT DO THIS
 
 ### Workflow for API Changes
 
-**IMPORTANT**: After ANY backend endpoint change (add, modify, delete), you MUST follow this workflow autonomously:
+**IMPORTANT**: After ANY backend endpoint change (add, modify, delete), you MUST follow this workflow:
 
 1. **Make backend changes** (add/modify/delete endpoints)
 2. **Build backend**: `cd apps/backend && dotnet build JobSearch.slnx`
-3. **Kill backend port**: `lsof -ti:5000 | xargs kill -9 2>/dev/null`
-4. **Start backend**: `nohup dotnet run --project src/JobSearch.Api > /tmp/backend.log 2>&1 &`
-5. **Wait for startup**: `sleep 5`
-6. **Regenerate TypeScript client**: `nswag run apps/backend/nswag.json`
-7. **Kill backend port again**: `lsof -ti:5000 | xargs kill -9 2>/dev/null`
-8. **Run frontend check**: `cd apps/frontend && pnpm typecheck`
+3. **Wait for user to restart backend** (user handles this manually)
+4. **Regenerate TypeScript client**: `nswag run apps/backend/nswag.json`
+5. **Run frontend check**: `cd apps/frontend && pnpm typecheck`
    - If typecheck fails: Fix broken references in frontend code
 
-**Full autonomous script:**
-```bash
-cd /Users/GermanKuber/Documents/Repositories/JobSearch/apps/backend && \
-dotnet build JobSearch.slnx && \
-lsof -ti:5000 | xargs kill -9 2>/dev/null; \
-nohup dotnet run --project src/JobSearch.Api > /tmp/backend.log 2>&1 & \
-sleep 5 && \
-cd /Users/GermanKuber/Documents/Repositories/JobSearch && \
-nswag run apps/backend/nswag.json && \
-lsof -ti:5000 | xargs kill -9 2>/dev/null
-```
+**IMPORTANT: NEVER run the backend app yourself. The user will handle starting/stopping the backend.**
 
 This workflow ensures:
 - The frontend TypeScript client is always in sync with the backend API
 - Breaking changes are caught immediately by type checking
 - No orphaned references to deleted endpoints remain
-- **Claude handles everything autonomously without user intervention**
 
 ### Proxy Configuration
 

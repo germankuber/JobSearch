@@ -31,6 +31,12 @@ public interface IBrowserPage : IAsyncDisposable
     Task<List<string>> GetAllTextContentsNthAsync(string parentSelector, int parentIndex, string childSelector, CancellationToken cancellationToken = default);
     Task FillNthAsync(string selector, int index, string value, CancellationToken cancellationToken = default);
     Task SelectOptionNthAsync(string selector, int index, string value, CancellationToken cancellationToken = default);
+
+    // InnerText methods - returns only visible text (respects CSS, ignores hidden elements)
+    Task<string?> GetInnerTextAsync(string selector, CancellationToken cancellationToken = default);
+    Task<string?> GetInnerTextNthAsync(string selector, int index, CancellationToken cancellationToken = default);
+    Task<List<string>> GetAllInnerTextsAsync(string selector, CancellationToken cancellationToken = default);
+    Task<List<string>> GetAllInnerTextsNthAsync(string parentSelector, int parentIndex, string childSelector, CancellationToken cancellationToken = default);
 }
 
 public class BrowserPage(IBrowserPage page) : IAsyncDisposable
@@ -97,6 +103,18 @@ public class BrowserPage(IBrowserPage page) : IAsyncDisposable
 
     public Task SelectOptionNthAsync(string selector, int index, string value, CancellationToken cancellationToken = default) =>
         page.SelectOptionNthAsync(selector, index, value, cancellationToken);
+
+    public Task<string?> GetInnerTextAsync(string selector, CancellationToken cancellationToken = default) =>
+        page.GetInnerTextAsync(selector, cancellationToken);
+
+    public Task<string?> GetInnerTextNthAsync(string selector, int index, CancellationToken cancellationToken = default) =>
+        page.GetInnerTextNthAsync(selector, index, cancellationToken);
+
+    public Task<List<string>> GetAllInnerTextsAsync(string selector, CancellationToken cancellationToken = default) =>
+        page.GetAllInnerTextsAsync(selector, cancellationToken);
+
+    public Task<List<string>> GetAllInnerTextsNthAsync(string parentSelector, int parentIndex, string childSelector, CancellationToken cancellationToken = default) =>
+        page.GetAllInnerTextsNthAsync(parentSelector, parentIndex, childSelector, cancellationToken);
 
     public ValueTask DisposeAsync() => page.DisposeAsync();
 }

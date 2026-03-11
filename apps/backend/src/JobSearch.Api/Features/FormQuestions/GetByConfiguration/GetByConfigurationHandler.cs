@@ -1,6 +1,7 @@
 using System.Text.Json;
 using JobSearch.Api.Interfaces;
 using JobSearch.Data;
+using JobSearch.Data.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace JobSearch.Api.Features.FormQuestions.GetByConfiguration;
@@ -17,10 +18,16 @@ public class GetByConfigurationHandler(ApplicationDbContext dbContext)
             return Results.NotFound(new { Message = $"Configuration {request.ConfigurationId} not found" });
 
         // Get all questions linked to this configuration through the job application chain
-        var questions = await dbContext.AppliedJobQuestions
+        var query = dbContext.AppliedJobQuestions
             .Where(ajq => ajq.AppliedJob.JobApplicationProcess.ConfigurationId == request.ConfigurationId)
             .Select(ajq => ajq.FormQuestion)
-            .Distinct()
+            .Distinct();
+
+        // Filter by pending status if requested
+        if (request.OnlyPending)
+            query = query.Where(q => q.Status == FormQuestionStatus.Pending);
+
+        var questions = await query
             .OrderByDescending(q => q.FirstSeenAt)
             .ToListAsync(cancellationToken);
 

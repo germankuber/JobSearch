@@ -3,12 +3,9 @@ import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Loader2, HelpCircle, Check, X } from "lucide-react";
 import {
   Button,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
+  RadioGroup,
+  SimpleSelect,
+  Switch,
 } from "@/shared/ui";
 import {
   apiClient,
@@ -28,28 +25,30 @@ export function ConfigurationQuestionsPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState({
     answer: "",
-    scope: FormQuestionScope.Provider,
+    scope: FormQuestionScope.Provider as FormQuestionScope,
   });
   const [saving, setSaving] = useState(false);
+  const [showOnlyPending, setShowOnlyPending] = useState(true);
+
+  const fetchQuestions = async () => {
+    if (!configurationId) return;
+    setLoading(true);
+
+    try {
+      const response = await apiClient.getQuestionsByConfiguration(configurationId, showOnlyPending);
+      setConfigurationName(response.configurationName || "");
+      setQuestions(response.questions || []);
+    } catch (err) {
+      setError("Error al cargar las preguntas");
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    const fetchQuestions = async () => {
-      if (!configurationId) return;
-
-      try {
-        const response = await apiClient.getQuestionsByConfiguration(configurationId);
-        setConfigurationName(response.configurationName || "");
-        setQuestions(response.questions || []);
-      } catch (err) {
-        setError("Error al cargar las preguntas");
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
-    };
-
     fetchQuestions();
-  }, [configurationId]);
+  }, [configurationId, showOnlyPending]);
 
   const startEditing = (question: ConfigurationFormQuestionDto) => {
     setEditingId(question.id || null);
@@ -134,6 +133,19 @@ export function ConfigurationQuestionsPage() {
     }
   };
 
+  const scopeOptions = [
+    {
+      value: FormQuestionScope.Provider,
+      label: "Global",
+      description: "Aplica a todos los trabajos de LinkedIn",
+    },
+    {
+      value: FormQuestionScope.Configuration,
+      label: "Esta configuración",
+      description: "Solo aplica a esta búsqueda específica",
+    },
+  ];
+
   const pendingCount = questions.filter(q => q.status === FormQuestionStatus.Pending).length;
 
   return (
@@ -159,6 +171,13 @@ export function ConfigurationQuestionsPage() {
             </p>
           </div>
         </div>
+        <div className="ml-auto">
+          <Switch
+            checked={showOnlyPending}
+            onChange={setShowOnlyPending}
+            label="Solo pendientes"
+          />
+        </div>
       </div>
 
       {loading && (
@@ -182,47 +201,44 @@ export function ConfigurationQuestionsPage() {
       )}
 
       {!loading && !error && questions.length > 0 && (
-        <div className="rounded-xl border bg-card">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-[300px]">Pregunta</TableHead>
-                <TableHead>Tipo</TableHead>
-                <TableHead>Estado</TableHead>
-                <TableHead>Alcance</TableHead>
-                <TableHead>Respuesta</TableHead>
-                <TableHead className="w-[120px]">Acciones</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {questions.map((question) => (
-                <TableRow key={question.id}>
-                  <TableCell className="font-medium">
-                    {question.questionText}
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {question.fieldType}
-                  </TableCell>
-                  <TableCell>{getStatusBadge(question.status)}</TableCell>
-                  <TableCell>{getScopeBadge(question.scope)}</TableCell>
-                  <TableCell>
-                    {editingId === question.id ? (
-                      <div className="flex flex-col gap-2">
+        <div className="space-y-4">
+          {questions.map((question) => (
+            <div
+              key={question.id}
+              className="rounded-xl border bg-card p-6 transition-all hover:border-primary/30"
+            >
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex-1">
+                  <div className="flex items-center gap-3 mb-2">
+                    <h3 className="font-medium text-foreground">
+                      {question.questionText}
+                    </h3>
+                    {getStatusBadge(question.status)}
+                    {getScopeBadge(question.scope)}
+                  </div>
+                  <p className="text-sm text-muted-foreground mb-4">
+                    Tipo: {question.fieldType}
+                  </p>
+
+                  {editingId === question.id ? (
+                    <div className="space-y-4">
+                      {/* Answer input */}
+                      <div className="space-y-2">
+                        <label className="text-sm font-medium text-foreground">
+                          Respuesta
+                        </label>
                         {question.options && question.options.length > 0 ? (
-                          <select
+                          <SimpleSelect
+                            options={question.options.map((opt) => ({
+                              value: opt,
+                              label: opt,
+                            }))}
                             value={editForm.answer}
-                            onChange={(e) =>
-                              setEditForm({ ...editForm, answer: e.target.value })
+                            onChange={(value) =>
+                              setEditForm({ ...editForm, answer: value })
                             }
-                            className="w-full rounded-lg border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-                          >
-                            <option value="">Seleccionar...</option>
-                            {question.options.map((opt) => (
-                              <option key={opt} value={opt}>
-                                {opt}
-                              </option>
-                            ))}
-                          </select>
+                            placeholder="Seleccionar respuesta..."
+                          />
                         ) : (
                           <input
                             type="text"
@@ -230,59 +246,63 @@ export function ConfigurationQuestionsPage() {
                             onChange={(e) =>
                               setEditForm({ ...editForm, answer: e.target.value })
                             }
-                            className="w-full rounded-lg border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                            className="w-full rounded-lg border border-border bg-input px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
                             placeholder="Escribe tu respuesta..."
                           />
                         )}
-                        <select
-                          value={editForm.scope}
-                          onChange={(e) =>
-                            setEditForm({
-                              ...editForm,
-                              scope: e.target.value as FormQuestionScope,
-                            })
-                          }
-                          className="w-full rounded-lg border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-                        >
-                          <option value={FormQuestionScope.Provider}>
-                            Global (todos los trabajos)
-                          </option>
-                          <option value={FormQuestionScope.Configuration}>
-                            Solo esta configuración
-                          </option>
-                        </select>
                       </div>
-                    ) : (
-                      <span className="text-muted-foreground">
-                        {question.answer || "-"}
-                      </span>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    {editingId === question.id ? (
-                      <div className="flex gap-1">
+
+                      {/* Scope selection */}
+                      <div className="space-y-2">
+                        <label className="text-sm font-medium text-foreground">
+                          Alcance de la respuesta
+                        </label>
+                        <RadioGroup
+                          options={scopeOptions}
+                          value={editForm.scope}
+                          onChange={(value) =>
+                            setEditForm({ ...editForm, scope: value })
+                          }
+                          direction="horizontal"
+                          size="sm"
+                        />
+                      </div>
+
+                      {/* Actions */}
+                      <div className="flex gap-2 pt-2">
                         <Button
-                          variant="ghost"
-                          size="icon"
                           onClick={() => saveAnswer(question.id!)}
                           disabled={saving || !editForm.answer}
                         >
                           {saving ? (
-                            <Loader2 className="h-4 w-4 animate-spin" />
+                            <Loader2 className="h-4 w-4 animate-spin mr-2" />
                           ) : (
-                            <Check className="h-4 w-4 text-green-500" />
+                            <Check className="h-4 w-4 mr-2" />
                           )}
+                          Guardar
                         </Button>
                         <Button
-                          variant="ghost"
-                          size="icon"
+                          variant="outline"
                           onClick={cancelEditing}
                           disabled={saving}
                         >
-                          <X className="h-4 w-4 text-red-500" />
+                          <X className="h-4 w-4 mr-2" />
+                          Cancelar
                         </Button>
                       </div>
-                    ) : (
+                    </div>
+                  ) : (
+                    <div className="flex items-center justify-between">
+                      <div>
+                        {question.answer ? (
+                          <p className="text-foreground">
+                            <span className="text-muted-foreground">Respuesta: </span>
+                            {question.answer}
+                          </p>
+                        ) : (
+                          <p className="text-muted-foreground italic">Sin respuesta</p>
+                        )}
+                      </div>
                       <Button
                         variant="outline"
                         size="sm"
@@ -292,12 +312,12 @@ export function ConfigurationQuestionsPage() {
                           ? "Responder"
                           : "Editar"}
                       </Button>
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          ))}
         </div>
       )}
     </div>
