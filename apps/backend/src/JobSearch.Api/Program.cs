@@ -1,8 +1,6 @@
 using System.Text.Json.Serialization;
 using JobSearch.Api.Configuration;
 using JobSearch.Api.Infrastructure.Logging;
-using JobSearch.Api.Interfaces;
-using JobSearch.Api.Services.Executors;
 using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -37,12 +35,8 @@ builder.Services.AddOpenApiDocument(config =>
     config.Description = "JobSearch API - Vertical Slice Architecture";
 });
 
-// Register StructuredLogger
-builder.Services.AddSingleton(typeof(IStructuredLogger<>), typeof(StructuredLogger<>));
-
-// Register Configuration Executors
-builder.Services.AddScoped<LinkedinConfigurationExecutor>();
-builder.Services.AddScoped<IConfigurationExecutorFactory, ConfigurationExecutorFactory>();
+// Register application services
+builder.Services.ConfigureServices();
 
 // Configure CORS
 builder.Services.AddCors(options =>
