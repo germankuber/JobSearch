@@ -37,6 +37,11 @@ public interface IBrowserPage : IAsyncDisposable
     Task<string?> GetInnerTextNthAsync(string selector, int index, CancellationToken cancellationToken = default);
     Task<List<string>> GetAllInnerTextsAsync(string selector, CancellationToken cancellationToken = default);
     Task<List<string>> GetAllInnerTextsNthAsync(string parentSelector, int parentIndex, string childSelector, CancellationToken cancellationToken = default);
+
+    // Fill/Select inside Nth parent element - finds child within Nth parent
+    Task FillInsideNthAsync(string parentSelector, int parentIndex, string childSelector, string value, CancellationToken cancellationToken = default);
+    Task SelectOptionInsideNthAsync(string parentSelector, int parentIndex, string childSelector, string value, CancellationToken cancellationToken = default);
+    Task ClickInsideNthAsync(string parentSelector, int parentIndex, string childSelector, CancellationToken cancellationToken = default);
 }
 
 public class BrowserPage(IBrowserPage page) : IAsyncDisposable
@@ -115,6 +120,15 @@ public class BrowserPage(IBrowserPage page) : IAsyncDisposable
 
     public Task<List<string>> GetAllInnerTextsNthAsync(string parentSelector, int parentIndex, string childSelector, CancellationToken cancellationToken = default) =>
         page.GetAllInnerTextsNthAsync(parentSelector, parentIndex, childSelector, cancellationToken);
+
+    public Task FillInsideNthAsync(string parentSelector, int parentIndex, string childSelector, string value, CancellationToken cancellationToken = default) =>
+        page.FillInsideNthAsync(parentSelector, parentIndex, childSelector, value, cancellationToken);
+
+    public Task SelectOptionInsideNthAsync(string parentSelector, int parentIndex, string childSelector, string value, CancellationToken cancellationToken = default) =>
+        page.SelectOptionInsideNthAsync(parentSelector, parentIndex, childSelector, value, cancellationToken);
+
+    public Task ClickInsideNthAsync(string parentSelector, int parentIndex, string childSelector, CancellationToken cancellationToken = default) =>
+        page.ClickInsideNthAsync(parentSelector, parentIndex, childSelector, cancellationToken);
 
     public ValueTask DisposeAsync() => page.DisposeAsync();
 }

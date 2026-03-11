@@ -453,8 +453,17 @@ public class LinkedinConfigurationExecutor(
                 var dismissVisible = await page.IsVisibleAsync(LinkedinSelectors.DismissButton, cancellationToken);
                 if (dismissVisible)
                 {
+                    logger.LogInformationEvent("linkedin", "closing_modal_needs_answers",
+                        ("JobTitle", jobTitle ?? "Unknown"));
+
                     await page.ClickAsync(LinkedinSelectors.DismissButton, cancellationToken);
                     await page.WaitAsync(1000, cancellationToken);
+
+                    // Handle "Save this application?" popup - click Discard
+                    await popupHandler.HandleAllPopupsAsync(page, cancellationToken: cancellationToken);
+
+                    // Wait for LinkedIn to process the discard (may cause page refresh)
+                    await page.WaitAsync(2000, cancellationToken);
                 }
 
                 return new JobProcessResult(JobProcessStatus.NeedsAnswers);

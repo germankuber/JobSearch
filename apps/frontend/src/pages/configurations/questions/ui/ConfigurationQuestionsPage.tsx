@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Loader2, HelpCircle, Check, X } from "lucide-react";
+import { ArrowLeft, Loader2, HelpCircle, Check, X, Trash2 } from "lucide-react";
 import {
   Button,
   RadioGroup,
@@ -28,6 +28,7 @@ export function ConfigurationQuestionsPage() {
     scope: FormQuestionScope.Provider as FormQuestionScope,
   });
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState<string | null>(null);
   const [showOnlyPending, setShowOnlyPending] = useState(true);
 
   const fetchQuestions = async () => {
@@ -84,6 +85,21 @@ export function ConfigurationQuestionsPage() {
       console.error(err);
     } finally {
       setSaving(false);
+    }
+  };
+
+  const deleteQuestion = async (questionId: string) => {
+    if (!confirm("¿Estás seguro de que deseas eliminar esta pregunta?")) return;
+
+    setDeleting(questionId);
+    try {
+      await apiClient.deleteFormQuestion(questionId);
+      await fetchQuestions();
+    } catch (err) {
+      setError("Error al eliminar la pregunta");
+      console.error(err);
+    } finally {
+      setDeleting(null);
     }
   };
 
@@ -303,15 +319,30 @@ export function ConfigurationQuestionsPage() {
                           <p className="text-muted-foreground italic">Sin respuesta</p>
                         )}
                       </div>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => startEditing(question)}
-                      >
-                        {question.status === FormQuestionStatus.Pending
-                          ? "Responder"
-                          : "Editar"}
-                      </Button>
+                      <div className="flex gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => startEditing(question)}
+                        >
+                          {question.status === FormQuestionStatus.Pending
+                            ? "Responder"
+                            : "Editar"}
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => deleteQuestion(question.id!)}
+                          disabled={deleting === question.id}
+                          className="text-destructive hover:bg-destructive/10"
+                        >
+                          {deleting === question.id ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <Trash2 className="h-4 w-4" />
+                          )}
+                        </Button>
+                      </div>
                     </div>
                   )}
                 </div>

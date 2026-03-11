@@ -23,6 +23,8 @@ export interface IJobSearchApiClient {
     answerFormQuestion(id: string, request: AnswerFormQuestionRequest): Promise<AnswerFormQuestionResponse>;
 
     getQuestionsByConfiguration(configurationId: string, onlyPending?: boolean | null | undefined): Promise<GetByConfigurationResponse>;
+
+    deleteFormQuestion(id: string): Promise<void>;
 }
 
 export class JobSearchApiClient implements IJobSearchApiClient {
@@ -319,6 +321,44 @@ export class JobSearchApiClient implements IJobSearchApiClient {
             });
         }
         return Promise.resolve<GetByConfigurationResponse>(null as any);
+    }
+
+    deleteFormQuestion(id: string, signal?: AbortSignal): Promise<void> {
+        let url_ = this.baseUrl + "/api/form-questions/{id}";
+        if (id === undefined || id === null)
+            throw new Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "DELETE",
+            signal,
+            headers: {
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processDeleteFormQuestion(_response);
+        });
+    }
+
+    protected processDeleteFormQuestion(response: Response): Promise<void> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 204) {
+            return response.text().then((_responseText) => {
+            return;
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<void>(null as any);
     }
 }
 

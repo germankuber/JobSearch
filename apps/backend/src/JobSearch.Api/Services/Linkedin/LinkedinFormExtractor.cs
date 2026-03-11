@@ -1,5 +1,6 @@
 using JobSearch.Api.Interfaces;
 using JobSearch.Api.Services.Browser;
+using JobSearch.Api.Services.Linkedin.FieldDetectors;
 using JobSearch.Data.Models;
 
 namespace JobSearch.Api.Services.Linkedin;
@@ -8,7 +9,9 @@ public record FieldTypeDetectionResult(
     FormFieldType FieldType,
     List<string> Options);
 
-public class LinkedinFormExtractor(IStructuredLogger<LinkedinFormExtractor> logger)
+public class LinkedinFormExtractor(
+    FieldTypeDetectorChain fieldTypeDetectorChain,
+    IStructuredLogger<LinkedinFormExtractor> logger)
 {
     public async Task<List<FormQuestion>> ExtractFormQuestionsAsync(
         BrowserPage page,
@@ -46,7 +49,6 @@ public class LinkedinFormExtractor(IStructuredLogger<LinkedinFormExtractor> logg
         int index,
         CancellationToken cancellationToken)
     {
-        // Get question text using InnerText to avoid duplicates from hidden elements
         var questionText = await GetQuestionTextAsync(page, index, cancellationToken);
 
         if (string.IsNullOrWhiteSpace(questionText))
@@ -56,23 +58,24 @@ public class LinkedinFormExtractor(IStructuredLogger<LinkedinFormExtractor> logg
             return null;
         }
 
-        questionText = questionText.Trim();
+        questionText = CleanDuplicatedText(questionText.Trim());
 
-        // Detect field type and extract options
-        var detectionResult = await DetectFieldTypeAndOptionsAsync(page, index, cancellationToken);
+        var detectionResult = await fieldTypeDetectorChain.DetectAsync(page, index, cancellationToken);
 
         var formQuestion = new FormQuestion
         {
             QuestionText = questionText,
             QuestionHash = FormQuestion.ComputeQuestionHash(questionText),
             FieldType = detectionResult.FieldType,
-            Options = detectionResult.Options.Count > 0 ? System.Text.Json.JsonSerializer.Serialize(detectionResult.Options) : null
+            Options = detectionResult.Options.Count > 0
+                ? System.Text.Json.JsonSerializer.Serialize(detectionResult.Options)
+                : null
         };
 
         logger.LogInformationEvent("linkedin", "extracted_question",
             ("QuestionText", questionText),
-            ("FieldType", fieldType.ToString()),
-            ("OptionsCount", options.Count));
+            ("FieldType", detectionResult.FieldType.ToString()),
+            ("OptionsCount", detectionResult.Options.Count));
 
         return formQuestion;
     }
@@ -106,63 +109,27 @@ public class LinkedinFormExtractor(IStructuredLogger<LinkedinFormExtractor> logg
         return text;
     }
 
-    private static async Task<FieldTypeDetectionResult> DetectFieldTypeAndOptionsAsync(
-        BrowserPage page,
-        int index,
-        CancellationToken cancellationToken)
+    private static string CleanDuplicatedText(string text)
     {
-        // Check for select dropdown
-        var selectCount = await page.CountNthAsync(
-            LinkedinSelectors.FormElement, index, LinkedinSelectors.FormSelect, cancellationToken);
-        if (selectCount > 0)
+        if (string.IsNullOrEmpty(text) || text.Length < 2)
+            return text;
+
+        // Check if text is duplicated with newline (e.g., "Phone country code\nPhone country code")
+        var lines = text.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        if (lines.Length == 2 && lines[0].Trim() == lines[1].Trim())
+            return lines[0].Trim();
+
+        // Check if text is exactly duplicated without separator (e.g., "Phone country codePhone country code")
+        if (text.Length % 2 == 0)
         {
-            var selectOptions = await page.GetAllTextContentsNthAsync(
-                LinkedinSelectors.FormElement, index,
-                $"{LinkedinSelectors.FormSelect} {LinkedinSelectors.FormSelectOption}", cancellationToken);
-            var filteredOptions = selectOptions
-                .Where(o => !string.IsNullOrWhiteSpace(o) && o != "Select an option")
-                .ToList();
-            return new FieldTypeDetectionResult(FormFieldType.Select, filteredOptions);
+            var half = text.Length / 2;
+            var firstHalf = text[..half];
+            var secondHalf = text[half..];
+
+            if (firstHalf == secondHalf)
+                return firstHalf;
         }
 
-        // Check for text input
-        var textInputCount = await page.CountNthAsync(
-            LinkedinSelectors.FormElement, index, LinkedinSelectors.FormTextInput, cancellationToken);
-        if (textInputCount > 0)
-        {
-            return new FieldTypeDetectionResult(FormFieldType.Text, []);
-        }
-
-        // Check for textarea
-        var textAreaCount = await page.CountNthAsync(
-            LinkedinSelectors.FormElement, index, LinkedinSelectors.FormTextArea, cancellationToken);
-        if (textAreaCount > 0)
-        {
-            return new FieldTypeDetectionResult(FormFieldType.TextArea, []);
-        }
-
-        // Check for radio buttons
-        var radioCount = await page.CountNthAsync(
-            LinkedinSelectors.FormElement, index, LinkedinSelectors.FormRadio, cancellationToken);
-        if (radioCount > 0)
-        {
-            var radioOptions = await page.GetAllInnerTextsNthAsync(
-                LinkedinSelectors.FormElement, index, "label", cancellationToken);
-            var filteredOptions = radioOptions.Where(o => !string.IsNullOrWhiteSpace(o)).ToList();
-            return new FieldTypeDetectionResult(FormFieldType.Radio, filteredOptions);
-        }
-
-        // Check for checkboxes
-        var checkboxCount = await page.CountNthAsync(
-            LinkedinSelectors.FormElement, index, LinkedinSelectors.FormCheckbox, cancellationToken);
-        if (checkboxCount > 0)
-        {
-            var checkboxOptions = await page.GetAllInnerTextsNthAsync(
-                LinkedinSelectors.FormElement, index, "label", cancellationToken);
-            var filteredOptions = checkboxOptions.Where(o => !string.IsNullOrWhiteSpace(o)).ToList();
-            return new FieldTypeDetectionResult(FormFieldType.Checkbox, filteredOptions);
-        }
-
-        return new FieldTypeDetectionResult(FormFieldType.Unknown, []);
+        return text;
     }
 }
