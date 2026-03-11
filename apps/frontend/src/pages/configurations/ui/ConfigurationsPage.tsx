@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Settings, Plus, Loader2, Play } from "lucide-react";
+import { Settings, Plus, Loader2, Play, HelpCircle } from "lucide-react";
 import {
   Button,
   Table,
@@ -107,8 +107,9 @@ export function ConfigurationsPage() {
                 <TableHead>Nombre</TableHead>
                 <TableHead>Descripción</TableHead>
                 <TableHead>Proveedor</TableHead>
+                <TableHead>Preguntas</TableHead>
                 <TableHead>Creado</TableHead>
-                <TableHead className="w-[100px]">Acciones</TableHead>
+                <TableHead className="w-[140px]">Acciones</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -123,22 +124,42 @@ export function ConfigurationsPage() {
                       {config.providerName}
                     </span>
                   </TableCell>
+                  <TableCell>
+                    {(config.pendingQuestionsCount ?? 0) > 0 ? (
+                      <span className="inline-flex items-center rounded-full bg-orange-500/10 px-2.5 py-0.5 text-xs font-medium text-orange-500">
+                        {config.pendingQuestionsCount} pendientes
+                      </span>
+                    ) : (
+                      <span className="text-muted-foreground">-</span>
+                    )}
+                  </TableCell>
                   <TableCell className="text-muted-foreground">
                     {formatDate(config.createdAt)}
                   </TableCell>
                   <TableCell>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => handleExecute(config.id!)}
-                      disabled={executingId === config.id}
-                    >
-                      {executingId === config.id ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
-                        <Play className="h-4 w-4" />
-                      )}
-                    </Button>
+                    <div className="flex gap-1">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => navigate(`/configurations/${config.id}/questions`)}
+                        title="Ver preguntas"
+                      >
+                        <HelpCircle className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleExecute(config.id!)}
+                        disabled={executingId === config.id}
+                        title="Ejecutar"
+                      >
+                        {executingId === config.id ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <Play className="h-4 w-4" />
+                        )}
+                      </Button>
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}

@@ -139,21 +139,35 @@ const response = await fetch("/api/providers"); // DO NOT DO THIS
 
 ### Workflow for API Changes
 
-**IMPORTANT**: After ANY backend endpoint change (add, modify, delete), you MUST follow this workflow:
+**IMPORTANT**: After ANY backend endpoint change (add, modify, delete), you MUST follow this workflow autonomously:
 
 1. **Make backend changes** (add/modify/delete endpoints)
-2. **Build backend**: `dotnet build apps/backend/JobSearch.slnx`
-3. **Restart backend**: (user restarts manually or `dotnet run --project apps/backend/src/JobSearch.Api`)
-4. **Regenerate client**: `nswag run apps/backend/nswag.json`
-5. **Run frontend check**: `cd apps/frontend && pnpm check`
+2. **Build backend**: `cd apps/backend && dotnet build JobSearch.slnx`
+3. **Kill backend port**: `lsof -ti:5000 | xargs kill -9 2>/dev/null`
+4. **Start backend**: `nohup dotnet run --project src/JobSearch.Api > /tmp/backend.log 2>&1 &`
+5. **Wait for startup**: `sleep 5`
+6. **Regenerate TypeScript client**: `nswag run apps/backend/nswag.json`
+7. **Kill backend port again**: `lsof -ti:5000 | xargs kill -9 2>/dev/null`
+8. **Run frontend check**: `cd apps/frontend && pnpm typecheck`
    - If typecheck fails: Fix broken references in frontend code
-   - If lint fails: Fix linting issues
-6. **Verify build**: `pnpm build`
+
+**Full autonomous script:**
+```bash
+cd /Users/GermanKuber/Documents/Repositories/JobSearch/apps/backend && \
+dotnet build JobSearch.slnx && \
+lsof -ti:5000 | xargs kill -9 2>/dev/null; \
+nohup dotnet run --project src/JobSearch.Api > /tmp/backend.log 2>&1 & \
+sleep 5 && \
+cd /Users/GermanKuber/Documents/Repositories/JobSearch && \
+nswag run apps/backend/nswag.json && \
+lsof -ti:5000 | xargs kill -9 2>/dev/null
+```
 
 This workflow ensures:
 - The frontend TypeScript client is always in sync with the backend API
 - Breaking changes are caught immediately by type checking
 - No orphaned references to deleted endpoints remain
+- **Claude handles everything autonomously without user intervention**
 
 ### Proxy Configuration
 

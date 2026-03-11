@@ -17,6 +17,12 @@ export interface IJobSearchApiClient {
     executeConfiguration(id: string): Promise<ExecuteConfigurationResponse>;
 
     createLinkedinConfiguration(command: CreateLinkedinConfigurationCommand): Promise<CreateLinkedinConfigurationResponse>;
+
+    getPendingFormQuestions(): Promise<GetPendingFormQuestionsResponse>;
+
+    answerFormQuestion(id: string, request: AnswerFormQuestionRequest): Promise<AnswerFormQuestionResponse>;
+
+    getQuestionsByConfiguration(configurationId: string): Promise<GetByConfigurationResponse>;
 }
 
 export class JobSearchApiClient implements IJobSearchApiClient {
@@ -189,6 +195,129 @@ export class JobSearchApiClient implements IJobSearchApiClient {
         }
         return Promise.resolve<CreateLinkedinConfigurationResponse>(null as any);
     }
+
+    getPendingFormQuestions(signal?: AbortSignal): Promise<GetPendingFormQuestionsResponse> {
+        let url_ = this.baseUrl + "/api/form-questions/pending";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            signal,
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processGetPendingFormQuestions(_response);
+        });
+    }
+
+    protected processGetPendingFormQuestions(response: Response): Promise<GetPendingFormQuestionsResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = GetPendingFormQuestionsResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<GetPendingFormQuestionsResponse>(null as any);
+    }
+
+    answerFormQuestion(id: string, request: AnswerFormQuestionRequest, signal?: AbortSignal): Promise<AnswerFormQuestionResponse> {
+        let url_ = this.baseUrl + "/api/form-questions/{id}/answer";
+        if (id === undefined || id === null)
+            throw new Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(request);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "PUT",
+            signal,
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processAnswerFormQuestion(_response);
+        });
+    }
+
+    protected processAnswerFormQuestion(response: Response): Promise<AnswerFormQuestionResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = AnswerFormQuestionResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<AnswerFormQuestionResponse>(null as any);
+    }
+
+    getQuestionsByConfiguration(configurationId: string, signal?: AbortSignal): Promise<GetByConfigurationResponse> {
+        let url_ = this.baseUrl + "/api/configurations/{configurationId}/questions";
+        if (configurationId === undefined || configurationId === null)
+            throw new Error("The parameter 'configurationId' must be defined.");
+        url_ = url_.replace("{configurationId}", encodeURIComponent("" + configurationId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            signal,
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processGetQuestionsByConfiguration(_response);
+        });
+    }
+
+    protected processGetQuestionsByConfiguration(response: Response): Promise<GetByConfigurationResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = GetByConfigurationResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<GetByConfigurationResponse>(null as any);
+    }
 }
 
 export class GetAllProvidersResponse implements IGetAllProvidersResponse {
@@ -338,6 +467,7 @@ export class ConfigurationDto implements IConfigurationDto {
     providerName?: ProviderType;
     providerId?: string;
     createdAt?: Date;
+    pendingQuestionsCount?: number;
 
     constructor(data?: IConfigurationDto) {
         if (data) {
@@ -356,6 +486,7 @@ export class ConfigurationDto implements IConfigurationDto {
             this.providerName = _data["providerName"];
             this.providerId = _data["providerId"];
             this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : <any>undefined;
+            this.pendingQuestionsCount = _data["pendingQuestionsCount"];
         }
     }
 
@@ -374,6 +505,7 @@ export class ConfigurationDto implements IConfigurationDto {
         data["providerName"] = this.providerName;
         data["providerId"] = this.providerId;
         data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : <any>undefined;
+        data["pendingQuestionsCount"] = this.pendingQuestionsCount;
         return data;
     }
 }
@@ -385,6 +517,7 @@ export interface IConfigurationDto {
     providerName?: ProviderType;
     providerId?: string;
     createdAt?: Date;
+    pendingQuestionsCount?: number;
 }
 
 export class ExecuteConfigurationResponse implements IExecuteConfigurationResponse {
@@ -565,6 +698,375 @@ export interface ICreateLinkedinConfigurationCommand {
     city?: string | undefined;
     country?: string | undefined;
     easyApply?: boolean;
+}
+
+export class GetPendingFormQuestionsResponse implements IGetPendingFormQuestionsResponse {
+    questions?: FormQuestionDto[];
+
+    constructor(data?: IGetPendingFormQuestionsResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            if (Array.isArray(_data["questions"])) {
+                this.questions = [] as any;
+                for (let item of _data["questions"])
+                    this.questions!.push(FormQuestionDto.fromJS(item));
+            }
+        }
+    }
+
+    static fromJS(data: any): GetPendingFormQuestionsResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new GetPendingFormQuestionsResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        if (Array.isArray(this.questions)) {
+            data["questions"] = [];
+            for (let item of this.questions)
+                data["questions"].push(item ? item.toJSON() : <any>undefined);
+        }
+        return data;
+    }
+}
+
+export interface IGetPendingFormQuestionsResponse {
+    questions?: FormQuestionDto[];
+}
+
+export class FormQuestionDto implements IFormQuestionDto {
+    id?: string;
+    questionText?: string;
+    fieldType?: FormFieldType;
+    options?: string[] | undefined;
+    scope?: FormQuestionScope;
+    providerId?: string | undefined;
+    configurationId?: string | undefined;
+    firstSeenAt?: Date;
+
+    constructor(data?: IFormQuestionDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.questionText = _data["questionText"];
+            this.fieldType = _data["fieldType"];
+            if (Array.isArray(_data["options"])) {
+                this.options = [] as any;
+                for (let item of _data["options"])
+                    this.options!.push(item);
+            }
+            this.scope = _data["scope"];
+            this.providerId = _data["providerId"];
+            this.configurationId = _data["configurationId"];
+            this.firstSeenAt = _data["firstSeenAt"] ? new Date(_data["firstSeenAt"].toString()) : <any>undefined;
+        }
+    }
+
+    static fromJS(data: any): FormQuestionDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new FormQuestionDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["questionText"] = this.questionText;
+        data["fieldType"] = this.fieldType;
+        if (Array.isArray(this.options)) {
+            data["options"] = [];
+            for (let item of this.options)
+                data["options"].push(item);
+        }
+        data["scope"] = this.scope;
+        data["providerId"] = this.providerId;
+        data["configurationId"] = this.configurationId;
+        data["firstSeenAt"] = this.firstSeenAt ? this.firstSeenAt.toISOString() : <any>undefined;
+        return data;
+    }
+}
+
+export interface IFormQuestionDto {
+    id?: string;
+    questionText?: string;
+    fieldType?: FormFieldType;
+    options?: string[] | undefined;
+    scope?: FormQuestionScope;
+    providerId?: string | undefined;
+    configurationId?: string | undefined;
+    firstSeenAt?: Date;
+}
+
+export enum FormFieldType {
+    Select = "Select",
+    Text = "Text",
+    Radio = "Radio",
+    Checkbox = "Checkbox",
+    TextArea = "TextArea",
+    Unknown = "Unknown",
+}
+
+export enum FormQuestionScope {
+    Unset = "Unset",
+    Provider = "Provider",
+    Configuration = "Configuration",
+}
+
+export class AnswerFormQuestionResponse implements IAnswerFormQuestionResponse {
+    id?: string;
+    questionText?: string;
+    answer?: string;
+    status?: FormQuestionStatus;
+    scope?: FormQuestionScope;
+    providerId?: string | undefined;
+    configurationId?: string | undefined;
+
+    constructor(data?: IAnswerFormQuestionResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.questionText = _data["questionText"];
+            this.answer = _data["answer"];
+            this.status = _data["status"];
+            this.scope = _data["scope"];
+            this.providerId = _data["providerId"];
+            this.configurationId = _data["configurationId"];
+        }
+    }
+
+    static fromJS(data: any): AnswerFormQuestionResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new AnswerFormQuestionResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["questionText"] = this.questionText;
+        data["answer"] = this.answer;
+        data["status"] = this.status;
+        data["scope"] = this.scope;
+        data["providerId"] = this.providerId;
+        data["configurationId"] = this.configurationId;
+        return data;
+    }
+}
+
+export interface IAnswerFormQuestionResponse {
+    id?: string;
+    questionText?: string;
+    answer?: string;
+    status?: FormQuestionStatus;
+    scope?: FormQuestionScope;
+    providerId?: string | undefined;
+    configurationId?: string | undefined;
+}
+
+export enum FormQuestionStatus {
+    Pending = "Pending",
+    Answered = "Answered",
+    Skipped = "Skipped",
+}
+
+export class AnswerFormQuestionRequest implements IAnswerFormQuestionRequest {
+    answer?: string;
+    scope?: FormQuestionScope;
+    providerId?: string | undefined;
+    configurationId?: string | undefined;
+
+    constructor(data?: IAnswerFormQuestionRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.answer = _data["answer"];
+            this.scope = _data["scope"];
+            this.providerId = _data["providerId"];
+            this.configurationId = _data["configurationId"];
+        }
+    }
+
+    static fromJS(data: any): AnswerFormQuestionRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new AnswerFormQuestionRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["answer"] = this.answer;
+        data["scope"] = this.scope;
+        data["providerId"] = this.providerId;
+        data["configurationId"] = this.configurationId;
+        return data;
+    }
+}
+
+export interface IAnswerFormQuestionRequest {
+    answer?: string;
+    scope?: FormQuestionScope;
+    providerId?: string | undefined;
+    configurationId?: string | undefined;
+}
+
+export class GetByConfigurationResponse implements IGetByConfigurationResponse {
+    configurationId?: string;
+    configurationName?: string;
+    questions?: ConfigurationFormQuestionDto[];
+
+    constructor(data?: IGetByConfigurationResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.configurationId = _data["configurationId"];
+            this.configurationName = _data["configurationName"];
+            if (Array.isArray(_data["questions"])) {
+                this.questions = [] as any;
+                for (let item of _data["questions"])
+                    this.questions!.push(ConfigurationFormQuestionDto.fromJS(item));
+            }
+        }
+    }
+
+    static fromJS(data: any): GetByConfigurationResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new GetByConfigurationResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["configurationId"] = this.configurationId;
+        data["configurationName"] = this.configurationName;
+        if (Array.isArray(this.questions)) {
+            data["questions"] = [];
+            for (let item of this.questions)
+                data["questions"].push(item ? item.toJSON() : <any>undefined);
+        }
+        return data;
+    }
+}
+
+export interface IGetByConfigurationResponse {
+    configurationId?: string;
+    configurationName?: string;
+    questions?: ConfigurationFormQuestionDto[];
+}
+
+export class ConfigurationFormQuestionDto implements IConfigurationFormQuestionDto {
+    id?: string;
+    questionText?: string;
+    fieldType?: FormFieldType;
+    options?: string[] | undefined;
+    answer?: string | undefined;
+    status?: FormQuestionStatus;
+    scope?: FormQuestionScope;
+    firstSeenAt?: Date;
+
+    constructor(data?: IConfigurationFormQuestionDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.questionText = _data["questionText"];
+            this.fieldType = _data["fieldType"];
+            if (Array.isArray(_data["options"])) {
+                this.options = [] as any;
+                for (let item of _data["options"])
+                    this.options!.push(item);
+            }
+            this.answer = _data["answer"];
+            this.status = _data["status"];
+            this.scope = _data["scope"];
+            this.firstSeenAt = _data["firstSeenAt"] ? new Date(_data["firstSeenAt"].toString()) : <any>undefined;
+        }
+    }
+
+    static fromJS(data: any): ConfigurationFormQuestionDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new ConfigurationFormQuestionDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["questionText"] = this.questionText;
+        data["fieldType"] = this.fieldType;
+        if (Array.isArray(this.options)) {
+            data["options"] = [];
+            for (let item of this.options)
+                data["options"].push(item);
+        }
+        data["answer"] = this.answer;
+        data["status"] = this.status;
+        data["scope"] = this.scope;
+        data["firstSeenAt"] = this.firstSeenAt ? this.firstSeenAt.toISOString() : <any>undefined;
+        return data;
+    }
+}
+
+export interface IConfigurationFormQuestionDto {
+    id?: string;
+    questionText?: string;
+    fieldType?: FormFieldType;
+    options?: string[] | undefined;
+    answer?: string | undefined;
+    status?: FormQuestionStatus;
+    scope?: FormQuestionScope;
+    firstSeenAt?: Date;
 }
 
 export class SwaggerException extends Error {

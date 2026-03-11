@@ -1,5 +1,6 @@
 using JobSearch.Api.Interfaces;
 using JobSearch.Data;
+using JobSearch.Data.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace JobSearch.Api.Features.Configurations.GetAll;
@@ -18,7 +19,14 @@ public class GetAllConfigurationsHandler(ApplicationDbContext dbContext)
                 c.Description,
                 c.Provider.Name,
                 c.ProviderId,
-                c.CreatedAt))
+                c.CreatedAt,
+                c.JobApplicationProcesses
+                    .SelectMany(p => p.AppliedJobs)
+                    .SelectMany(aj => aj.AppliedJobQuestions)
+                    .Select(ajq => ajq.FormQuestion)
+                    .Where(fq => fq.Status == FormQuestionStatus.Pending)
+                    .Distinct()
+                    .Count()))
             .ToListAsync(cancellationToken);
 
         return Results.Ok(new GetAllConfigurationsResponse(configurations));

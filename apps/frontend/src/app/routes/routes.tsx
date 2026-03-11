@@ -4,6 +4,7 @@ import { DashboardPage } from "@/pages/dashboard";
 import { ConfigurationsPage } from "@/pages/configurations";
 import { SelectProviderPage } from "@/pages/configurations/new";
 import { LinkedinConfigPage } from "@/pages/configurations/new/linkedin";
+import { ConfigurationQuestionsPage } from "@/pages/configurations/questions";
 
 export const router = createBrowserRouter([
   {
@@ -25,6 +26,10 @@ export const router = createBrowserRouter([
       {
         path: "configurations/new/linkedin",
         element: <LinkedinConfigPage />,
+      },
+      {
+        path: "configurations/:configurationId/questions",
+        element: <ConfigurationQuestionsPage />,
       },
     ],
   },

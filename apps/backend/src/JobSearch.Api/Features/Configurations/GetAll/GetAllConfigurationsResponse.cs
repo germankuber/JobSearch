@@ -11,4 +11,5 @@ public record ConfigurationDto(
     string? Description,
     ProviderType ProviderName,
     Guid ProviderId,
-    DateTime CreatedAt);
+    DateTime CreatedAt,
+    int PendingQuestionsCount);
