@@ -42,19 +42,44 @@ public class LinkedinPopupHandler(IStructuredLogger<LinkedinPopupHandler> logger
     {
         try
         {
+            var urlBefore = await page.GetUrlAsync(cancellationToken);
+
+            logger.LogInformationEvent("linkedin", "popup_checking",
+                ("PopupName", popup.Name),
+                ("DetectionSelector", popup.DetectionSelector),
+                ("UrlBefore", urlBefore));
+
             var isVisible = await page.IsVisibleAsync(popup.DetectionSelector, cancellationToken);
             if (!isVisible)
+            {
+                logger.LogInformationEvent("linkedin", "popup_not_visible",
+                    ("PopupName", popup.Name));
                 return false;
+            }
 
             logger.LogInformationEvent("linkedin", "popup_detected",
                 ("PopupName", popup.Name),
-                ("ShouldDismiss", popup.ShouldDismiss));
+                ("ShouldDismiss", popup.ShouldDismiss),
+                ("ActionSelector", popup.ActionButtonSelector));
+
+            logger.LogInformationEvent("linkedin", "popup_clicking_button",
+                ("PopupName", popup.Name),
+                ("ActionSelector", popup.ActionButtonSelector));
 
             await page.ClickAsync(popup.ActionButtonSelector, cancellationToken);
+
+            logger.LogInformationEvent("linkedin", "popup_button_clicked",
+                ("PopupName", popup.Name));
+
             await page.WaitAsync(1000, cancellationToken);
 
+            var urlAfter = await page.GetUrlAsync(cancellationToken);
+
             logger.LogInformationEvent("linkedin", "popup_handled",
-                ("PopupName", popup.Name));
+                ("PopupName", popup.Name),
+                ("UrlBefore", urlBefore),
+                ("UrlAfter", urlAfter),
+                ("UrlChanged", urlBefore != urlAfter));
 
             return true;
         }

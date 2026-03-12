@@ -42,6 +42,10 @@ public interface IBrowserPage : IAsyncDisposable
     Task FillInsideNthAsync(string parentSelector, int parentIndex, string childSelector, string value, CancellationToken cancellationToken = default);
     Task SelectOptionInsideNthAsync(string parentSelector, int parentIndex, string childSelector, string value, CancellationToken cancellationToken = default);
     Task ClickInsideNthAsync(string parentSelector, int parentIndex, string childSelector, CancellationToken cancellationToken = default);
+
+    // JavaScript evaluation
+    Task<T> EvaluateAsync<T>(string expression, CancellationToken cancellationToken = default);
+    Task EvaluateAsync(string expression, CancellationToken cancellationToken = default);
 }
 
 public class BrowserPage(IBrowserPage page) : IAsyncDisposable
@@ -129,6 +133,12 @@ public class BrowserPage(IBrowserPage page) : IAsyncDisposable
 
     public Task ClickInsideNthAsync(string parentSelector, int parentIndex, string childSelector, CancellationToken cancellationToken = default) =>
         page.ClickInsideNthAsync(parentSelector, parentIndex, childSelector, cancellationToken);
+
+    public Task<T> EvaluateAsync<T>(string expression, CancellationToken cancellationToken = default) =>
+        page.EvaluateAsync<T>(expression, cancellationToken);
+
+    public Task EvaluateAsync(string expression, CancellationToken cancellationToken = default) =>
+        page.EvaluateAsync(expression, cancellationToken);
 
     public ValueTask DisposeAsync() => page.DisposeAsync();
 }

@@ -16,10 +16,24 @@ public class GetProcessesByConfigurationHandler(ApplicationDbContext dbContext)
         if (configuration is null)
             return Results.NotFound(new { Message = $"Configuration {request.ConfigurationId} not found" });
 
-        // Use projection to only load the counts, not all the data
-        var processDtos = await dbContext.JobApplicationProcesses
-            .Where(p => p.ConfigurationId == request.ConfigurationId)
+        var query = dbContext.JobApplicationProcesses
+            .Where(p => p.ConfigurationId == request.ConfigurationId);
+
+        // Apply status filter
+        if (request.Status.HasValue)
+            query = query.Where(p => p.Status == request.Status.Value);
+
+        // Get total count for pagination
+        var totalCount = await query.CountAsync(cancellationToken);
+        var totalPages = request.PageSize > 0
+            ? (int)Math.Ceiling((double)totalCount / request.PageSize)
+            : 0;
+
+        // Apply pagination and projection
+        var processDtos = await query
             .OrderByDescending(p => p.StartedAt)
+            .Skip((request.PageNumber - 1) * request.PageSize)
+            .Take(request.PageSize)
             .Select(p => new ProcessSummaryDto(
                 p.Id,
                 p.StartedAt,
@@ -38,9 +52,16 @@ public class GetProcessesByConfigurationHandler(ApplicationDbContext dbContext)
             ))
             .ToListAsync(cancellationToken);
 
+        var pagination = new ProcessesPaginationInfo(
+            request.PageNumber,
+            request.PageSize,
+            totalCount,
+            totalPages);
+
         return Results.Ok(new GetProcessesByConfigurationResponse(
             configuration.Id,
             configuration.Name,
-            processDtos));
+            processDtos,
+            pagination));
     }
 }

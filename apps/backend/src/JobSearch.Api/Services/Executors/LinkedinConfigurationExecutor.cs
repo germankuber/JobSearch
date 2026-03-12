@@ -112,8 +112,18 @@ public class LinkedinConfigurationExecutor(
                     Error: appliedCount == 0 ? "No jobs found for this search" : null);
             }
 
-            // Process jobs in the search results
-            for (var jobIndex = 0; jobIndex < jobCount && needsAnswersCount < maxNeedsAnswers; jobIndex++)
+            // Process jobs in the search results with pagination
+            var currentPage = 1;
+            const int maxPages = 10; // Limit to prevent infinite loops
+
+            while (needsAnswersCount < maxNeedsAnswers && currentPage <= maxPages)
+            {
+                logger.LogInformationEvent("linkedin", "processing_page",
+                    ("Page", currentPage),
+                    ("JobCount", jobCount));
+
+                // Process all jobs on current page
+                for (var jobIndex = 0; jobIndex < jobCount && needsAnswersCount < maxNeedsAnswers; jobIndex++)
             {
                 var jobResult = await ProcessJobAtIndexAsync(page, jobIndex, process, cancellationToken);
 
@@ -142,37 +152,117 @@ public class LinkedinConfigurationExecutor(
                 // Wait between jobs
                 await page.WaitAsync(1000, cancellationToken);
 
-                // After processing (especially NeedsAnswers), LinkedIn might reload the page
-                // Check if we're still on the search results page with job cards
+                // After processing, ensure the job list is visible before continuing
+                // First, wait for any modal to close
+                var modalVisible = await page.IsVisibleAsync(LinkedinSelectors.Modal, cancellationToken);
+                if (modalVisible)
+                {
+                    logger.LogInformationEvent("linkedin", "waiting_for_modal_to_close",
+                        ("JobIndex", jobIndex));
+                    await page.WaitAsync(2000, cancellationToken);
+                }
+
+                // Check if job list is visible
                 var currentJobCount = await page.CountAsync(LinkedinSelectors.JobListItem, cancellationToken);
+
                 if (currentJobCount == 0)
                 {
-                    logger.LogWarningEvent("linkedin", "job_list_lost_after_processing",
+                    // Wait a bit more - LinkedIn might be updating the page
+                    logger.LogInformationEvent("linkedin", "job_list_not_visible_waiting",
                         ("JobIndex", jobIndex),
                         ("Status", jobResult.Status.ToString()));
 
-                    // Re-navigate to search results
+                    await page.WaitAsync(2000, cancellationToken);
+                    currentJobCount = await page.CountAsync(LinkedinSelectors.JobListItem, cancellationToken);
+                }
+
+                if (currentJobCount == 0)
+                {
+                    // Still no job list - try scrolling to top to trigger re-render
+                    logger.LogInformationEvent("linkedin", "job_list_still_not_visible_scrolling",
+                        ("JobIndex", jobIndex));
+
+                    await page.EvaluateAsync("window.scrollTo(0, 0)", cancellationToken);
+                    await page.WaitAsync(1500, cancellationToken);
+                    currentJobCount = await page.CountAsync(LinkedinSelectors.JobListItem, cancellationToken);
+                }
+
+                if (currentJobCount == 0)
+                {
+                    // Last resort: re-navigate to search results
+                    logger.LogWarningEvent("linkedin", "job_list_lost_must_re_navigate",
+                        ("JobIndex", jobIndex),
+                        ("Status", jobResult.Status.ToString()));
+
                     await page.NavigateAsync(url, cancellationToken);
                     await page.WaitAsync(3000, cancellationToken);
 
-                    // Update job count
                     jobCount = await page.CountAsync(LinkedinSelectors.JobListItem, cancellationToken);
                     logger.LogInformationEvent("linkedin", "re_navigated_to_search",
                         ("NewJobCount", jobCount));
                 }
-            }
+                else
+                {
+                    logger.LogInformationEvent("linkedin", "job_list_ready_for_next",
+                        ("JobIndex", jobIndex),
+                        ("CurrentJobCount", currentJobCount));
+                }
+                } // End of for loop (jobs on current page)
+
+                // Check if we should stop
+                if (needsAnswersCount >= maxNeedsAnswers)
+                {
+                    logger.LogInformationEvent("linkedin", "stopping_max_needs_answers_in_pagination",
+                        ("NeedsAnswersCount", needsAnswersCount),
+                        ("Page", currentPage));
+                    break;
+                }
+
+                // Try to go to next page
+                var hasNextPage = await page.IsVisibleAsync(LinkedinSelectors.PaginationNextButton, cancellationToken);
+
+                if (!hasNextPage)
+                {
+                    logger.LogInformationEvent("linkedin", "no_more_pages",
+                        ("CurrentPage", currentPage),
+                        ("AppliedCount", appliedCount));
+                    break;
+                }
+
+                logger.LogInformationEvent("linkedin", "navigating_to_next_page",
+                    ("CurrentPage", currentPage),
+                    ("NextPage", currentPage + 1));
+
+                await page.ClickAsync(LinkedinSelectors.PaginationNextButton, cancellationToken);
+                await page.WaitAsync(3000, cancellationToken);
+
+                currentPage++;
+
+                // Update job count for new page
+                jobCount = await page.CountAsync(LinkedinSelectors.JobListItem, cancellationToken);
+                logger.LogInformationEvent("linkedin", "new_page_loaded",
+                    ("Page", currentPage),
+                    ("JobCount", jobCount));
+
+                if (jobCount == 0)
+                {
+                    logger.LogWarningEvent("linkedin", "empty_page",
+                        ("Page", currentPage));
+                    break;
+                }
+            } // End of while loop (pagination)
 
             if (needsAnswersCount >= maxNeedsAnswers)
             {
                 return new ExecutionResult(
                     true,
                     NeedsAnswers: true,
-                    Message: $"Stopped: {needsAnswersCount} jobs need answers (max: {maxNeedsAnswers}). Applied to {appliedCount} jobs.");
+                    Message: $"Stopped: {needsAnswersCount} jobs need answers (max: {maxNeedsAnswers}). Applied to {appliedCount} jobs. Processed {currentPage} page(s).");
             }
 
             return new ExecutionResult(
                 true,
-                Message: $"Process completed. Applied to {appliedCount} jobs.");
+                Message: $"Process completed. Applied to {appliedCount} jobs. Processed {currentPage} page(s).");
         }
         catch (Exception ex)
         {
@@ -389,12 +479,59 @@ public class LinkedinConfigurationExecutor(
                     ("Company", company ?? "Unknown"),
                     ("Url", jobUrl));
 
-                // Click Done/Dismiss to close the modal
+                // Close the success modal
+                var urlBeforeClose = await page.GetUrlAsync(cancellationToken);
+                logger.LogInformationEvent("linkedin", "success_closing_modal",
+                    ("JobTitle", jobTitle ?? "Unknown"),
+                    ("UrlBefore", urlBeforeClose));
+
+                // Check for dismiss button on success modal
                 var dismissVisible = await page.IsVisibleAsync(LinkedinSelectors.DismissButton, cancellationToken);
+                logger.LogInformationEvent("linkedin", "success_dismiss_visibility",
+                    ("JobTitle", jobTitle ?? "Unknown"),
+                    ("DismissVisible", dismissVisible),
+                    ("DismissSelector", LinkedinSelectors.DismissButton));
+
                 if (dismissVisible)
                 {
+                    logger.LogInformationEvent("linkedin", "success_clicking_dismiss",
+                        ("JobTitle", jobTitle ?? "Unknown"));
+
                     await page.ClickAsync(LinkedinSelectors.DismissButton, cancellationToken);
+
+                    logger.LogInformationEvent("linkedin", "success_dismiss_clicked",
+                        ("JobTitle", jobTitle ?? "Unknown"));
+
                     await page.WaitAsync(1000, cancellationToken);
+
+                    var urlAfterDismiss = await page.GetUrlAsync(cancellationToken);
+                    var modalStillVisible = await page.IsVisibleAsync(LinkedinSelectors.Modal, cancellationToken);
+                    var successModalStillVisible = await page.IsVisibleAsync(LinkedinSelectors.SuccessModal, cancellationToken);
+
+                    logger.LogInformationEvent("linkedin", "success_after_dismiss",
+                        ("JobTitle", jobTitle ?? "Unknown"),
+                        ("UrlBefore", urlBeforeClose),
+                        ("UrlAfter", urlAfterDismiss),
+                        ("UrlChanged", urlBeforeClose != urlAfterDismiss),
+                        ("ModalStillVisible", modalStillVisible),
+                        ("SuccessModalStillVisible", successModalStillVisible));
+
+                    // Handle any popups that might appear after closing success modal
+                    await popupHandler.HandleAllPopupsAsync(page, cancellationToken: cancellationToken);
+
+                    await page.WaitAsync(500, cancellationToken);
+
+                    var urlFinal = await page.GetUrlAsync(cancellationToken);
+                    logger.LogInformationEvent("linkedin", "success_modal_closed_final",
+                        ("JobTitle", jobTitle ?? "Unknown"),
+                        ("UrlBefore", urlBeforeClose),
+                        ("UrlFinal", urlFinal),
+                        ("UrlChanged", urlBeforeClose != urlFinal));
+                }
+                else
+                {
+                    logger.LogWarningEvent("linkedin", "success_dismiss_not_found",
+                        ("JobTitle", jobTitle ?? "Unknown"));
                 }
 
                 return new JobProcessResult(JobProcessStatus.Applied);
@@ -469,7 +606,16 @@ public class LinkedinConfigurationExecutor(
                     ("QuestionsCount", formResult.ExtractedQuestions.Count));
 
                 // Close the modal
+                logger.LogInformationEvent("linkedin", "checking_dismiss_button",
+                    ("JobTitle", jobTitle ?? "Unknown"),
+                    ("DismissSelector", LinkedinSelectors.DismissButton));
+
                 var dismissVisible = await page.IsVisibleAsync(LinkedinSelectors.DismissButton, cancellationToken);
+
+                logger.LogInformationEvent("linkedin", "dismiss_button_visibility",
+                    ("JobTitle", jobTitle ?? "Unknown"),
+                    ("DismissVisible", dismissVisible));
+
                 if (dismissVisible)
                 {
                     var urlBefore = await page.GetUrlAsync(cancellationToken);
@@ -477,21 +623,55 @@ public class LinkedinConfigurationExecutor(
                         ("JobTitle", jobTitle ?? "Unknown"),
                         ("UrlBefore", urlBefore));
 
+                    logger.LogInformationEvent("linkedin", "clicking_dismiss_button",
+                        ("JobTitle", jobTitle ?? "Unknown"));
+
                     await page.ClickAsync(LinkedinSelectors.DismissButton, cancellationToken);
+
+                    logger.LogInformationEvent("linkedin", "dismiss_button_clicked",
+                        ("JobTitle", jobTitle ?? "Unknown"));
+
                     await page.WaitAsync(1500, cancellationToken);
 
+                    var urlAfterDismiss = await page.GetUrlAsync(cancellationToken);
+                    logger.LogInformationEvent("linkedin", "after_dismiss_wait",
+                        ("JobTitle", jobTitle ?? "Unknown"),
+                        ("UrlAfterDismiss", urlAfterDismiss),
+                        ("UrlChanged", urlBefore != urlAfterDismiss));
+
+                    // Check if modal is still visible
+                    var modalStillVisible = await page.IsVisibleAsync(LinkedinSelectors.Modal, cancellationToken);
+                    logger.LogInformationEvent("linkedin", "modal_visibility_after_dismiss",
+                        ("JobTitle", jobTitle ?? "Unknown"),
+                        ("ModalStillVisible", modalStillVisible));
+
                     // Handle "Save this application?" popup - click Discard
+                    logger.LogInformationEvent("linkedin", "handling_save_popup",
+                        ("JobTitle", jobTitle ?? "Unknown"));
+
                     await popupHandler.HandleAllPopupsAsync(page, cancellationToken: cancellationToken);
+
+                    logger.LogInformationEvent("linkedin", "save_popup_handled",
+                        ("JobTitle", jobTitle ?? "Unknown"));
 
                     // Wait for LinkedIn to process the discard
                     await page.WaitAsync(2000, cancellationToken);
 
                     var urlAfter = await page.GetUrlAsync(cancellationToken);
+                    var modalVisibleFinal = await page.IsVisibleAsync(LinkedinSelectors.Modal, cancellationToken);
+
                     logger.LogInformationEvent("linkedin", "modal_closed_needs_answers",
                         ("JobTitle", jobTitle ?? "Unknown"),
                         ("UrlBefore", urlBefore),
+                        ("UrlAfterDismiss", urlAfterDismiss),
                         ("UrlAfter", urlAfter),
-                        ("UrlChanged", urlBefore != urlAfter));
+                        ("UrlChanged", urlBefore != urlAfter),
+                        ("ModalVisibleFinal", modalVisibleFinal));
+                }
+                else
+                {
+                    logger.LogWarningEvent("linkedin", "dismiss_button_not_found",
+                        ("JobTitle", jobTitle ?? "Unknown"));
                 }
 
                 return new JobProcessResult(JobProcessStatus.NeedsAnswers);

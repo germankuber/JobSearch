@@ -139,5 +139,11 @@ internal class PlaywrightPage(IPage page) : IBrowserPage
     public async Task ClickInsideNthAsync(string parentSelector, int parentIndex, string childSelector, CancellationToken cancellationToken = default) =>
         await page.Locator(parentSelector).Nth(parentIndex).Locator(childSelector).ClickAsync();
 
+    public async Task<T> EvaluateAsync<T>(string expression, CancellationToken cancellationToken = default) =>
+        await page.EvaluateAsync<T>(expression);
+
+    public async Task EvaluateAsync(string expression, CancellationToken cancellationToken = default) =>
+        await page.EvaluateAsync(expression);
+
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 }

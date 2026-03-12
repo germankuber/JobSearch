@@ -5,7 +5,8 @@ namespace JobSearch.Api.Features.Processes.GetByConfiguration;
 public record GetProcessesByConfigurationResponse(
     Guid ConfigurationId,
     string ConfigurationName,
-    List<ProcessSummaryDto> Processes);
+    List<ProcessSummaryDto> Processes,
+    ProcessesPaginationInfo Pagination);
 
 public record ProcessSummaryDto(
     Guid Id,
@@ -18,3 +19,9 @@ public record ProcessSummaryDto(
     int AlreadyAppliedCount,
     int ErrorCount,
     int PendingQuestionsCount);
+
+public record ProcessesPaginationInfo(
+    int PageNumber,
+    int PageSize,
+    int TotalCount,
+    int TotalPages);

@@ -10,6 +10,10 @@ public static class LinkedinSelectors
     public const string EasyApplyButton = ".jobs-apply-button--top-card .jobs-apply-button";
     public const string AlreadyApplied = ".artdeco-inline-feedback--success";
 
+    // Pagination
+    public const string PaginationNextButton = ".jobs-search-pagination__button--next";
+    public const string PaginationContainer = ".jobs-search-pagination";
+
     // Modal
     public const string Modal = ".jobs-easy-apply-modal";
     public const string SuccessModal = "[id='post-apply-modal']";

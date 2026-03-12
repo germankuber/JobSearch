@@ -26,7 +26,7 @@ export interface IJobSearchApiClient {
 
     deleteFormQuestion(id: string): Promise<void>;
 
-    getProcessesByConfiguration(configurationId: string): Promise<GetProcessesByConfigurationResponse>;
+    getProcessesByConfiguration(configurationId: string, status?: JobApplicationProcessStatus | null | undefined, pageNumber?: number | null | undefined, pageSize?: number | null | undefined): Promise<GetProcessesByConfigurationResponse>;
 
     getAppliedJobsByProcess(processId: string, pageNumber?: number | null | undefined, pageSize?: number | null | undefined, status?: AppliedJobStatus | null | undefined, jobTitle?: string | null | undefined, company?: string | null | undefined): Promise<GetAppliedJobsResponse>;
 }
@@ -365,11 +365,17 @@ export class JobSearchApiClient implements IJobSearchApiClient {
         return Promise.resolve<void>(null as any);
     }
 
-    getProcessesByConfiguration(configurationId: string, signal?: AbortSignal): Promise<GetProcessesByConfigurationResponse> {
-        let url_ = this.baseUrl + "/api/configurations/{configurationId}/processes";
+    getProcessesByConfiguration(configurationId: string, status?: JobApplicationProcessStatus | null | undefined, pageNumber?: number | null | undefined, pageSize?: number | null | undefined, signal?: AbortSignal): Promise<GetProcessesByConfigurationResponse> {
+        let url_ = this.baseUrl + "/api/configurations/{configurationId}/processes?";
         if (configurationId === undefined || configurationId === null)
             throw new Error("The parameter 'configurationId' must be defined.");
         url_ = url_.replace("{configurationId}", encodeURIComponent("" + configurationId));
+        if (status !== undefined && status !== null)
+            url_ += "status=" + encodeURIComponent("" + status) + "&";
+        if (pageNumber !== undefined && pageNumber !== null)
+            url_ += "pageNumber=" + encodeURIComponent("" + pageNumber) + "&";
+        if (pageSize !== undefined && pageSize !== null)
+            url_ += "pageSize=" + encodeURIComponent("" + pageSize) + "&";
         url_ = url_.replace(/[?&]$/, "");
 
         let options_: RequestInit = {
@@ -1221,6 +1227,7 @@ export class GetProcessesByConfigurationResponse implements IGetProcessesByConfi
     configurationId?: string;
     configurationName?: string;
     processes?: ProcessSummaryDto[];
+    pagination?: ProcessesPaginationInfo;
 
     constructor(data?: IGetProcessesByConfigurationResponse) {
         if (data) {
@@ -1240,6 +1247,7 @@ export class GetProcessesByConfigurationResponse implements IGetProcessesByConfi
                 for (let item of _data["processes"])
                     this.processes!.push(ProcessSummaryDto.fromJS(item));
             }
+            this.pagination = _data["pagination"] ? ProcessesPaginationInfo.fromJS(_data["pagination"]) : <any>undefined;
         }
     }
 
@@ -1259,6 +1267,7 @@ export class GetProcessesByConfigurationResponse implements IGetProcessesByConfi
             for (let item of this.processes)
                 data["processes"].push(item ? item.toJSON() : <any>undefined);
         }
+        data["pagination"] = this.pagination ? this.pagination.toJSON() : <any>undefined;
         return data;
     }
 }
@@ -1267,6 +1276,7 @@ export interface IGetProcessesByConfigurationResponse {
     configurationId?: string;
     configurationName?: string;
     processes?: ProcessSummaryDto[];
+    pagination?: ProcessesPaginationInfo;
 }
 
 export class ProcessSummaryDto implements IProcessSummaryDto {
@@ -1345,6 +1355,54 @@ export enum JobApplicationProcessStatus {
     Running = "Running",
     Completed = "Completed",
     Error = "Error",
+}
+
+export class ProcessesPaginationInfo implements IProcessesPaginationInfo {
+    pageNumber?: number;
+    pageSize?: number;
+    totalCount?: number;
+    totalPages?: number;
+
+    constructor(data?: IProcessesPaginationInfo) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.pageNumber = _data["pageNumber"];
+            this.pageSize = _data["pageSize"];
+            this.totalCount = _data["totalCount"];
+            this.totalPages = _data["totalPages"];
+        }
+    }
+
+    static fromJS(data: any): ProcessesPaginationInfo {
+        data = typeof data === 'object' ? data : {};
+        let result = new ProcessesPaginationInfo();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["pageNumber"] = this.pageNumber;
+        data["pageSize"] = this.pageSize;
+        data["totalCount"] = this.totalCount;
+        data["totalPages"] = this.totalPages;
+        return data;
+    }
+}
+
+export interface IProcessesPaginationInfo {
+    pageNumber?: number;
+    pageSize?: number;
+    totalCount?: number;
+    totalPages?: number;
 }
 
 export class GetAppliedJobsResponse implements IGetAppliedJobsResponse {

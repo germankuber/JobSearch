@@ -6,6 +6,7 @@ using JobSearch.Api.Services.Executors;
 using JobSearch.Api.Services.Jobs;
 using JobSearch.Api.Services.Linkedin;
 using JobSearch.Api.Services.Linkedin.FieldDetectors;
+using JobSearch.Api.Services.Startup;
 
 namespace JobSearch.Api.Configuration;
 
@@ -40,6 +41,9 @@ public static class ServicesConfiguration
 
         // Register Background Job Services
         services.AddScoped<IJobApplicationBackgroundService, JobApplicationBackgroundService>();
+
+        // Register Startup Cleanup Service
+        services.AddHostedService<StartupCleanupService>();
 
         return services;
     }

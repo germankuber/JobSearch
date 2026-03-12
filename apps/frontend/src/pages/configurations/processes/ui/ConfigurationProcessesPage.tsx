@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Loader2, Activity, CheckCircle, XCircle, Clock, AlertTriangle } from "lucide-react";
+import { ArrowLeft, Loader2, Activity, CheckCircle, XCircle, Clock, AlertTriangle, ChevronLeft, ChevronRight } from "lucide-react";
 import {
   Button,
   Table,
@@ -9,6 +9,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  SimpleSelect,
 } from "@/shared/ui";
 import { apiClient, ProcessSummaryDto, JobApplicationProcessStatus } from "@/shared/api";
 
@@ -20,23 +21,43 @@ export function ConfigurationProcessesPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    const fetchProcesses = async () => {
-      if (!configurationId) return;
-      try {
-        const response = await apiClient.getProcessesByConfiguration(configurationId);
-        setConfigurationName(response.configurationName || "");
-        setProcesses(response.processes || []);
-      } catch (err) {
-        setError("Error al cargar los procesos");
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
-    };
+  // Pagination
+  const [pageNumber, setPageNumber] = useState(1);
+  const [pageSize] = useState(10);
+  const [totalCount, setTotalCount] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
 
+  // Filters
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+
+  const fetchProcesses = async () => {
+    if (!configurationId) return;
+    setLoading(true);
+    try {
+      const status = statusFilter && statusFilter !== "all"
+        ? (statusFilter as JobApplicationProcessStatus)
+        : undefined;
+      const response = await apiClient.getProcessesByConfiguration(
+        configurationId,
+        status,
+        pageNumber,
+        pageSize
+      );
+      setConfigurationName(response.configurationName || "");
+      setProcesses(response.processes || []);
+      setTotalCount(response.pagination?.totalCount ?? 0);
+      setTotalPages(response.pagination?.totalPages ?? 0);
+    } catch (err) {
+      setError("Error al cargar los procesos");
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
     fetchProcesses();
-  }, [configurationId]);
+  }, [configurationId, pageNumber, statusFilter]);
 
   const formatDate = (date: Date | undefined) => {
     if (!date) return "-";
@@ -109,15 +130,42 @@ export function ConfigurationProcessesPage() {
         </div>
       )}
 
+      {/* Status Filter */}
+      <div className="flex items-center gap-4 rounded-xl border bg-card p-4">
+        <div className="w-[200px]">
+          <label className="text-sm font-medium text-foreground mb-1 block">
+            Estado
+          </label>
+          <SimpleSelect
+            options={[
+              { value: "all", label: "Todos los estados" },
+              { value: String(JobApplicationProcessStatus.Running), label: "Ejecutando" },
+              { value: String(JobApplicationProcessStatus.Completed), label: "Completado" },
+              { value: String(JobApplicationProcessStatus.Error), label: "Error" },
+            ]}
+            value={statusFilter}
+            onChange={(value) => {
+              setStatusFilter(value);
+              setPageNumber(1);
+            }}
+            placeholder="Filtrar por estado"
+          />
+        </div>
+        <div className="flex-1 text-right text-sm text-muted-foreground">
+          {totalCount} procesos en total
+        </div>
+      </div>
+
       {!loading && !error && processes.length === 0 && (
         <div className="rounded-xl border bg-card p-6 text-center">
           <p className="text-muted-foreground">
-            No hay procesos ejecutados para esta configuración.
+            No hay procesos que coincidan con los filtros.
           </p>
         </div>
       )}
 
       {!loading && !error && processes.length > 0 && (
+        <>
         <div className="rounded-xl border bg-card">
           <Table>
             <TableHeader>
@@ -183,6 +231,36 @@ export function ConfigurationProcessesPage() {
             </TableBody>
           </Table>
         </div>
+
+        {/* Pagination */}
+        {totalPages > 1 && (
+          <div className="flex items-center justify-between">
+            <p className="text-sm text-muted-foreground">
+              Página {pageNumber} de {totalPages} ({totalCount} resultados)
+            </p>
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setPageNumber((p) => Math.max(1, p - 1))}
+                disabled={pageNumber === 1}
+              >
+                <ChevronLeft className="h-4 w-4" />
+                Anterior
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setPageNumber((p) => Math.min(totalPages, p + 1))}
+                disabled={pageNumber === totalPages}
+              >
+                Siguiente
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+        )}
+      </>
       )}
     </div>
   );
