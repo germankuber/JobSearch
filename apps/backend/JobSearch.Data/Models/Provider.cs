@@ -21,4 +21,5 @@ public class Provider
 public static class ProviderIds
 {
     public static readonly Guid LinkedIn = new("11111111-1111-1111-1111-111111111111");
+    public static readonly Guid LinkedInFeed = new("22222222-2222-2222-2222-222222222222");
 }

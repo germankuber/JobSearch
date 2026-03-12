@@ -17,6 +17,7 @@ public class ExecuteConfigurationHandler(
         var configuration = await dbContext.Configurations
             .Include(c => c.Provider)
             .Include(c => c.LinkedinConfiguration)
+            .Include(c => c.LinkedInFeedConfiguration)
             .FirstOrDefaultAsync(c => c.Id == request.Id, cancellationToken);
 
         if (configuration == null)

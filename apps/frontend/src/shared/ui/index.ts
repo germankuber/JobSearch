@@ -13,6 +13,7 @@ export {
 } from "./table";
 export { RadioGroup, Radio, type RadioOption } from "./radio-group";
 export { Switch } from "./switch";
+export { Slider } from "./slider";
 export {
   Select,
   SelectGroup,

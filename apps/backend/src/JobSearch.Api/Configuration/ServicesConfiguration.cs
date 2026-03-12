@@ -6,6 +6,7 @@ using JobSearch.Api.Services.Events;
 using JobSearch.Api.Services.Executors;
 using JobSearch.Api.Services.Jobs;
 using JobSearch.Api.Services.Linkedin;
+using JobSearch.Api.Services.Linkedin.FeedActions;
 using JobSearch.Api.Services.Linkedin.FieldDetectors;
 using JobSearch.Api.Services.Startup;
 
@@ -39,8 +40,19 @@ public static class ServicesConfiguration
         services.AddScoped<LinkedinFormExtractor>();
         services.AddScoped<LinkedinFormFiller>();
 
+        // Register Feed Actions (Strategy Pattern)
+        services.AddScoped<IFeedAction, LikeFeedAction>();
+        services.AddScoped<IFeedAction, CommentFeedAction>();
+        services.AddScoped<IFeedAction, RepostFeedAction>();
+        services.AddScoped<IFeedAction, RepostWithCommentFeedAction>();
+        services.AddScoped<IFeedActionHandler, FeedActionHandler>();
+
+        // Register Feed Post Repository (tracks processed posts)
+        services.AddScoped<ILinkedInProcessedFeedPostRepository, LinkedInProcessedFeedPostRepository>();
+
         // Register Configuration Executors
         services.AddScoped<LinkedinConfigurationExecutor>();
+        services.AddScoped<LinkedInFeedConfigurationExecutor>();
         services.AddScoped<IConfigurationExecutorFactory, ConfigurationExecutorFactory>();
 
         // Register Background Job Services

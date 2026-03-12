@@ -30,6 +30,13 @@ public class ProviderConfiguration : IEntityTypeConfiguration<Provider>
                 Name = ProviderType.LinkedIn,
                 Description = "LinkedIn job search provider",
                 CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+            },
+            new Provider
+            {
+                Id = ProviderIds.LinkedInFeed,
+                Name = ProviderType.LinkedInFeed,
+                Description = "LinkedIn feed navigation and engagement provider",
+                CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc)
             }
         );
     }

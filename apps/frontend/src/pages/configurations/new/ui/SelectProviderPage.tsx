@@ -1,15 +1,17 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Linkedin, Loader2 } from "lucide-react";
+import { ArrowLeft, Linkedin, Loader2, Rss } from "lucide-react";
 import { Button } from "@/shared/ui";
 import { apiClient, ProviderDto } from "@/shared/api";
 
 const PROVIDER_ICONS: Record<string, React.ReactNode> = {
   LinkedIn: <Linkedin className="h-8 w-8" />,
+  LinkedInFeed: <Rss className="h-8 w-8" />,
 };
 
 const PROVIDER_ROUTES: Record<string, string> = {
   LinkedIn: "/configurations/new/linkedin",
+  LinkedInFeed: "/configurations/new/linkedin-feed",
 };
 
 export function SelectProviderPage() {

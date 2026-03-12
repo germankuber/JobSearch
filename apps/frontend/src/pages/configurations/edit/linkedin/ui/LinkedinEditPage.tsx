@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Loader2, Linkedin } from "lucide-react";
-import { Button } from "@/shared/ui";
+import { Button, Switch, Slider } from "@/shared/ui";
 import { apiClient, UpdateLinkedinConfigurationCommand } from "@/shared/api";
 
 export function LinkedinEditPage() {
@@ -244,18 +244,13 @@ export function LinkedinEditPage() {
                 placeholder="Ej: Argentina"
               />
             </div>
-            <div className="flex items-center gap-3 pt-6">
-              <input
-                id="easyApply"
-                name="easyApply"
-                type="checkbox"
+            <div className="pt-6">
+              <Switch
                 checked={formData.easyApply}
-                onChange={handleChange}
-                className="h-4 w-4 rounded border bg-background"
+                onChange={(checked) => setFormData((prev) => ({ ...prev, easyApply: checked }))}
+                label="Solo Easy Apply"
+                description="Filtrar solo trabajos con aplicacion rapida"
               />
-              <label htmlFor="easyApply" className="text-sm font-medium">
-                Solo Easy Apply
-              </label>
             </div>
           </div>
         </div>
@@ -264,18 +259,12 @@ export function LinkedinEditPage() {
           <h2 className="mb-4 text-lg font-semibold">Configuracion Avanzada</h2>
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
-              <label htmlFor="maxNeedsAnswersBeforeStop" className="text-sm font-medium">
-                Maximo de preguntas sin respuesta antes de parar: {formData.maxNeedsAnswersBeforeStop}
-              </label>
-              <input
-                id="maxNeedsAnswersBeforeStop"
-                name="maxNeedsAnswersBeforeStop"
-                type="range"
-                min="1"
-                max="20"
+              <Slider
                 value={formData.maxNeedsAnswersBeforeStop}
-                onChange={handleChange}
-                className="w-full"
+                onChange={(value) => setFormData((prev) => ({ ...prev, maxNeedsAnswersBeforeStop: value }))}
+                min={1}
+                max={20}
+                label="Maximo de preguntas sin respuesta"
               />
               <p className="text-xs text-muted-foreground">
                 El proceso se detendra cuando encuentre este numero de trabajos que requieren respuestas manuales.

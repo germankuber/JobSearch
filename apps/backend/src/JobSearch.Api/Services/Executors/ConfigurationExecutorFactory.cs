@@ -13,6 +13,7 @@ public class ConfigurationExecutorFactory(IServiceProvider serviceProvider) : IC
         providerType switch
         {
             ProviderType.LinkedIn => serviceProvider.GetRequiredService<LinkedinConfigurationExecutor>(),
+            ProviderType.LinkedInFeed => serviceProvider.GetRequiredService<LinkedInFeedConfigurationExecutor>(),
             _ => null
         };
 }

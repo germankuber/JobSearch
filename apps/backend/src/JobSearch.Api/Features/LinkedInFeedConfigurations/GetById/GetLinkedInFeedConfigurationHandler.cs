@@ -1,0 +1,46 @@
+using JobSearch.Api.Interfaces;
+using JobSearch.Data;
+using Microsoft.EntityFrameworkCore;
+
+namespace JobSearch.Api.Features.LinkedInFeedConfigurations.GetById;
+
+public class GetLinkedInFeedConfigurationHandler(ApplicationDbContext dbContext)
+    : IRequestHandler<GetLinkedInFeedConfigurationQuery, IResult>
+{
+    public async Task<IResult> OnHandle(GetLinkedInFeedConfigurationQuery request, CancellationToken cancellationToken)
+    {
+        var configuration = await dbContext.Configurations
+            .Include(c => c.LinkedInFeedConfiguration)
+            .FirstOrDefaultAsync(c => c.Id == request.Id, cancellationToken);
+
+        if (configuration?.LinkedInFeedConfiguration == null)
+        {
+            return Results.NotFound();
+        }
+
+        var feedConfig = configuration.LinkedInFeedConfiguration;
+
+        var response = new GetLinkedInFeedConfigurationResponse(
+            configuration.Id,
+            configuration.Name,
+            configuration.Description,
+            feedConfig.IncludeKeywords,
+            feedConfig.ExcludeKeywords,
+            feedConfig.LikeEnabled,
+            feedConfig.LikeMode,
+            feedConfig.CommentEnabled,
+            feedConfig.CommentMode,
+            feedConfig.ShareEnabled,
+            feedConfig.ShareMode,
+            feedConfig.ShareWithCommentEnabled,
+            feedConfig.ShareWithCommentMode,
+            feedConfig.MaxLikesPerSession,
+            feedConfig.MaxCommentsPerSession,
+            feedConfig.MaxSharesPerSession,
+            feedConfig.CommentTemplates,
+            feedConfig.ShareWithCommentTemplates,
+            configuration.CreatedAt);
+
+        return Results.Ok(response);
+    }
+}

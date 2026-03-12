@@ -22,6 +22,12 @@ export interface IJobSearchApiClient {
 
     updateLinkedinConfiguration(id: string, command: UpdateLinkedinConfigurationCommand): Promise<UpdateLinkedinConfigurationResponse>;
 
+    createLinkedInFeedConfiguration(command: CreateLinkedInFeedConfigurationCommand): Promise<CreateLinkedInFeedConfigurationResponse>;
+
+    getLinkedInFeedConfiguration(id: string): Promise<GetLinkedInFeedConfigurationResponse>;
+
+    updateLinkedInFeedConfiguration(id: string, command: UpdateLinkedInFeedConfigurationCommand): Promise<UpdateLinkedInFeedConfigurationResponse>;
+
     getPendingFormQuestions(): Promise<GetPendingFormQuestionsResponse>;
 
     answerFormQuestion(id: string, request: AnswerFormQuestionRequest): Promise<AnswerFormQuestionResponse>;
@@ -294,6 +300,133 @@ export class JobSearchApiClient implements IJobSearchApiClient {
             });
         }
         return Promise.resolve<UpdateLinkedinConfigurationResponse>(null as any);
+    }
+
+    createLinkedInFeedConfiguration(command: CreateLinkedInFeedConfigurationCommand, signal?: AbortSignal): Promise<CreateLinkedInFeedConfigurationResponse> {
+        let url_ = this.baseUrl + "/api/configurations/linkedin-feed";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(command);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            signal,
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processCreateLinkedInFeedConfiguration(_response);
+        });
+    }
+
+    protected processCreateLinkedInFeedConfiguration(response: Response): Promise<CreateLinkedInFeedConfigurationResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 201) {
+            return response.text().then((_responseText) => {
+            let result201: any = null;
+            let resultData201 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result201 = CreateLinkedInFeedConfigurationResponse.fromJS(resultData201);
+            return result201;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<CreateLinkedInFeedConfigurationResponse>(null as any);
+    }
+
+    getLinkedInFeedConfiguration(id: string, signal?: AbortSignal): Promise<GetLinkedInFeedConfigurationResponse> {
+        let url_ = this.baseUrl + "/api/configurations/linkedin-feed/{id}";
+        if (id === undefined || id === null)
+            throw new Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            signal,
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processGetLinkedInFeedConfiguration(_response);
+        });
+    }
+
+    protected processGetLinkedInFeedConfiguration(response: Response): Promise<GetLinkedInFeedConfigurationResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = GetLinkedInFeedConfigurationResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<GetLinkedInFeedConfigurationResponse>(null as any);
+    }
+
+    updateLinkedInFeedConfiguration(id: string, command: UpdateLinkedInFeedConfigurationCommand, signal?: AbortSignal): Promise<UpdateLinkedInFeedConfigurationResponse> {
+        let url_ = this.baseUrl + "/api/configurations/linkedin-feed/{id}";
+        if (id === undefined || id === null)
+            throw new Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(command);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "PUT",
+            signal,
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processUpdateLinkedInFeedConfiguration(_response);
+        });
+    }
+
+    protected processUpdateLinkedInFeedConfiguration(response: Response): Promise<UpdateLinkedInFeedConfigurationResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = UpdateLinkedInFeedConfigurationResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<UpdateLinkedInFeedConfigurationResponse>(null as any);
     }
 
     getPendingFormQuestions(signal?: AbortSignal): Promise<GetPendingFormQuestionsResponse> {
@@ -688,6 +821,7 @@ export interface IProviderDto {
 
 export enum ProviderType {
     LinkedIn = "LinkedIn",
+    LinkedInFeed = "LinkedInFeed",
 }
 
 export class GetAllConfigurationsResponse implements IGetAllConfigurationsResponse {
@@ -1216,6 +1350,579 @@ export interface IUpdateLinkedinConfigurationCommand {
     country?: string | undefined;
     easyApply?: boolean;
     maxNeedsAnswersBeforeStop?: number;
+}
+
+export class CreateLinkedInFeedConfigurationResponse implements ICreateLinkedInFeedConfigurationResponse {
+    id?: string;
+    name?: string;
+    description?: string | undefined;
+    includeKeywords?: string[];
+    excludeKeywords?: string[];
+    likeEnabled?: boolean;
+    likeMode?: ActionExecutionMode;
+    commentEnabled?: boolean;
+    commentMode?: ActionExecutionMode;
+    shareEnabled?: boolean;
+    shareMode?: ActionExecutionMode;
+    shareWithCommentEnabled?: boolean;
+    shareWithCommentMode?: ActionExecutionMode;
+    maxLikesPerSession?: number;
+    maxCommentsPerSession?: number;
+    maxSharesPerSession?: number;
+    createdAt?: Date;
+
+    constructor(data?: ICreateLinkedInFeedConfigurationResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.name = _data["name"];
+            this.description = _data["description"];
+            if (Array.isArray(_data["includeKeywords"])) {
+                this.includeKeywords = [] as any;
+                for (let item of _data["includeKeywords"])
+                    this.includeKeywords!.push(item);
+            }
+            if (Array.isArray(_data["excludeKeywords"])) {
+                this.excludeKeywords = [] as any;
+                for (let item of _data["excludeKeywords"])
+                    this.excludeKeywords!.push(item);
+            }
+            this.likeEnabled = _data["likeEnabled"];
+            this.likeMode = _data["likeMode"];
+            this.commentEnabled = _data["commentEnabled"];
+            this.commentMode = _data["commentMode"];
+            this.shareEnabled = _data["shareEnabled"];
+            this.shareMode = _data["shareMode"];
+            this.shareWithCommentEnabled = _data["shareWithCommentEnabled"];
+            this.shareWithCommentMode = _data["shareWithCommentMode"];
+            this.maxLikesPerSession = _data["maxLikesPerSession"];
+            this.maxCommentsPerSession = _data["maxCommentsPerSession"];
+            this.maxSharesPerSession = _data["maxSharesPerSession"];
+            this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : <any>undefined;
+        }
+    }
+
+    static fromJS(data: any): CreateLinkedInFeedConfigurationResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new CreateLinkedInFeedConfigurationResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["name"] = this.name;
+        data["description"] = this.description;
+        if (Array.isArray(this.includeKeywords)) {
+            data["includeKeywords"] = [];
+            for (let item of this.includeKeywords)
+                data["includeKeywords"].push(item);
+        }
+        if (Array.isArray(this.excludeKeywords)) {
+            data["excludeKeywords"] = [];
+            for (let item of this.excludeKeywords)
+                data["excludeKeywords"].push(item);
+        }
+        data["likeEnabled"] = this.likeEnabled;
+        data["likeMode"] = this.likeMode;
+        data["commentEnabled"] = this.commentEnabled;
+        data["commentMode"] = this.commentMode;
+        data["shareEnabled"] = this.shareEnabled;
+        data["shareMode"] = this.shareMode;
+        data["shareWithCommentEnabled"] = this.shareWithCommentEnabled;
+        data["shareWithCommentMode"] = this.shareWithCommentMode;
+        data["maxLikesPerSession"] = this.maxLikesPerSession;
+        data["maxCommentsPerSession"] = this.maxCommentsPerSession;
+        data["maxSharesPerSession"] = this.maxSharesPerSession;
+        data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : <any>undefined;
+        return data;
+    }
+}
+
+export interface ICreateLinkedInFeedConfigurationResponse {
+    id?: string;
+    name?: string;
+    description?: string | undefined;
+    includeKeywords?: string[];
+    excludeKeywords?: string[];
+    likeEnabled?: boolean;
+    likeMode?: ActionExecutionMode;
+    commentEnabled?: boolean;
+    commentMode?: ActionExecutionMode;
+    shareEnabled?: boolean;
+    shareMode?: ActionExecutionMode;
+    shareWithCommentEnabled?: boolean;
+    shareWithCommentMode?: ActionExecutionMode;
+    maxLikesPerSession?: number;
+    maxCommentsPerSession?: number;
+    maxSharesPerSession?: number;
+    createdAt?: Date;
+}
+
+export enum ActionExecutionMode {
+    AutoExecute = "AutoExecute",
+    RequireApproval = "RequireApproval",
+}
+
+export class CreateLinkedInFeedConfigurationCommand implements ICreateLinkedInFeedConfigurationCommand {
+    name?: string;
+    description?: string | undefined;
+    includeKeywords?: string[];
+    excludeKeywords?: string[];
+    likeEnabled?: boolean;
+    likeMode?: ActionExecutionMode;
+    commentEnabled?: boolean;
+    commentMode?: ActionExecutionMode;
+    shareEnabled?: boolean;
+    shareMode?: ActionExecutionMode;
+    shareWithCommentEnabled?: boolean;
+    shareWithCommentMode?: ActionExecutionMode;
+    maxLikesPerSession?: number;
+    maxCommentsPerSession?: number;
+    maxSharesPerSession?: number;
+
+    constructor(data?: ICreateLinkedInFeedConfigurationCommand) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.name = _data["name"];
+            this.description = _data["description"];
+            if (Array.isArray(_data["includeKeywords"])) {
+                this.includeKeywords = [] as any;
+                for (let item of _data["includeKeywords"])
+                    this.includeKeywords!.push(item);
+            }
+            if (Array.isArray(_data["excludeKeywords"])) {
+                this.excludeKeywords = [] as any;
+                for (let item of _data["excludeKeywords"])
+                    this.excludeKeywords!.push(item);
+            }
+            this.likeEnabled = _data["likeEnabled"];
+            this.likeMode = _data["likeMode"];
+            this.commentEnabled = _data["commentEnabled"];
+            this.commentMode = _data["commentMode"];
+            this.shareEnabled = _data["shareEnabled"];
+            this.shareMode = _data["shareMode"];
+            this.shareWithCommentEnabled = _data["shareWithCommentEnabled"];
+            this.shareWithCommentMode = _data["shareWithCommentMode"];
+            this.maxLikesPerSession = _data["maxLikesPerSession"];
+            this.maxCommentsPerSession = _data["maxCommentsPerSession"];
+            this.maxSharesPerSession = _data["maxSharesPerSession"];
+        }
+    }
+
+    static fromJS(data: any): CreateLinkedInFeedConfigurationCommand {
+        data = typeof data === 'object' ? data : {};
+        let result = new CreateLinkedInFeedConfigurationCommand();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["name"] = this.name;
+        data["description"] = this.description;
+        if (Array.isArray(this.includeKeywords)) {
+            data["includeKeywords"] = [];
+            for (let item of this.includeKeywords)
+                data["includeKeywords"].push(item);
+        }
+        if (Array.isArray(this.excludeKeywords)) {
+            data["excludeKeywords"] = [];
+            for (let item of this.excludeKeywords)
+                data["excludeKeywords"].push(item);
+        }
+        data["likeEnabled"] = this.likeEnabled;
+        data["likeMode"] = this.likeMode;
+        data["commentEnabled"] = this.commentEnabled;
+        data["commentMode"] = this.commentMode;
+        data["shareEnabled"] = this.shareEnabled;
+        data["shareMode"] = this.shareMode;
+        data["shareWithCommentEnabled"] = this.shareWithCommentEnabled;
+        data["shareWithCommentMode"] = this.shareWithCommentMode;
+        data["maxLikesPerSession"] = this.maxLikesPerSession;
+        data["maxCommentsPerSession"] = this.maxCommentsPerSession;
+        data["maxSharesPerSession"] = this.maxSharesPerSession;
+        return data;
+    }
+}
+
+export interface ICreateLinkedInFeedConfigurationCommand {
+    name?: string;
+    description?: string | undefined;
+    includeKeywords?: string[];
+    excludeKeywords?: string[];
+    likeEnabled?: boolean;
+    likeMode?: ActionExecutionMode;
+    commentEnabled?: boolean;
+    commentMode?: ActionExecutionMode;
+    shareEnabled?: boolean;
+    shareMode?: ActionExecutionMode;
+    shareWithCommentEnabled?: boolean;
+    shareWithCommentMode?: ActionExecutionMode;
+    maxLikesPerSession?: number;
+    maxCommentsPerSession?: number;
+    maxSharesPerSession?: number;
+}
+
+export class GetLinkedInFeedConfigurationResponse implements IGetLinkedInFeedConfigurationResponse {
+    id?: string;
+    name?: string;
+    description?: string | undefined;
+    includeKeywords?: string[];
+    excludeKeywords?: string[];
+    likeEnabled?: boolean;
+    likeMode?: ActionExecutionMode;
+    commentEnabled?: boolean;
+    commentMode?: ActionExecutionMode;
+    shareEnabled?: boolean;
+    shareMode?: ActionExecutionMode;
+    shareWithCommentEnabled?: boolean;
+    shareWithCommentMode?: ActionExecutionMode;
+    maxLikesPerSession?: number;
+    maxCommentsPerSession?: number;
+    maxSharesPerSession?: number;
+    createdAt?: Date;
+
+    constructor(data?: IGetLinkedInFeedConfigurationResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.name = _data["name"];
+            this.description = _data["description"];
+            if (Array.isArray(_data["includeKeywords"])) {
+                this.includeKeywords = [] as any;
+                for (let item of _data["includeKeywords"])
+                    this.includeKeywords!.push(item);
+            }
+            if (Array.isArray(_data["excludeKeywords"])) {
+                this.excludeKeywords = [] as any;
+                for (let item of _data["excludeKeywords"])
+                    this.excludeKeywords!.push(item);
+            }
+            this.likeEnabled = _data["likeEnabled"];
+            this.likeMode = _data["likeMode"];
+            this.commentEnabled = _data["commentEnabled"];
+            this.commentMode = _data["commentMode"];
+            this.shareEnabled = _data["shareEnabled"];
+            this.shareMode = _data["shareMode"];
+            this.shareWithCommentEnabled = _data["shareWithCommentEnabled"];
+            this.shareWithCommentMode = _data["shareWithCommentMode"];
+            this.maxLikesPerSession = _data["maxLikesPerSession"];
+            this.maxCommentsPerSession = _data["maxCommentsPerSession"];
+            this.maxSharesPerSession = _data["maxSharesPerSession"];
+            this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : <any>undefined;
+        }
+    }
+
+    static fromJS(data: any): GetLinkedInFeedConfigurationResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new GetLinkedInFeedConfigurationResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["name"] = this.name;
+        data["description"] = this.description;
+        if (Array.isArray(this.includeKeywords)) {
+            data["includeKeywords"] = [];
+            for (let item of this.includeKeywords)
+                data["includeKeywords"].push(item);
+        }
+        if (Array.isArray(this.excludeKeywords)) {
+            data["excludeKeywords"] = [];
+            for (let item of this.excludeKeywords)
+                data["excludeKeywords"].push(item);
+        }
+        data["likeEnabled"] = this.likeEnabled;
+        data["likeMode"] = this.likeMode;
+        data["commentEnabled"] = this.commentEnabled;
+        data["commentMode"] = this.commentMode;
+        data["shareEnabled"] = this.shareEnabled;
+        data["shareMode"] = this.shareMode;
+        data["shareWithCommentEnabled"] = this.shareWithCommentEnabled;
+        data["shareWithCommentMode"] = this.shareWithCommentMode;
+        data["maxLikesPerSession"] = this.maxLikesPerSession;
+        data["maxCommentsPerSession"] = this.maxCommentsPerSession;
+        data["maxSharesPerSession"] = this.maxSharesPerSession;
+        data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : <any>undefined;
+        return data;
+    }
+}
+
+export interface IGetLinkedInFeedConfigurationResponse {
+    id?: string;
+    name?: string;
+    description?: string | undefined;
+    includeKeywords?: string[];
+    excludeKeywords?: string[];
+    likeEnabled?: boolean;
+    likeMode?: ActionExecutionMode;
+    commentEnabled?: boolean;
+    commentMode?: ActionExecutionMode;
+    shareEnabled?: boolean;
+    shareMode?: ActionExecutionMode;
+    shareWithCommentEnabled?: boolean;
+    shareWithCommentMode?: ActionExecutionMode;
+    maxLikesPerSession?: number;
+    maxCommentsPerSession?: number;
+    maxSharesPerSession?: number;
+    createdAt?: Date;
+}
+
+export class UpdateLinkedInFeedConfigurationResponse implements IUpdateLinkedInFeedConfigurationResponse {
+    id?: string;
+    name?: string;
+    description?: string | undefined;
+    includeKeywords?: string[];
+    excludeKeywords?: string[];
+    likeEnabled?: boolean;
+    likeMode?: ActionExecutionMode;
+    commentEnabled?: boolean;
+    commentMode?: ActionExecutionMode;
+    shareEnabled?: boolean;
+    shareMode?: ActionExecutionMode;
+    shareWithCommentEnabled?: boolean;
+    shareWithCommentMode?: ActionExecutionMode;
+    maxLikesPerSession?: number;
+    maxCommentsPerSession?: number;
+    maxSharesPerSession?: number;
+    createdAt?: Date;
+
+    constructor(data?: IUpdateLinkedInFeedConfigurationResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.name = _data["name"];
+            this.description = _data["description"];
+            if (Array.isArray(_data["includeKeywords"])) {
+                this.includeKeywords = [] as any;
+                for (let item of _data["includeKeywords"])
+                    this.includeKeywords!.push(item);
+            }
+            if (Array.isArray(_data["excludeKeywords"])) {
+                this.excludeKeywords = [] as any;
+                for (let item of _data["excludeKeywords"])
+                    this.excludeKeywords!.push(item);
+            }
+            this.likeEnabled = _data["likeEnabled"];
+            this.likeMode = _data["likeMode"];
+            this.commentEnabled = _data["commentEnabled"];
+            this.commentMode = _data["commentMode"];
+            this.shareEnabled = _data["shareEnabled"];
+            this.shareMode = _data["shareMode"];
+            this.shareWithCommentEnabled = _data["shareWithCommentEnabled"];
+            this.shareWithCommentMode = _data["shareWithCommentMode"];
+            this.maxLikesPerSession = _data["maxLikesPerSession"];
+            this.maxCommentsPerSession = _data["maxCommentsPerSession"];
+            this.maxSharesPerSession = _data["maxSharesPerSession"];
+            this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : <any>undefined;
+        }
+    }
+
+    static fromJS(data: any): UpdateLinkedInFeedConfigurationResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new UpdateLinkedInFeedConfigurationResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["name"] = this.name;
+        data["description"] = this.description;
+        if (Array.isArray(this.includeKeywords)) {
+            data["includeKeywords"] = [];
+            for (let item of this.includeKeywords)
+                data["includeKeywords"].push(item);
+        }
+        if (Array.isArray(this.excludeKeywords)) {
+            data["excludeKeywords"] = [];
+            for (let item of this.excludeKeywords)
+                data["excludeKeywords"].push(item);
+        }
+        data["likeEnabled"] = this.likeEnabled;
+        data["likeMode"] = this.likeMode;
+        data["commentEnabled"] = this.commentEnabled;
+        data["commentMode"] = this.commentMode;
+        data["shareEnabled"] = this.shareEnabled;
+        data["shareMode"] = this.shareMode;
+        data["shareWithCommentEnabled"] = this.shareWithCommentEnabled;
+        data["shareWithCommentMode"] = this.shareWithCommentMode;
+        data["maxLikesPerSession"] = this.maxLikesPerSession;
+        data["maxCommentsPerSession"] = this.maxCommentsPerSession;
+        data["maxSharesPerSession"] = this.maxSharesPerSession;
+        data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : <any>undefined;
+        return data;
+    }
+}
+
+export interface IUpdateLinkedInFeedConfigurationResponse {
+    id?: string;
+    name?: string;
+    description?: string | undefined;
+    includeKeywords?: string[];
+    excludeKeywords?: string[];
+    likeEnabled?: boolean;
+    likeMode?: ActionExecutionMode;
+    commentEnabled?: boolean;
+    commentMode?: ActionExecutionMode;
+    shareEnabled?: boolean;
+    shareMode?: ActionExecutionMode;
+    shareWithCommentEnabled?: boolean;
+    shareWithCommentMode?: ActionExecutionMode;
+    maxLikesPerSession?: number;
+    maxCommentsPerSession?: number;
+    maxSharesPerSession?: number;
+    createdAt?: Date;
+}
+
+export class UpdateLinkedInFeedConfigurationCommand implements IUpdateLinkedInFeedConfigurationCommand {
+    id?: string;
+    name?: string;
+    description?: string | undefined;
+    includeKeywords?: string[];
+    excludeKeywords?: string[];
+    likeEnabled?: boolean;
+    likeMode?: ActionExecutionMode;
+    commentEnabled?: boolean;
+    commentMode?: ActionExecutionMode;
+    shareEnabled?: boolean;
+    shareMode?: ActionExecutionMode;
+    shareWithCommentEnabled?: boolean;
+    shareWithCommentMode?: ActionExecutionMode;
+    maxLikesPerSession?: number;
+    maxCommentsPerSession?: number;
+    maxSharesPerSession?: number;
+
+    constructor(data?: IUpdateLinkedInFeedConfigurationCommand) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.name = _data["name"];
+            this.description = _data["description"];
+            if (Array.isArray(_data["includeKeywords"])) {
+                this.includeKeywords = [] as any;
+                for (let item of _data["includeKeywords"])
+                    this.includeKeywords!.push(item);
+            }
+            if (Array.isArray(_data["excludeKeywords"])) {
+                this.excludeKeywords = [] as any;
+                for (let item of _data["excludeKeywords"])
+                    this.excludeKeywords!.push(item);
+            }
+            this.likeEnabled = _data["likeEnabled"];
+            this.likeMode = _data["likeMode"];
+            this.commentEnabled = _data["commentEnabled"];
+            this.commentMode = _data["commentMode"];
+            this.shareEnabled = _data["shareEnabled"];
+            this.shareMode = _data["shareMode"];
+            this.shareWithCommentEnabled = _data["shareWithCommentEnabled"];
+            this.shareWithCommentMode = _data["shareWithCommentMode"];
+            this.maxLikesPerSession = _data["maxLikesPerSession"];
+            this.maxCommentsPerSession = _data["maxCommentsPerSession"];
+            this.maxSharesPerSession = _data["maxSharesPerSession"];
+        }
+    }
+
+    static fromJS(data: any): UpdateLinkedInFeedConfigurationCommand {
+        data = typeof data === 'object' ? data : {};
+        let result = new UpdateLinkedInFeedConfigurationCommand();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["name"] = this.name;
+        data["description"] = this.description;
+        if (Array.isArray(this.includeKeywords)) {
+            data["includeKeywords"] = [];
+            for (let item of this.includeKeywords)
+                data["includeKeywords"].push(item);
+        }
+        if (Array.isArray(this.excludeKeywords)) {
+            data["excludeKeywords"] = [];
+            for (let item of this.excludeKeywords)
+                data["excludeKeywords"].push(item);
+        }
+        data["likeEnabled"] = this.likeEnabled;
+        data["likeMode"] = this.likeMode;
+        data["commentEnabled"] = this.commentEnabled;
+        data["commentMode"] = this.commentMode;
+        data["shareEnabled"] = this.shareEnabled;
+        data["shareMode"] = this.shareMode;
+        data["shareWithCommentEnabled"] = this.shareWithCommentEnabled;
+        data["shareWithCommentMode"] = this.shareWithCommentMode;
+        data["maxLikesPerSession"] = this.maxLikesPerSession;
+        data["maxCommentsPerSession"] = this.maxCommentsPerSession;
+        data["maxSharesPerSession"] = this.maxSharesPerSession;
+        return data;
+    }
+}
+
+export interface IUpdateLinkedInFeedConfigurationCommand {
+    id?: string;
+    name?: string;
+    description?: string | undefined;
+    includeKeywords?: string[];
+    excludeKeywords?: string[];
+    likeEnabled?: boolean;
+    likeMode?: ActionExecutionMode;
+    commentEnabled?: boolean;
+    commentMode?: ActionExecutionMode;
+    shareEnabled?: boolean;
+    shareMode?: ActionExecutionMode;
+    shareWithCommentEnabled?: boolean;
+    shareWithCommentMode?: ActionExecutionMode;
+    maxLikesPerSession?: number;
+    maxCommentsPerSession?: number;
+    maxSharesPerSession?: number;
 }
 
 export class GetPendingFormQuestionsResponse implements IGetPendingFormQuestionsResponse {

@@ -25,6 +25,8 @@ public class JobApplicationBackgroundService(
             .Include(p => p.Configuration)
                 .ThenInclude(c => c.LinkedinConfiguration)
             .Include(p => p.Configuration)
+                .ThenInclude(c => c.LinkedInFeedConfiguration)
+            .Include(p => p.Configuration)
                 .ThenInclude(c => c.Provider)
             .FirstOrDefaultAsync(p => p.Id == processId, cancellationToken);
 

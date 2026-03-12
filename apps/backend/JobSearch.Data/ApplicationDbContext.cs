@@ -8,10 +8,12 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<Provider> Providers { get; set; }
     public DbSet<Configuration> Configurations { get; set; }
     public DbSet<LinkedinConfiguration> LinkedinConfigurations { get; set; }
+    public DbSet<LinkedInFeedConfiguration> LinkedInFeedConfigurations { get; set; }
     public DbSet<JobApplicationProcess> JobApplicationProcesses { get; set; }
     public DbSet<AppliedJob> AppliedJobs { get; set; }
     public DbSet<FormQuestion> FormQuestions { get; set; }
     public DbSet<AppliedJobQuestion> AppliedJobQuestions { get; set; }
+    public DbSet<LinkedInProcessedFeedPost> LinkedInProcessedFeedPosts { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

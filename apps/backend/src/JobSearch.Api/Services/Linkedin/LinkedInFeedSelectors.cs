@@ -1,0 +1,122 @@
+namespace JobSearch.Api.Services.Linkedin;
+
+/// <summary>
+/// CSS selectors for LinkedIn Feed navigation and interactions.
+/// Organized by functional area for maintainability.
+/// </summary>
+public static class LinkedInFeedSelectors
+{
+    /// <summary>
+    /// Feed container and post structure selectors.
+    /// </summary>
+    public static class Feed
+    {
+        /// <summary>Main feed container with infinite scroll.</summary>
+        public const string Container = "div.scaffold-finite-scroll__content";
+
+        /// <summary>Individual feed post container.</summary>
+        public const string Post = "div.feed-shared-update-v2";
+
+        /// <summary>Post text content area.</summary>
+        public const string PostText = "div.update-components-text";
+
+        /// <summary>Post author name element.</summary>
+        public const string PostAuthor = "span.update-components-actor__name";
+
+        /// <summary>Data attribute for unique post identification.</summary>
+        public const string PostUrnAttribute = "data-urn";
+    }
+
+    /// <summary>
+    /// Like button selectors and states.
+    /// </summary>
+    public static class Like
+    {
+        /// <summary>The clickable like button trigger.</summary>
+        public const string Button = "button.react-button__trigger";
+
+        /// <summary>Like button when already liked (aria-pressed=true).</summary>
+        public const string ButtonLiked = "button.react-button__trigger[aria-pressed='true']";
+
+        /// <summary>Like button when not liked (aria-pressed=false).</summary>
+        public const string ButtonNotLiked = "button.react-button__trigger[aria-pressed='false']";
+    }
+
+    /// <summary>
+    /// Repost/Share button and dropdown selectors.
+    /// </summary>
+    public static class Repost
+    {
+        /// <summary>Main repost button that opens dropdown.</summary>
+        public const string Button = "button.social-reshare-button";
+
+        /// <summary>Dropdown content container.</summary>
+        public const string DropdownContent = "div.social-reshare-button__share-dropdown-content";
+
+        /// <summary>Dropdown menu container.</summary>
+        public const string DropdownMenu = "div.artdeco-dropdown__content";
+
+        /// <summary>Dropdown item base selector.</summary>
+        public const string DropdownItem = "div.artdeco-dropdown__item";
+
+        /// <summary>Instant repost option (no comment).</summary>
+        public const string InstantRepostButton = "button[data-control-name='reshare_instant']";
+
+        /// <summary>Repost with thoughts option text.</summary>
+        public const string WithThoughtsText = "Repost with your thoughts";
+
+        /// <summary>Instant repost option text.</summary>
+        public const string InstantText = "Repost";
+    }
+
+    /// <summary>
+    /// Comment section selectors.
+    /// </summary>
+    public static class Comment
+    {
+        /// <summary>Comment button to open comment section.</summary>
+        public const string Button = "button.comment-button";
+
+        /// <summary>Comment text input area.</summary>
+        public const string TextArea = "div.comments-comment-box__form div.ql-editor";
+
+        /// <summary>Comment submit button.</summary>
+        public const string SubmitButton = "button.comments-comment-box__submit-button";
+    }
+
+    /// <summary>
+    /// Modal/Dialog selectors for share with comment.
+    /// </summary>
+    public static class Modal
+    {
+        /// <summary>Generic artdeco modal container.</summary>
+        public const string Container = "div.artdeco-modal";
+
+        /// <summary>Modal overlay/backdrop.</summary>
+        public const string Overlay = "div.artdeco-modal-overlay";
+
+        /// <summary>Modal dismiss button (X).</summary>
+        public const string DismissButton = "button.artdeco-modal__dismiss";
+
+        /// <summary>Share modal text editor.</summary>
+        public const string ShareTextEditor = "div.share-box-v2__modal div.ql-editor";
+
+        /// <summary>Share modal post button.</summary>
+        public const string SharePostButton = "button.share-box-v2__post-button";
+
+        /// <summary>Alternative share post button selector.</summary>
+        public const string SharePostButtonAlt = "button.share-actions__primary-action";
+    }
+
+    /// <summary>
+    /// Social actions bar selectors (common to all posts).
+    /// </summary>
+    public static class SocialBar
+    {
+        /// <summary>Social actions container.</summary>
+        public const string Container = "div.social-details-social-activity";
+
+        /// <summary>All action buttons in the bar.</summary>
+        public const string ActionButtons = "button.social-actions-button";
+    }
+}
