@@ -23,9 +23,10 @@ public class GetByConfigurationHandler(ApplicationDbContext dbContext)
             .Select(ajq => ajq.FormQuestion)
             .Distinct();
 
-        // Filter by pending status if requested
+        // Filter by pending status if requested (includes AnswerInvalid so users can fix validation errors)
         if (request.OnlyPending)
-            query = query.Where(q => q.Status == FormQuestionStatus.Pending);
+            query = query.Where(q => q.Status == FormQuestionStatus.Pending ||
+                                     q.Status == FormQuestionStatus.AnswerInvalid);
 
         var questions = await query
             .OrderByDescending(q => q.FirstSeenAt)
@@ -39,7 +40,8 @@ public class GetByConfigurationHandler(ApplicationDbContext dbContext)
             q.Answer,
             q.Status,
             q.Scope,
-            q.FirstSeenAt
+            q.FirstSeenAt,
+            q.ValidationError
         )).ToList();
 
         return Results.Ok(new GetByConfigurationResponse(

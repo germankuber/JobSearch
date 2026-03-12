@@ -253,6 +253,21 @@ public class LinkedinConfigurationExecutor(
                                 SkippedCount: skippedCount,
                                 Error: jobResult.Message ?? "Unknown error"));
                             break;
+                        case JobProcessStatus.DailyLimitReached:
+                            logger.LogWarningEvent("linkedin", "daily_limit_reached_stopping",
+                                ("AppliedCount", appliedCount),
+                                ("ProcessedCount", processedCount));
+                            await eventService.PublishAsync(new JobProcessingEvent(
+                                JobProcessingEventType.ProcessCompleted,
+                                process.Id,
+                                TotalProcessed: processedCount,
+                                AppliedCount: appliedCount,
+                                NeedsAnswersCount: needsAnswersCount,
+                                SkippedCount: skippedCount,
+                                Message: "LinkedIn daily application limit reached. Try again tomorrow."));
+                            return new ExecutionResult(
+                                true,
+                                Message: $"Daily limit reached. Applied to {appliedCount} jobs. Try again tomorrow.");
                     }
 
                     // Check if job list is still visible (modal might have broken the page)
@@ -360,7 +375,8 @@ public class LinkedinConfigurationExecutor(
         NeedsAnswers,
         AlreadyApplied,
         Skipped,
-        Error
+        Error,
+        DailyLimitReached
     }
 
     private record JobProcessResult(JobProcessStatus Status, AppliedJob? AppliedJob = null, string? Message = null);
@@ -572,6 +588,16 @@ public class LinkedinConfigurationExecutor(
             }
 
             return new JobProcessResult(JobProcessStatus.AlreadyApplied);
+        }
+
+        // Check for daily limit reached (Easy Apply button disabled with error message)
+        var dailyLimitReached = await page.CountAsync(LinkedinSelectors.EasyApplyButtonDisabled, cancellationToken) > 0;
+        if (dailyLimitReached)
+        {
+            logger.LogWarningEvent("linkedin", "daily_limit_reached",
+                ("JobTitle", jobTitle ?? "Unknown"),
+                ("Company", company ?? "Unknown"));
+            return new JobProcessResult(JobProcessStatus.DailyLimitReached, null, "LinkedIn daily application limit reached");
         }
 
         // Click Easy Apply button (first one, there may be 2 on the page)
@@ -1021,6 +1047,18 @@ public class LinkedinConfigurationExecutor(
                     ("JobTitle", jobTitle ?? "Unknown"));
                 await page.ClickAsync(LinkedinSelectors.ReviewButton, cancellationToken);
                 await page.WaitAsync(1500, cancellationToken);
+
+                // Check for validation errors after clicking review
+                var hasErrorAfterReview = await page.IsVisibleAsync(LinkedinSelectors.FormError, cancellationToken);
+                if (hasErrorAfterReview)
+                {
+                    logger.LogWarningEvent("linkedin", "validation_error_after_review",
+                        ("JobTitle", jobTitle ?? "Unknown"));
+
+                    var validationErrors = await formExtractor.ExtractValidationErrorsAsync(page, cancellationToken);
+                    var questions = await formExtractor.ExtractFormQuestionsAsync(page, cancellationToken);
+                    return new FormNavigationResult(FormNavigationStatus.ValidationError, questions, validationErrors);
+                }
                 continue;
             }
 

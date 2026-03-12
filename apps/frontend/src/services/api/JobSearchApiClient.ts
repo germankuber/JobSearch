@@ -1525,6 +1525,7 @@ export class ConfigurationFormQuestionDto implements IConfigurationFormQuestionD
     status?: FormQuestionStatus;
     scope?: FormQuestionScope;
     firstSeenAt?: Date;
+    validationError?: string | undefined;
 
     constructor(data?: IConfigurationFormQuestionDto) {
         if (data) {
@@ -1549,6 +1550,7 @@ export class ConfigurationFormQuestionDto implements IConfigurationFormQuestionD
             this.status = _data["status"];
             this.scope = _data["scope"];
             this.firstSeenAt = _data["firstSeenAt"] ? new Date(_data["firstSeenAt"].toString()) : <any>undefined;
+            this.validationError = _data["validationError"];
         }
     }
 
@@ -1573,6 +1575,7 @@ export class ConfigurationFormQuestionDto implements IConfigurationFormQuestionD
         data["status"] = this.status;
         data["scope"] = this.scope;
         data["firstSeenAt"] = this.firstSeenAt ? this.firstSeenAt.toISOString() : <any>undefined;
+        data["validationError"] = this.validationError;
         return data;
     }
 }
@@ -1586,6 +1589,7 @@ export interface IConfigurationFormQuestionDto {
     status?: FormQuestionStatus;
     scope?: FormQuestionScope;
     firstSeenAt?: Date;
+    validationError?: string | undefined;
 }
 
 export class GetProcessesByConfigurationResponse implements IGetProcessesByConfigurationResponse {

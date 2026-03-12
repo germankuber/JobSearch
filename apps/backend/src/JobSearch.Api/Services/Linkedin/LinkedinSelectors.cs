@@ -27,6 +27,10 @@ public static class LinkedinSelectors
     public const string FormElement = ".fb-dash-form-element";
     public const string FormElementWithError = ".fb-dash-form-element:has(.artdeco-inline-feedback--error)";
 
+    // Daily limit
+    public const string DailyLimitError = ".jobs-apply-button--top-card ~ .artdeco-inline-feedback--error";
+    public const string EasyApplyButtonDisabled = ".jobs-apply-button[disabled]";
+
     // Form labels
     public const string FormQuestionLabel = "[data-test-text-entity-list-form-title]";
     public const string FormTextInputLabel = ".artdeco-text-input--label";

@@ -15,4 +15,5 @@ public record ConfigurationFormQuestionDto(
     string? Answer,
     FormQuestionStatus Status,
     FormQuestionScope Scope,
-    DateTime FirstSeenAt);
+    DateTime FirstSeenAt,
+    string? ValidationError);
