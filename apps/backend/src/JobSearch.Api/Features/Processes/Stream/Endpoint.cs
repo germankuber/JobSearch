@@ -43,6 +43,10 @@ public static class Endpoint
                     }
                 }
             }
+            catch (OperationCanceledException)
+            {
+                // Client disconnected - this is normal, no action needed
+            }
             finally
             {
                 eventService.Unsubscribe(processId, channel);

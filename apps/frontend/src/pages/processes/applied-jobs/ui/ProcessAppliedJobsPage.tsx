@@ -10,7 +10,8 @@ import {
   ExternalLink,
   ChevronLeft,
   ChevronRight,
-  Search
+  Search,
+  Ban,
 } from "lucide-react";
 import {
   Button,
@@ -113,6 +114,13 @@ export function ProcessAppliedJobsPage() {
             Error
           </span>
         );
+      case AppliedJobStatus.NotSupported:
+        return (
+          <span className="inline-flex items-center gap-1 rounded-full bg-purple-500/10 px-2.5 py-0.5 text-xs font-medium text-purple-500">
+            <Ban className="h-3 w-3" />
+            No Soportado
+          </span>
+        );
       default:
         return null;
     }
@@ -124,6 +132,7 @@ export function ProcessAppliedJobsPage() {
     { value: String(AppliedJobStatus.NeedsAnswers), label: "Necesita Respuestas" },
     { value: String(AppliedJobStatus.AlreadyApplied), label: "Ya Aplicado" },
     { value: String(AppliedJobStatus.Error), label: "Error" },
+    { value: String(AppliedJobStatus.NotSupported), label: "No Soportado" },
   ];
 
   return (

@@ -8,6 +8,7 @@ export enum JobProcessingEventType {
   JobAlreadyApplied = "JobAlreadyApplied",
   JobSkipped = "JobSkipped",
   JobError = "JobError",
+  JobNotSupported = "JobNotSupported",
   PageChanged = "PageChanged",
   ProcessCompleted = "ProcessCompleted",
 }
@@ -30,6 +31,7 @@ export interface JobProcessingEvent {
   appliedCount?: number;
   needsAnswersCount?: number;
   skippedCount?: number;
+  notSupportedCount?: number;
   message?: string;
   error?: string;
 }
@@ -45,6 +47,7 @@ interface UseProcessStreamResult {
     appliedCount: number;
     needsAnswersCount: number;
     skippedCount: number;
+    notSupportedCount: number;
     currentPage: number;
   };
 }
@@ -60,6 +63,7 @@ export function useProcessStream(processId: string | undefined): UseProcessStrea
     appliedCount: 0,
     needsAnswersCount: 0,
     skippedCount: 0,
+    notSupportedCount: 0,
     currentPage: 1,
   });
 
@@ -74,6 +78,7 @@ export function useProcessStream(processId: string | undefined): UseProcessStrea
       appliedCount: event.appliedCount ?? 0,
       needsAnswersCount: event.needsAnswersCount ?? 0,
       skippedCount: event.skippedCount ?? 0,
+      notSupportedCount: event.notSupportedCount ?? 0,
       currentPage: event.currentPage ?? 1,
     });
 

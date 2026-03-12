@@ -10,6 +10,7 @@ import {
   WifiOff,
   Clock,
   BarChart3,
+  Ban,
 } from "lucide-react";
 import {
   Button,
@@ -53,6 +54,8 @@ export function ProcessStreamPage() {
         return "Omitido";
       case JobProcessingEventType.JobError:
         return "Error en el trabajo";
+      case JobProcessingEventType.JobNotSupported:
+        return "Plataforma no soportada";
       case JobProcessingEventType.PageChanged:
         return "Cambiando de pagina";
       case JobProcessingEventType.ProcessCompleted:
@@ -90,6 +93,13 @@ export function ProcessStreamPage() {
           <span className="inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2.5 py-0.5 text-xs font-medium text-red-500">
             <XCircle className="h-3 w-3" />
             Error
+          </span>
+        );
+      case "NotSupported":
+        return (
+          <span className="inline-flex items-center gap-1 rounded-full bg-purple-500/10 px-2.5 py-0.5 text-xs font-medium text-purple-500">
+            <Ban className="h-3 w-3" />
+            No Soportado
           </span>
         );
       default:
@@ -143,7 +153,7 @@ export function ProcessStreamPage() {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
         <div className="rounded-xl border bg-card p-4">
           <div className="flex items-center gap-2 text-muted-foreground mb-1">
             <Clock className="h-4 w-4" />
@@ -167,6 +177,15 @@ export function ProcessStreamPage() {
           </div>
           <p className="text-2xl font-bold text-orange-500">
             {stats.needsAnswersCount}
+          </p>
+        </div>
+        <div className="rounded-xl border bg-card p-4">
+          <div className="flex items-center gap-2 text-purple-500 mb-1">
+            <Ban className="h-4 w-4" />
+            <span className="text-sm">No Soportados</span>
+          </div>
+          <p className="text-2xl font-bold text-purple-500">
+            {stats.notSupportedCount}
           </p>
         </div>
         <div className="rounded-xl border bg-card p-4">

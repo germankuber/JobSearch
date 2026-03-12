@@ -78,6 +78,19 @@ public class JobApplicationBackgroundService(
 
             await dbContext.SaveChangesAsync(cancellationToken);
         }
+        catch (OperationCanceledException ex)
+        {
+            // Cancellation is expected (server shutdown, job canceled, etc.)
+            logger.LogWarningEvent("job_application", "process_canceled",
+                ("ProcessId", processId),
+                ("Message", ex.Message));
+
+            process.Status = ProcessStatus.Error;
+            process.FinishedAt = DateTime.UtcNow;
+
+            // Use CancellationToken.None to ensure we save even if canceled
+            await dbContext.SaveChangesAsync(CancellationToken.None);
+        }
         catch (Exception ex)
         {
             logger.LogErrorEvent(ex, "job_application", "process_failed",
@@ -96,7 +109,8 @@ public class JobApplicationBackgroundService(
             };
             dbContext.AppliedJobs.Add(errorJob);
 
-            await dbContext.SaveChangesAsync(cancellationToken);
+            // Use CancellationToken.None to ensure we save the error state
+            await dbContext.SaveChangesAsync(CancellationToken.None);
             throw;
         }
     }
