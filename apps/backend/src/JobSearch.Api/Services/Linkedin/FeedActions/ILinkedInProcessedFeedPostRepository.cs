@@ -18,6 +18,7 @@ public interface ILinkedInProcessedFeedPostRepository
     Task MarkAsProcessedAsync(
         string postUrn,
         string? postTextPreview,
+        Guid processId,
         Guid configurationId,
         LinkedInFeedActionType actionType,
         LinkedInProcessedFeedPostStatus status,

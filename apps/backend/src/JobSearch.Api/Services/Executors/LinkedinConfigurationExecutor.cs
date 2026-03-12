@@ -40,7 +40,7 @@ public class LinkedinConfigurationExecutor(
     private const string LinkedInJobsSearchUrl = "https://www.linkedin.com/jobs/search/";
     private const int MaxFormSteps = 10;
 
-    public async Task<ExecutionResult> ExecuteAsync(JobApplicationProcess process, CancellationToken cancellationToken)
+    public async Task<ExecutionResult> ExecuteAsync(Process process, CancellationToken cancellationToken)
     {
         var configuration = process.Configuration;
 
@@ -449,7 +449,7 @@ public class LinkedinConfigurationExecutor(
 
     private async Task<PendingJobsResult> ProcessPendingJobsAsync(
         BrowserPage page,
-        JobApplicationProcess process,
+        Process process,
         CancellationToken cancellationToken)
     {
         // Find jobs from previous processes that need answers and now have all answers
@@ -533,7 +533,7 @@ public class LinkedinConfigurationExecutor(
 
     private async Task<JobProcessResult> ProcessCurrentJobAsync(
         BrowserPage page,
-        JobApplicationProcess process,
+        Process process,
         string jobUrl,
         CancellationToken cancellationToken)
     {
@@ -581,7 +581,7 @@ public class LinkedinConfigurationExecutor(
                     JobTitle = jobTitle,
                     Company = company,
                     Status = AppliedJobStatus.AlreadyApplied,
-                    JobApplicationProcessId = process.Id
+                    ProcessId = process.Id
                 };
                 dbContext.AppliedJobs.Add(appliedJob);
                 await dbContext.SaveChangesAsync(cancellationToken);
@@ -647,7 +647,7 @@ public class LinkedinConfigurationExecutor(
                         JobTitle = jobTitle,
                         Company = company,
                         Status = AppliedJobStatus.Applied,
-                        JobApplicationProcessId = process.Id
+                        ProcessId = process.Id
                     };
                     dbContext.AppliedJobs.Add(savedJob);
                     await dbContext.SaveChangesAsync(cancellationToken);
@@ -731,7 +731,7 @@ public class LinkedinConfigurationExecutor(
                         JobTitle = jobTitle,
                         Company = company,
                         Status = AppliedJobStatus.NeedsAnswers,
-                        JobApplicationProcessId = process.Id
+                        ProcessId = process.Id
                     };
                     dbContext.AppliedJobs.Add(appliedJob);
                     await dbContext.SaveChangesAsync(cancellationToken);
@@ -889,7 +889,7 @@ public class LinkedinConfigurationExecutor(
                         JobTitle = jobTitle,
                         Company = company,
                         Status = AppliedJobStatus.NeedsAnswers,
-                        JobApplicationProcessId = process.Id
+                        ProcessId = process.Id
                     };
                     dbContext.AppliedJobs.Add(appliedJob);
                     await dbContext.SaveChangesAsync(cancellationToken);

@@ -4,7 +4,7 @@ namespace JobSearch.Api.Services.Executors;
 
 public interface IConfigurationExecutor
 {
-    Task<ExecutionResult> ExecuteAsync(JobApplicationProcess process, CancellationToken cancellationToken);
+    Task<ExecutionResult> ExecuteAsync(Process process, CancellationToken cancellationToken);
 }
 
 public record ExecutionResult(

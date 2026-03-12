@@ -36,9 +36,11 @@ export interface IJobSearchApiClient {
 
     deleteFormQuestion(id: string): Promise<void>;
 
-    getProcessesByConfiguration(configurationId: string, status?: JobApplicationProcessStatus | null | undefined, pageNumber?: number | null | undefined, pageSize?: number | null | undefined): Promise<GetProcessesByConfigurationResponse>;
+    getProcessesByConfiguration(configurationId: string, status?: ProcessStatus | null | undefined, pageNumber?: number | null | undefined, pageSize?: number | null | undefined): Promise<GetProcessesByConfigurationResponse>;
 
     getAppliedJobsByProcess(processId: string, pageNumber?: number | null | undefined, pageSize?: number | null | undefined, status?: AppliedJobStatus | null | undefined, jobTitle?: string | null | undefined, company?: string | null | undefined): Promise<GetAppliedJobsResponse>;
+
+    getFeedPosts(processId: string, pageNumber?: number | null | undefined, pageSize?: number | null | undefined, status?: LinkedInProcessedFeedPostStatus | null | undefined, contentFilter?: string | null | undefined): Promise<GetFeedPostsResponse>;
 
     streamProcessEvents(processId: string): Promise<void>;
 }
@@ -592,7 +594,7 @@ export class JobSearchApiClient implements IJobSearchApiClient {
         return Promise.resolve<void>(null as any);
     }
 
-    getProcessesByConfiguration(configurationId: string, status?: JobApplicationProcessStatus | null | undefined, pageNumber?: number | null | undefined, pageSize?: number | null | undefined, signal?: AbortSignal): Promise<GetProcessesByConfigurationResponse> {
+    getProcessesByConfiguration(configurationId: string, status?: ProcessStatus | null | undefined, pageNumber?: number | null | undefined, pageSize?: number | null | undefined, signal?: AbortSignal): Promise<GetProcessesByConfigurationResponse> {
         let url_ = this.baseUrl + "/api/configurations/{configurationId}/processes?";
         if (configurationId === undefined || configurationId === null)
             throw new Error("The parameter 'configurationId' must be defined.");
@@ -690,6 +692,52 @@ export class JobSearchApiClient implements IJobSearchApiClient {
             });
         }
         return Promise.resolve<GetAppliedJobsResponse>(null as any);
+    }
+
+    getFeedPosts(processId: string, pageNumber?: number | null | undefined, pageSize?: number | null | undefined, status?: LinkedInProcessedFeedPostStatus | null | undefined, contentFilter?: string | null | undefined, signal?: AbortSignal): Promise<GetFeedPostsResponse> {
+        let url_ = this.baseUrl + "/api/processes/{processId}/feed-posts?";
+        if (processId === undefined || processId === null)
+            throw new Error("The parameter 'processId' must be defined.");
+        url_ = url_.replace("{processId}", encodeURIComponent("" + processId));
+        if (pageNumber !== undefined && pageNumber !== null)
+            url_ += "pageNumber=" + encodeURIComponent("" + pageNumber) + "&";
+        if (pageSize !== undefined && pageSize !== null)
+            url_ += "pageSize=" + encodeURIComponent("" + pageSize) + "&";
+        if (status !== undefined && status !== null)
+            url_ += "status=" + encodeURIComponent("" + status) + "&";
+        if (contentFilter !== undefined && contentFilter !== null)
+            url_ += "contentFilter=" + encodeURIComponent("" + contentFilter) + "&";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            signal,
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processGetFeedPosts(_response);
+        });
+    }
+
+    protected processGetFeedPosts(response: Response): Promise<GetFeedPostsResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = GetFeedPostsResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<GetFeedPostsResponse>(null as any);
     }
 
     streamProcessEvents(processId: string, signal?: AbortSignal): Promise<void> {
@@ -1369,6 +1417,8 @@ export class CreateLinkedInFeedConfigurationResponse implements ICreateLinkedInF
     maxLikesPerSession?: number;
     maxCommentsPerSession?: number;
     maxSharesPerSession?: number;
+    commentTemplates?: string[];
+    shareWithCommentTemplates?: string[];
     createdAt?: Date;
 
     constructor(data?: ICreateLinkedInFeedConfigurationResponse) {
@@ -1406,6 +1456,16 @@ export class CreateLinkedInFeedConfigurationResponse implements ICreateLinkedInF
             this.maxLikesPerSession = _data["maxLikesPerSession"];
             this.maxCommentsPerSession = _data["maxCommentsPerSession"];
             this.maxSharesPerSession = _data["maxSharesPerSession"];
+            if (Array.isArray(_data["commentTemplates"])) {
+                this.commentTemplates = [] as any;
+                for (let item of _data["commentTemplates"])
+                    this.commentTemplates!.push(item);
+            }
+            if (Array.isArray(_data["shareWithCommentTemplates"])) {
+                this.shareWithCommentTemplates = [] as any;
+                for (let item of _data["shareWithCommentTemplates"])
+                    this.shareWithCommentTemplates!.push(item);
+            }
             this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : <any>undefined;
         }
     }
@@ -1443,6 +1503,16 @@ export class CreateLinkedInFeedConfigurationResponse implements ICreateLinkedInF
         data["maxLikesPerSession"] = this.maxLikesPerSession;
         data["maxCommentsPerSession"] = this.maxCommentsPerSession;
         data["maxSharesPerSession"] = this.maxSharesPerSession;
+        if (Array.isArray(this.commentTemplates)) {
+            data["commentTemplates"] = [];
+            for (let item of this.commentTemplates)
+                data["commentTemplates"].push(item);
+        }
+        if (Array.isArray(this.shareWithCommentTemplates)) {
+            data["shareWithCommentTemplates"] = [];
+            for (let item of this.shareWithCommentTemplates)
+                data["shareWithCommentTemplates"].push(item);
+        }
         data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : <any>undefined;
         return data;
     }
@@ -1465,6 +1535,8 @@ export interface ICreateLinkedInFeedConfigurationResponse {
     maxLikesPerSession?: number;
     maxCommentsPerSession?: number;
     maxSharesPerSession?: number;
+    commentTemplates?: string[];
+    shareWithCommentTemplates?: string[];
     createdAt?: Date;
 }
 
@@ -1489,6 +1561,8 @@ export class CreateLinkedInFeedConfigurationCommand implements ICreateLinkedInFe
     maxLikesPerSession?: number;
     maxCommentsPerSession?: number;
     maxSharesPerSession?: number;
+    commentTemplates?: string[] | undefined;
+    shareWithCommentTemplates?: string[] | undefined;
 
     constructor(data?: ICreateLinkedInFeedConfigurationCommand) {
         if (data) {
@@ -1524,6 +1598,16 @@ export class CreateLinkedInFeedConfigurationCommand implements ICreateLinkedInFe
             this.maxLikesPerSession = _data["maxLikesPerSession"];
             this.maxCommentsPerSession = _data["maxCommentsPerSession"];
             this.maxSharesPerSession = _data["maxSharesPerSession"];
+            if (Array.isArray(_data["commentTemplates"])) {
+                this.commentTemplates = [] as any;
+                for (let item of _data["commentTemplates"])
+                    this.commentTemplates!.push(item);
+            }
+            if (Array.isArray(_data["shareWithCommentTemplates"])) {
+                this.shareWithCommentTemplates = [] as any;
+                for (let item of _data["shareWithCommentTemplates"])
+                    this.shareWithCommentTemplates!.push(item);
+            }
         }
     }
 
@@ -1559,6 +1643,16 @@ export class CreateLinkedInFeedConfigurationCommand implements ICreateLinkedInFe
         data["maxLikesPerSession"] = this.maxLikesPerSession;
         data["maxCommentsPerSession"] = this.maxCommentsPerSession;
         data["maxSharesPerSession"] = this.maxSharesPerSession;
+        if (Array.isArray(this.commentTemplates)) {
+            data["commentTemplates"] = [];
+            for (let item of this.commentTemplates)
+                data["commentTemplates"].push(item);
+        }
+        if (Array.isArray(this.shareWithCommentTemplates)) {
+            data["shareWithCommentTemplates"] = [];
+            for (let item of this.shareWithCommentTemplates)
+                data["shareWithCommentTemplates"].push(item);
+        }
         return data;
     }
 }
@@ -1579,6 +1673,8 @@ export interface ICreateLinkedInFeedConfigurationCommand {
     maxLikesPerSession?: number;
     maxCommentsPerSession?: number;
     maxSharesPerSession?: number;
+    commentTemplates?: string[] | undefined;
+    shareWithCommentTemplates?: string[] | undefined;
 }
 
 export class GetLinkedInFeedConfigurationResponse implements IGetLinkedInFeedConfigurationResponse {
@@ -1598,6 +1694,8 @@ export class GetLinkedInFeedConfigurationResponse implements IGetLinkedInFeedCon
     maxLikesPerSession?: number;
     maxCommentsPerSession?: number;
     maxSharesPerSession?: number;
+    commentTemplates?: string[];
+    shareWithCommentTemplates?: string[];
     createdAt?: Date;
 
     constructor(data?: IGetLinkedInFeedConfigurationResponse) {
@@ -1635,6 +1733,16 @@ export class GetLinkedInFeedConfigurationResponse implements IGetLinkedInFeedCon
             this.maxLikesPerSession = _data["maxLikesPerSession"];
             this.maxCommentsPerSession = _data["maxCommentsPerSession"];
             this.maxSharesPerSession = _data["maxSharesPerSession"];
+            if (Array.isArray(_data["commentTemplates"])) {
+                this.commentTemplates = [] as any;
+                for (let item of _data["commentTemplates"])
+                    this.commentTemplates!.push(item);
+            }
+            if (Array.isArray(_data["shareWithCommentTemplates"])) {
+                this.shareWithCommentTemplates = [] as any;
+                for (let item of _data["shareWithCommentTemplates"])
+                    this.shareWithCommentTemplates!.push(item);
+            }
             this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : <any>undefined;
         }
     }
@@ -1672,6 +1780,16 @@ export class GetLinkedInFeedConfigurationResponse implements IGetLinkedInFeedCon
         data["maxLikesPerSession"] = this.maxLikesPerSession;
         data["maxCommentsPerSession"] = this.maxCommentsPerSession;
         data["maxSharesPerSession"] = this.maxSharesPerSession;
+        if (Array.isArray(this.commentTemplates)) {
+            data["commentTemplates"] = [];
+            for (let item of this.commentTemplates)
+                data["commentTemplates"].push(item);
+        }
+        if (Array.isArray(this.shareWithCommentTemplates)) {
+            data["shareWithCommentTemplates"] = [];
+            for (let item of this.shareWithCommentTemplates)
+                data["shareWithCommentTemplates"].push(item);
+        }
         data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : <any>undefined;
         return data;
     }
@@ -1694,6 +1812,8 @@ export interface IGetLinkedInFeedConfigurationResponse {
     maxLikesPerSession?: number;
     maxCommentsPerSession?: number;
     maxSharesPerSession?: number;
+    commentTemplates?: string[];
+    shareWithCommentTemplates?: string[];
     createdAt?: Date;
 }
 
@@ -1714,6 +1834,8 @@ export class UpdateLinkedInFeedConfigurationResponse implements IUpdateLinkedInF
     maxLikesPerSession?: number;
     maxCommentsPerSession?: number;
     maxSharesPerSession?: number;
+    commentTemplates?: string[];
+    shareWithCommentTemplates?: string[];
     createdAt?: Date;
 
     constructor(data?: IUpdateLinkedInFeedConfigurationResponse) {
@@ -1751,6 +1873,16 @@ export class UpdateLinkedInFeedConfigurationResponse implements IUpdateLinkedInF
             this.maxLikesPerSession = _data["maxLikesPerSession"];
             this.maxCommentsPerSession = _data["maxCommentsPerSession"];
             this.maxSharesPerSession = _data["maxSharesPerSession"];
+            if (Array.isArray(_data["commentTemplates"])) {
+                this.commentTemplates = [] as any;
+                for (let item of _data["commentTemplates"])
+                    this.commentTemplates!.push(item);
+            }
+            if (Array.isArray(_data["shareWithCommentTemplates"])) {
+                this.shareWithCommentTemplates = [] as any;
+                for (let item of _data["shareWithCommentTemplates"])
+                    this.shareWithCommentTemplates!.push(item);
+            }
             this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : <any>undefined;
         }
     }
@@ -1788,6 +1920,16 @@ export class UpdateLinkedInFeedConfigurationResponse implements IUpdateLinkedInF
         data["maxLikesPerSession"] = this.maxLikesPerSession;
         data["maxCommentsPerSession"] = this.maxCommentsPerSession;
         data["maxSharesPerSession"] = this.maxSharesPerSession;
+        if (Array.isArray(this.commentTemplates)) {
+            data["commentTemplates"] = [];
+            for (let item of this.commentTemplates)
+                data["commentTemplates"].push(item);
+        }
+        if (Array.isArray(this.shareWithCommentTemplates)) {
+            data["shareWithCommentTemplates"] = [];
+            for (let item of this.shareWithCommentTemplates)
+                data["shareWithCommentTemplates"].push(item);
+        }
         data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : <any>undefined;
         return data;
     }
@@ -1810,6 +1952,8 @@ export interface IUpdateLinkedInFeedConfigurationResponse {
     maxLikesPerSession?: number;
     maxCommentsPerSession?: number;
     maxSharesPerSession?: number;
+    commentTemplates?: string[];
+    shareWithCommentTemplates?: string[];
     createdAt?: Date;
 }
 
@@ -1830,6 +1974,8 @@ export class UpdateLinkedInFeedConfigurationCommand implements IUpdateLinkedInFe
     maxLikesPerSession?: number;
     maxCommentsPerSession?: number;
     maxSharesPerSession?: number;
+    commentTemplates?: string[];
+    shareWithCommentTemplates?: string[];
 
     constructor(data?: IUpdateLinkedInFeedConfigurationCommand) {
         if (data) {
@@ -1866,6 +2012,16 @@ export class UpdateLinkedInFeedConfigurationCommand implements IUpdateLinkedInFe
             this.maxLikesPerSession = _data["maxLikesPerSession"];
             this.maxCommentsPerSession = _data["maxCommentsPerSession"];
             this.maxSharesPerSession = _data["maxSharesPerSession"];
+            if (Array.isArray(_data["commentTemplates"])) {
+                this.commentTemplates = [] as any;
+                for (let item of _data["commentTemplates"])
+                    this.commentTemplates!.push(item);
+            }
+            if (Array.isArray(_data["shareWithCommentTemplates"])) {
+                this.shareWithCommentTemplates = [] as any;
+                for (let item of _data["shareWithCommentTemplates"])
+                    this.shareWithCommentTemplates!.push(item);
+            }
         }
     }
 
@@ -1902,6 +2058,16 @@ export class UpdateLinkedInFeedConfigurationCommand implements IUpdateLinkedInFe
         data["maxLikesPerSession"] = this.maxLikesPerSession;
         data["maxCommentsPerSession"] = this.maxCommentsPerSession;
         data["maxSharesPerSession"] = this.maxSharesPerSession;
+        if (Array.isArray(this.commentTemplates)) {
+            data["commentTemplates"] = [];
+            for (let item of this.commentTemplates)
+                data["commentTemplates"].push(item);
+        }
+        if (Array.isArray(this.shareWithCommentTemplates)) {
+            data["shareWithCommentTemplates"] = [];
+            for (let item of this.shareWithCommentTemplates)
+                data["shareWithCommentTemplates"].push(item);
+        }
         return data;
     }
 }
@@ -1923,6 +2089,8 @@ export interface IUpdateLinkedInFeedConfigurationCommand {
     maxLikesPerSession?: number;
     maxCommentsPerSession?: number;
     maxSharesPerSession?: number;
+    commentTemplates?: string[];
+    shareWithCommentTemplates?: string[];
 }
 
 export class GetPendingFormQuestionsResponse implements IGetPendingFormQuestionsResponse {
@@ -2302,6 +2470,7 @@ export interface IConfigurationFormQuestionDto {
 export class GetProcessesByConfigurationResponse implements IGetProcessesByConfigurationResponse {
     configurationId?: string;
     configurationName?: string;
+    providerType?: ProviderType;
     processes?: ProcessSummaryDto[];
     pagination?: ProcessesPaginationInfo;
 
@@ -2318,6 +2487,7 @@ export class GetProcessesByConfigurationResponse implements IGetProcessesByConfi
         if (_data) {
             this.configurationId = _data["configurationId"];
             this.configurationName = _data["configurationName"];
+            this.providerType = _data["providerType"];
             if (Array.isArray(_data["processes"])) {
                 this.processes = [] as any;
                 for (let item of _data["processes"])
@@ -2338,6 +2508,7 @@ export class GetProcessesByConfigurationResponse implements IGetProcessesByConfi
         data = typeof data === 'object' ? data : {};
         data["configurationId"] = this.configurationId;
         data["configurationName"] = this.configurationName;
+        data["providerType"] = this.providerType;
         if (Array.isArray(this.processes)) {
             data["processes"] = [];
             for (let item of this.processes)
@@ -2351,6 +2522,7 @@ export class GetProcessesByConfigurationResponse implements IGetProcessesByConfi
 export interface IGetProcessesByConfigurationResponse {
     configurationId?: string;
     configurationName?: string;
+    providerType?: ProviderType;
     processes?: ProcessSummaryDto[];
     pagination?: ProcessesPaginationInfo;
 }
@@ -2359,7 +2531,7 @@ export class ProcessSummaryDto implements IProcessSummaryDto {
     id?: string;
     startedAt?: Date;
     finishedAt?: Date | undefined;
-    status?: JobApplicationProcessStatus;
+    status?: ProcessStatus;
     totalApplications?: number;
     appliedCount?: number;
     needsAnswersCount?: number;
@@ -2418,7 +2590,7 @@ export interface IProcessSummaryDto {
     id?: string;
     startedAt?: Date;
     finishedAt?: Date | undefined;
-    status?: JobApplicationProcessStatus;
+    status?: ProcessStatus;
     totalApplications?: number;
     appliedCount?: number;
     needsAnswersCount?: number;
@@ -2427,7 +2599,7 @@ export interface IProcessSummaryDto {
     pendingQuestionsCount?: number;
 }
 
-export enum JobApplicationProcessStatus {
+export enum ProcessStatus {
     Running = "Running",
     Completed = "Completed",
     Error = "Error",
@@ -2485,7 +2657,7 @@ export class GetAppliedJobsResponse implements IGetAppliedJobsResponse {
     processId?: string;
     startedAt?: Date;
     finishedAt?: Date | undefined;
-    processStatus?: JobApplicationProcessStatus;
+    processStatus?: ProcessStatus;
     appliedJobs?: AppliedJobDto[];
     pagination?: PaginationInfo;
 
@@ -2540,7 +2712,7 @@ export interface IGetAppliedJobsResponse {
     processId?: string;
     startedAt?: Date;
     finishedAt?: Date | undefined;
-    processStatus?: JobApplicationProcessStatus;
+    processStatus?: ProcessStatus;
     appliedJobs?: AppliedJobDto[];
     pagination?: PaginationInfo;
 }
@@ -2662,6 +2834,170 @@ export class PaginationInfo implements IPaginationInfo {
 }
 
 export interface IPaginationInfo {
+    pageNumber?: number;
+    pageSize?: number;
+    totalCount?: number;
+    totalPages?: number;
+}
+
+export class GetFeedPostsResponse implements IGetFeedPostsResponse {
+    feedPosts?: FeedPostDto[];
+    pagination?: FeedPostsPaginationInfo;
+
+    constructor(data?: IGetFeedPostsResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            if (Array.isArray(_data["feedPosts"])) {
+                this.feedPosts = [] as any;
+                for (let item of _data["feedPosts"])
+                    this.feedPosts!.push(FeedPostDto.fromJS(item));
+            }
+            this.pagination = _data["pagination"] ? FeedPostsPaginationInfo.fromJS(_data["pagination"]) : <any>undefined;
+        }
+    }
+
+    static fromJS(data: any): GetFeedPostsResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new GetFeedPostsResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        if (Array.isArray(this.feedPosts)) {
+            data["feedPosts"] = [];
+            for (let item of this.feedPosts)
+                data["feedPosts"].push(item ? item.toJSON() : <any>undefined);
+        }
+        data["pagination"] = this.pagination ? this.pagination.toJSON() : <any>undefined;
+        return data;
+    }
+}
+
+export interface IGetFeedPostsResponse {
+    feedPosts?: FeedPostDto[];
+    pagination?: FeedPostsPaginationInfo;
+}
+
+export class FeedPostDto implements IFeedPostDto {
+    id?: string;
+    postUrn?: string;
+    postTextPreview?: string | undefined;
+    actionType?: LinkedInFeedActionType;
+    status?: LinkedInProcessedFeedPostStatus;
+    createdAt?: Date;
+
+    constructor(data?: IFeedPostDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.postUrn = _data["postUrn"];
+            this.postTextPreview = _data["postTextPreview"];
+            this.actionType = _data["actionType"];
+            this.status = _data["status"];
+            this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : <any>undefined;
+        }
+    }
+
+    static fromJS(data: any): FeedPostDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new FeedPostDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["postUrn"] = this.postUrn;
+        data["postTextPreview"] = this.postTextPreview;
+        data["actionType"] = this.actionType;
+        data["status"] = this.status;
+        data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : <any>undefined;
+        return data;
+    }
+}
+
+export interface IFeedPostDto {
+    id?: string;
+    postUrn?: string;
+    postTextPreview?: string | undefined;
+    actionType?: LinkedInFeedActionType;
+    status?: LinkedInProcessedFeedPostStatus;
+    createdAt?: Date;
+}
+
+export enum LinkedInFeedActionType {
+    Like = "Like",
+    Comment = "Comment",
+    Repost = "Repost",
+    RepostWithComment = "RepostWithComment",
+}
+
+export enum LinkedInProcessedFeedPostStatus {
+    Executed = "Executed",
+    PendingApproval = "PendingApproval",
+}
+
+export class FeedPostsPaginationInfo implements IFeedPostsPaginationInfo {
+    pageNumber?: number;
+    pageSize?: number;
+    totalCount?: number;
+    totalPages?: number;
+
+    constructor(data?: IFeedPostsPaginationInfo) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.pageNumber = _data["pageNumber"];
+            this.pageSize = _data["pageSize"];
+            this.totalCount = _data["totalCount"];
+            this.totalPages = _data["totalPages"];
+        }
+    }
+
+    static fromJS(data: any): FeedPostsPaginationInfo {
+        data = typeof data === 'object' ? data : {};
+        let result = new FeedPostsPaginationInfo();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["pageNumber"] = this.pageNumber;
+        data["pageSize"] = this.pageSize;
+        data["totalCount"] = this.totalCount;
+        data["totalPages"] = this.totalPages;
+        return data;
+    }
+}
+
+export interface IFeedPostsPaginationInfo {
     pageNumber?: number;
     pageSize?: number;
     totalCount?: number;

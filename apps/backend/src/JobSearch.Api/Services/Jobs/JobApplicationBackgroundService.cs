@@ -21,7 +21,7 @@ public class JobApplicationBackgroundService(
         logger.LogInformationEvent("job_application", "process_started",
             ("ProcessId", processId));
 
-        var process = await dbContext.JobApplicationProcesses
+        var process = await dbContext.Processes
             .Include(p => p.Configuration)
                 .ThenInclude(c => c.LinkedinConfiguration)
             .Include(p => p.Configuration)
@@ -34,7 +34,7 @@ public class JobApplicationBackgroundService(
         {
             logger.LogErrorEvent("job_application", "process_not_found",
                 ("ProcessId", processId));
-            throw new InvalidOperationException($"JobApplicationProcess {processId} not found");
+            throw new InvalidOperationException($"Process {processId} not found");
         }
 
         logger.LogInformationEvent("job_application", "processing_configuration",
@@ -57,8 +57,8 @@ public class JobApplicationBackgroundService(
             var result = await executor.ExecuteAsync(process, cancellationToken);
 
             process.Status = result.Success
-                ? JobApplicationProcessStatus.Completed
-                : JobApplicationProcessStatus.Error;
+                ? ProcessStatus.Completed
+                : ProcessStatus.Error;
             process.FinishedAt = DateTime.UtcNow;
 
             if (result.Success)
@@ -81,7 +81,7 @@ public class JobApplicationBackgroundService(
             logger.LogErrorEvent(ex, "job_application", "process_failed",
                 ("ProcessId", processId));
 
-            process.Status = JobApplicationProcessStatus.Error;
+            process.Status = ProcessStatus.Error;
             process.FinishedAt = DateTime.UtcNow;
 
             var errorJob = new AppliedJob
@@ -90,7 +90,7 @@ public class JobApplicationBackgroundService(
                 UrlHash = AppliedJob.ComputeUrlHash("N/A"),
                 Status = AppliedJobStatus.Error,
                 Error = ex.Message,
-                JobApplicationProcessId = process.Id
+                ProcessId = process.Id
             };
             dbContext.AppliedJobs.Add(errorJob);
 

@@ -37,11 +37,11 @@ public class AppliedJob
 
     public DateTime AppliedAt { get; set; } = DateTime.UtcNow;
 
-    // Foreign key to JobApplicationProcess
-    public Guid JobApplicationProcessId { get; set; }
+    // Foreign key to Process
+    public Guid ProcessId { get; set; }
 
     // Navigation properties
-    public JobApplicationProcess JobApplicationProcess { get; set; } = null!;
+    public Process Process { get; set; } = null!;
     public ICollection<AppliedJobQuestion> AppliedJobQuestions { get; set; } = [];
 
     public static string ComputeUrlHash(string url)

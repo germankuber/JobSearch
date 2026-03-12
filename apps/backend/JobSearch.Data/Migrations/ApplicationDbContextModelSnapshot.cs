@@ -41,12 +41,12 @@ namespace JobSearch.Data.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
 
-                    b.Property<Guid>("JobApplicationProcessId")
-                        .HasColumnType("uuid");
-
                     b.Property<string>("JobTitle")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
+
+                    b.Property<Guid>("ProcessId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -65,7 +65,7 @@ namespace JobSearch.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("JobApplicationProcessId");
+                    b.HasIndex("ProcessId");
 
                     b.HasIndex("UrlHash");
 
@@ -198,33 +198,6 @@ namespace JobSearch.Data.Migrations
                     b.ToTable("FormQuestions", (string)null);
                 });
 
-            modelBuilder.Entity("JobSearch.Data.Models.JobApplicationProcess", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid>("ConfigurationId")
-                        .HasColumnType("uuid");
-
-                    b.Property<DateTime?>("FinishedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<DateTime>("StartedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ConfigurationId");
-
-                    b.ToTable("JobApplicationProcesses", (string)null);
-                });
-
             modelBuilder.Entity("JobSearch.Data.Models.LinkedInFeedConfiguration", b =>
                 {
                     b.Property<Guid>("Id")
@@ -329,6 +302,9 @@ namespace JobSearch.Data.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
 
+                    b.Property<Guid>("ProcessId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("text");
@@ -336,6 +312,8 @@ namespace JobSearch.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ConfigurationId");
+
+                    b.HasIndex("ProcessId");
 
                     b.HasIndex("PostUrnHash", "ConfigurationId", "ActionType")
                         .IsUnique();
@@ -387,6 +365,33 @@ namespace JobSearch.Data.Migrations
                     b.ToTable("LinkedinConfigurations", (string)null);
                 });
 
+            modelBuilder.Entity("JobSearch.Data.Models.Process", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ConfigurationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("FinishedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConfigurationId");
+
+                    b.ToTable("Processes", (string)null);
+                });
+
             modelBuilder.Entity("JobSearch.Data.Models.Provider", b =>
                 {
                     b.Property<Guid>("Id")
@@ -428,13 +433,13 @@ namespace JobSearch.Data.Migrations
 
             modelBuilder.Entity("JobSearch.Data.Models.AppliedJob", b =>
                 {
-                    b.HasOne("JobSearch.Data.Models.JobApplicationProcess", "JobApplicationProcess")
+                    b.HasOne("JobSearch.Data.Models.Process", "Process")
                         .WithMany("AppliedJobs")
-                        .HasForeignKey("JobApplicationProcessId")
+                        .HasForeignKey("ProcessId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("JobApplicationProcess");
+                    b.Navigation("Process");
                 });
 
             modelBuilder.Entity("JobSearch.Data.Models.AppliedJobQuestion", b =>
@@ -484,17 +489,6 @@ namespace JobSearch.Data.Migrations
                     b.Navigation("Provider");
                 });
 
-            modelBuilder.Entity("JobSearch.Data.Models.JobApplicationProcess", b =>
-                {
-                    b.HasOne("JobSearch.Data.Models.Configuration", "Configuration")
-                        .WithMany("JobApplicationProcesses")
-                        .HasForeignKey("ConfigurationId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Configuration");
-                });
-
             modelBuilder.Entity("JobSearch.Data.Models.LinkedInFeedConfiguration", b =>
                 {
                     b.HasOne("JobSearch.Data.Models.Configuration", "Configuration")
@@ -514,7 +508,15 @@ namespace JobSearch.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("JobSearch.Data.Models.Process", "Process")
+                        .WithMany()
+                        .HasForeignKey("ProcessId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.Navigation("Configuration");
+
+                    b.Navigation("Process");
                 });
 
             modelBuilder.Entity("JobSearch.Data.Models.LinkedinConfiguration", b =>
@@ -528,6 +530,17 @@ namespace JobSearch.Data.Migrations
                     b.Navigation("Configuration");
                 });
 
+            modelBuilder.Entity("JobSearch.Data.Models.Process", b =>
+                {
+                    b.HasOne("JobSearch.Data.Models.Configuration", "Configuration")
+                        .WithMany("Processes")
+                        .HasForeignKey("ConfigurationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Configuration");
+                });
+
             modelBuilder.Entity("JobSearch.Data.Models.AppliedJob", b =>
                 {
                     b.Navigation("AppliedJobQuestions");
@@ -535,11 +548,11 @@ namespace JobSearch.Data.Migrations
 
             modelBuilder.Entity("JobSearch.Data.Models.Configuration", b =>
                 {
-                    b.Navigation("JobApplicationProcesses");
-
                     b.Navigation("LinkedInFeedConfiguration");
 
                     b.Navigation("LinkedinConfiguration");
+
+                    b.Navigation("Processes");
                 });
 
             modelBuilder.Entity("JobSearch.Data.Models.FormQuestion", b =>
@@ -547,7 +560,7 @@ namespace JobSearch.Data.Migrations
                     b.Navigation("AppliedJobQuestions");
                 });
 
-            modelBuilder.Entity("JobSearch.Data.Models.JobApplicationProcess", b =>
+            modelBuilder.Entity("JobSearch.Data.Models.Process", b =>
                 {
                     b.Navigation("AppliedJobs");
                 });

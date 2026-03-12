@@ -36,6 +36,12 @@ public class LinkedInProcessedFeedPost
     public LinkedInProcessedFeedPostStatus Status { get; set; }
 
     /// <summary>
+    /// The process that processed this post.
+    /// </summary>
+    public Guid ProcessId { get; set; }
+    public Process Process { get; set; } = null!;
+
+    /// <summary>
     /// The configuration that processed this post.
     /// </summary>
     public Guid ConfigurationId { get; set; }

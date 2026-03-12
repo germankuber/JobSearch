@@ -10,14 +10,14 @@ public class GetAppliedJobsHandler(ApplicationDbContext dbContext)
 {
     public async Task<IResult> OnHandle(GetAppliedJobsQuery request, CancellationToken cancellationToken)
     {
-        var process = await dbContext.JobApplicationProcesses
+        var process = await dbContext.Processes
             .FirstOrDefaultAsync(p => p.Id == request.ProcessId, cancellationToken);
 
         if (process is null)
             return Results.NotFound(new { Message = $"Process {request.ProcessId} not found" });
 
         var query = dbContext.AppliedJobs
-            .Where(aj => aj.JobApplicationProcessId == request.ProcessId);
+            .Where(aj => aj.ProcessId == request.ProcessId);
 
         // Apply filters
         if (request.Status.HasValue)

@@ -29,13 +29,13 @@ public class ExecuteConfigurationHandler(
                 "Configuration not found"));
         }
 
-        // Create a new JobApplicationProcess
-        var process = new JobApplicationProcess
+        // Create a new Process
+        var process = new Process
         {
             ConfigurationId = configuration.Id,
-            Status = JobApplicationProcessStatus.Running
+            Status = ProcessStatus.Running
         };
-        dbContext.JobApplicationProcesses.Add(process);
+        dbContext.Processes.Add(process);
         await dbContext.SaveChangesAsync(cancellationToken);
 
         // Enqueue the background job

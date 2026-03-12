@@ -11,12 +11,13 @@ public class GetProcessesByConfigurationHandler(ApplicationDbContext dbContext)
     public async Task<IResult> OnHandle(GetProcessesByConfigurationQuery request, CancellationToken cancellationToken)
     {
         var configuration = await dbContext.Configurations
+            .Include(c => c.Provider)
             .FirstOrDefaultAsync(c => c.Id == request.ConfigurationId, cancellationToken);
 
         if (configuration is null)
             return Results.NotFound(new { Message = $"Configuration {request.ConfigurationId} not found" });
 
-        var query = dbContext.JobApplicationProcesses
+        var query = dbContext.Processes
             .Where(p => p.ConfigurationId == request.ConfigurationId);
 
         // Apply status filter
@@ -61,6 +62,7 @@ public class GetProcessesByConfigurationHandler(ApplicationDbContext dbContext)
         return Results.Ok(new GetProcessesByConfigurationResponse(
             configuration.Id,
             configuration.Name,
+            configuration.Provider?.Name ?? ProviderType.LinkedIn,
             processDtos,
             pagination));
     }

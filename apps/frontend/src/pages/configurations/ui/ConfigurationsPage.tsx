@@ -24,8 +24,12 @@ export function ConfigurationsPage() {
     try {
       const response = await apiClient.executeConfiguration(id);
       if (response.success && response.processId) {
-        // Navigate to the stream page to watch progress in real-time
-        navigate(`/processes/${response.processId}/stream`);
+        // Navigate to the appropriate stream page based on provider type
+        const config = configurations.find((c) => c.id === id);
+        const streamPath = config?.providerName === "LinkedInFeed"
+          ? `/processes/${response.processId}/stream-feed`
+          : `/processes/${response.processId}/stream`;
+        navigate(streamPath);
       } else {
         setError(response.error || "Error al ejecutar la configuracion");
       }
@@ -160,7 +164,13 @@ export function ConfigurationsPage() {
                       <Button
                         variant="ghost"
                         size="icon"
-                        onClick={() => navigate(`/configurations/${config.id}/processes`)}
+                        onClick={() =>
+                          navigate(
+                            config.providerName === "LinkedInFeed"
+                              ? `/configurations/${config.id}/processes/linkedin-feed`
+                              : `/configurations/${config.id}/processes/linkedin`
+                          )
+                        }
                         title="Ver procesos"
                       >
                         <Activity className="h-4 w-4" />

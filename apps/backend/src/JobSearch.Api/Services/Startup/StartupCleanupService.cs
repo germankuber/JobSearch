@@ -57,8 +57,8 @@ public class StartupCleanupService(
         ApplicationDbContext dbContext,
         CancellationToken cancellationToken)
     {
-        var runningProcesses = await dbContext.JobApplicationProcesses
-            .Where(p => p.Status == JobApplicationProcessStatus.Running)
+        var runningProcesses = await dbContext.Processes
+            .Where(p => p.Status == ProcessStatus.Running)
             .ToListAsync(cancellationToken);
 
         if (runningProcesses.Count == 0)
@@ -71,7 +71,7 @@ public class StartupCleanupService(
 
         foreach (var process in runningProcesses)
         {
-            process.Status = JobApplicationProcessStatus.Completed;
+            process.Status = ProcessStatus.Completed;
             process.FinishedAt = DateTime.UtcNow;
         }
 

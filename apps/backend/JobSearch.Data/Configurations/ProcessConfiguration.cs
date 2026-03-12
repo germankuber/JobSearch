@@ -4,11 +4,11 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace JobSearch.Data.Configurations;
 
-public class JobApplicationProcessConfiguration : IEntityTypeConfiguration<JobApplicationProcess>
+public class ProcessConfiguration : IEntityTypeConfiguration<Process>
 {
-    public void Configure(EntityTypeBuilder<JobApplicationProcess> builder)
+    public void Configure(EntityTypeBuilder<Process> builder)
     {
-        builder.ToTable("JobApplicationProcesses");
+        builder.ToTable("Processes");
 
         builder.HasKey(p => p.Id);
 
@@ -17,7 +17,7 @@ public class JobApplicationProcessConfiguration : IEntityTypeConfiguration<JobAp
             .HasMaxLength(20);
 
         builder.HasOne(p => p.Configuration)
-            .WithMany(c => c.JobApplicationProcesses)
+            .WithMany(c => c.Processes)
             .HasForeignKey(p => p.ConfigurationId)
             .OnDelete(DeleteBehavior.Cascade);
     }

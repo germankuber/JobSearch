@@ -19,7 +19,7 @@ public class GetByConfigurationHandler(ApplicationDbContext dbContext)
 
         // Get all questions linked to this configuration through the job application chain
         var query = dbContext.AppliedJobQuestions
-            .Where(ajq => ajq.AppliedJob.JobApplicationProcess.ConfigurationId == request.ConfigurationId)
+            .Where(ajq => ajq.AppliedJob.Process.ConfigurationId == request.ConfigurationId)
             .Select(ajq => ajq.FormQuestion)
             .Distinct();
 

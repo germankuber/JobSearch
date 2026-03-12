@@ -9,9 +9,13 @@ import { ConfigurationEditRedirect } from "@/pages/configurations/edit";
 import { LinkedinEditPage } from "@/pages/configurations/edit/linkedin";
 import { LinkedinFeedEditPage } from "@/pages/configurations/edit/linkedin-feed";
 import { ConfigurationQuestionsPage } from "@/pages/configurations/questions";
+import { ConfigurationProcessesRedirect } from "@/pages/configurations/processes-redirect";
 import { ConfigurationProcessesPage } from "@/pages/configurations/processes";
+import { ConfigurationFeedProcessesPage } from "@/pages/configurations/feed-processes";
 import { ProcessAppliedJobsPage } from "@/pages/processes/applied-jobs";
+import { ProcessFeedActionsPage } from "@/pages/processes/feed-actions";
 import { ProcessStreamPage } from "@/pages/processes/stream";
+import { ProcessStreamFeedPage } from "@/pages/processes/stream-feed";
 
 export const router = createBrowserRouter([
   {
@@ -56,15 +60,31 @@ export const router = createBrowserRouter([
       },
       {
         path: "configurations/:configurationId/processes",
+        element: <ConfigurationProcessesRedirect />,
+      },
+      {
+        path: "configurations/:configurationId/processes/linkedin",
         element: <ConfigurationProcessesPage />,
+      },
+      {
+        path: "configurations/:configurationId/processes/linkedin-feed",
+        element: <ConfigurationFeedProcessesPage />,
       },
       {
         path: "processes/:processId/applied-jobs",
         element: <ProcessAppliedJobsPage />,
       },
       {
+        path: "processes/:processId/feed-actions",
+        element: <ProcessFeedActionsPage />,
+      },
+      {
         path: "processes/:processId/stream",
         element: <ProcessStreamPage />,
+      },
+      {
+        path: "processes/:processId/stream-feed",
+        element: <ProcessStreamFeedPage />,
       },
     ],
   },

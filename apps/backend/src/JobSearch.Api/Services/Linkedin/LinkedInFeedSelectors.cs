@@ -25,6 +25,9 @@ public static class LinkedInFeedSelectors
 
         /// <summary>Data attribute for unique post identification.</summary>
         public const string PostUrnAttribute = "data-urn";
+
+        /// <summary>"See more" button to expand truncated post text.</summary>
+        public const string SeeMoreButton = "button.feed-shared-inline-show-more-text__see-more-less-toggle";
     }
 
     /// <summary>

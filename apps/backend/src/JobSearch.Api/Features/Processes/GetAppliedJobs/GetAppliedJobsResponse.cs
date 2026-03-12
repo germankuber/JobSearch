@@ -6,7 +6,7 @@ public record GetAppliedJobsResponse(
     Guid ProcessId,
     DateTime StartedAt,
     DateTime? FinishedAt,
-    JobApplicationProcessStatus ProcessStatus,
+    ProcessStatus ProcessStatus,
     List<AppliedJobDto> AppliedJobs,
     PaginationInfo Pagination);
 

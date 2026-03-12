@@ -5,6 +5,7 @@ namespace JobSearch.Api.Features.Processes.GetByConfiguration;
 public record GetProcessesByConfigurationResponse(
     Guid ConfigurationId,
     string ConfigurationName,
+    ProviderType ProviderType,
     List<ProcessSummaryDto> Processes,
     ProcessesPaginationInfo Pagination);
 
@@ -12,7 +13,7 @@ public record ProcessSummaryDto(
     Guid Id,
     DateTime StartedAt,
     DateTime? FinishedAt,
-    JobApplicationProcessStatus Status,
+    ProcessStatus Status,
     int TotalApplications,
     int AppliedCount,
     int NeedsAnswersCount,

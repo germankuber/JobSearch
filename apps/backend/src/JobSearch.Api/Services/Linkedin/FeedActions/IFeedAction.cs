@@ -21,6 +21,7 @@ public record FeedActionContext(
     int PostIndex,
     string? PostUrn,
     string? PostText,
+    Guid ProcessId,
     LinkedInFeedConfiguration Config);
 
 /// <summary>

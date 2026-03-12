@@ -9,7 +9,7 @@ public static class Endpoint
         app.MapGet("/api/configurations/{configurationId:guid}/processes",
             async (
                 Guid configurationId,
-                JobApplicationProcessStatus? status,
+                ProcessStatus? status,
                 int? pageNumber,
                 int? pageSize,
                 IDispatcher dispatcher) =>

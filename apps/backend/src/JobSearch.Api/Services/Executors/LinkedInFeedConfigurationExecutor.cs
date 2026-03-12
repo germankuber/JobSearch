@@ -26,7 +26,7 @@ public class LinkedInFeedConfigurationExecutor(
     private const int MaxScrollIterations = 10;
     private const int ScrollPauseMs = 2000;
 
-    public async Task<ExecutionResult> ExecuteAsync(JobApplicationProcess process, CancellationToken cancellationToken)
+    public async Task<ExecutionResult> ExecuteAsync(Process process, CancellationToken cancellationToken)
     {
         var configuration = process.Configuration;
 
@@ -82,13 +82,13 @@ public class LinkedInFeedConfigurationExecutor(
             ("IncludeKeywords", string.Join(", ", feedConfig.IncludeKeywords)),
             ("ExcludeKeywords", string.Join(", ", feedConfig.ExcludeKeywords)));
 
-    private async Task PublishProcessStartedAsync(JobApplicationProcess process, ConfigurationEntity configuration) =>
+    private async Task PublishProcessStartedAsync(Process process, ConfigurationEntity configuration) =>
         await eventService.PublishAsync(new JobProcessingEvent(
             JobProcessingEventType.ProcessStarted,
             process.Id,
             Message: $"Starting feed navigation for {configuration.Name}"));
 
-    private async Task NavigateToFeedAsync(BrowserPage page, JobApplicationProcess process, CancellationToken cancellationToken)
+    private async Task NavigateToFeedAsync(BrowserPage page, Process process, CancellationToken cancellationToken)
     {
         logger.LogInformationEvent("linkedin-feed", "navigating_to_feed",
             ("Url", LinkedInFeedUrl));
@@ -104,7 +104,7 @@ public class LinkedInFeedConfigurationExecutor(
 
     private async Task<FeedProcessingStats> ProcessFeedPostsAsync(
         BrowserPage page,
-        JobApplicationProcess process,
+        Process process,
         LinkedInFeedConfiguration feedConfig,
         CancellationToken cancellationToken)
     {
@@ -145,7 +145,7 @@ public class LinkedInFeedConfigurationExecutor(
 
     private async Task ProcessVisiblePostsAsync(
         BrowserPage page,
-        JobApplicationProcess process,
+        Process process,
         LinkedInFeedConfiguration feedConfig,
         int postCount,
         HashSet<string> processedPostUrns,
@@ -180,6 +180,9 @@ public class LinkedInFeedConfigurationExecutor(
 
             if (string.IsNullOrEmpty(postText))
             {
+                logger.LogInformationEvent("linkedin-feed", "post_empty_text",
+                    ("Index", i),
+                    ("PostUrn", postUrn ?? "unknown"));
                 stats.PostsSkipped++;
                 continue;
             }
@@ -188,16 +191,22 @@ public class LinkedInFeedConfigurationExecutor(
 
             if (!matchResult.Matches)
             {
-                logger.LogInformationEvent("linkedin-feed", matchResult.Reason,
-                    ("Index", i));
+                logger.LogInformationEvent("linkedin-feed", "post_skipped",
+                    ("Index", i),
+                    ("Reason", matchResult.Reason),
+                    ("MatchedExcludeKeyword", matchResult.MatchedKeyword ?? "none"));
                 stats.PostsSkipped++;
                 continue;
             }
 
+            logger.LogInformationEvent("linkedin-feed", "post_matched",
+                ("Index", i),
+                ("MatchedIncludeKeyword", matchResult.MatchedKeyword ?? "any"));
+
             stats.PostsMatched++;
             await PublishPostFoundAsync(process, stats, postText);
 
-            var context = new FeedActionContext(page, i, postUrn, postText, feedConfig);
+            var context = new FeedActionContext(page, i, postUrn, postText, process.Id, feedConfig);
             var results = await actionHandler.ExecuteActionsAsync(context, cancellationToken);
 
             UpdateStatsFromResults(stats, results);
@@ -226,15 +235,24 @@ public class LinkedInFeedConfigurationExecutor(
 
     private async Task<string?> GetPostTextAsync(BrowserPage page, int index, CancellationToken cancellationToken)
     {
-        // Get all visible text from the Nth post (includes commentary)
-        var text = await page.GetInnerTextNthAsync(LinkedInFeedSelectors.Feed.Post, index, cancellationToken);
+        // Get text specifically from the post content area (div.update-components-text)
+        // This avoids including button text, author names, etc.
+        var textElements = await page.GetAllTextContentsNthAsync(
+            LinkedInFeedSelectors.Feed.Post,
+            index,
+            LinkedInFeedSelectors.Feed.PostText,
+            cancellationToken);
+
+        var text = textElements.Count > 0 ? string.Join(" ", textElements) : null;
 
         if (!string.IsNullOrEmpty(text))
         {
+            // Clean up the text (remove excessive whitespace)
+            text = System.Text.RegularExpressions.Regex.Replace(text, @"\s+", " ").Trim();
+
             logger.LogInformationEvent("linkedin-feed", "post_text_extracted",
                 ("Index", index),
-                ("TextLength", text.Length),
-                ("Preview", text.Length > 200 ? text[..200] + "..." : text));
+                ("TextLength", text.Length));
         }
 
         return text;
@@ -242,26 +260,35 @@ public class LinkedInFeedConfigurationExecutor(
 
     private static KeywordMatchResult CheckKeywordMatch(string postText, LinkedInFeedConfiguration config)
     {
-        var matchesInclude = config.IncludeKeywords.Count == 0 ||
-            config.IncludeKeywords.Any(k => postText.Contains(k, StringComparison.OrdinalIgnoreCase));
-
-        if (!matchesInclude)
+        // Check include keywords - find which one matched
+        string? matchedIncludeKeyword = null;
+        if (config.IncludeKeywords.Count > 0)
         {
-            return new KeywordMatchResult(false, "post_skipped_no_include_match");
+            matchedIncludeKeyword = config.IncludeKeywords
+                .FirstOrDefault(k => postText.Contains(k, StringComparison.OrdinalIgnoreCase));
+
+            if (matchedIncludeKeyword == null)
+            {
+                return new KeywordMatchResult(false, "no_include_keyword_found", null);
+            }
         }
 
-        var matchesExclude = config.ExcludeKeywords.Count > 0 &&
-            config.ExcludeKeywords.Any(k => postText.Contains(k, StringComparison.OrdinalIgnoreCase));
-
-        if (matchesExclude)
+        // Check exclude keywords - find which one matched
+        if (config.ExcludeKeywords.Count > 0)
         {
-            return new KeywordMatchResult(false, "post_skipped_exclude_match");
+            var matchedExcludeKeyword = config.ExcludeKeywords
+                .FirstOrDefault(k => postText.Contains(k, StringComparison.OrdinalIgnoreCase));
+
+            if (matchedExcludeKeyword != null)
+            {
+                return new KeywordMatchResult(false, "exclude_keyword_found", matchedExcludeKeyword);
+            }
         }
 
-        return new KeywordMatchResult(true, "post_matched");
+        return new KeywordMatchResult(true, "matched", matchedIncludeKeyword);
     }
 
-    private async Task PublishPostFoundAsync(JobApplicationProcess process, FeedProcessingStats stats, string postText)
+    private async Task PublishPostFoundAsync(Process process, FeedProcessingStats stats, string postText)
     {
         var postPreview = TruncateText(postText, 80);
 
@@ -281,7 +308,7 @@ public class LinkedInFeedConfigurationExecutor(
     }
 
     private async Task PublishActionResultsAsync(
-        JobApplicationProcess process,
+        Process process,
         FeedProcessingStats stats,
         PostActionResults results,
         FeedActionContext context)
@@ -343,7 +370,7 @@ public class LinkedInFeedConfigurationExecutor(
 
     private async Task ScrollForMorePostsAsync(
         BrowserPage page,
-        JobApplicationProcess process,
+        Process process,
         int scrollIteration,
         FeedProcessingStats stats,
         CancellationToken cancellationToken)
@@ -382,7 +409,7 @@ public class LinkedInFeedConfigurationExecutor(
             ("SharesCount", stats.SharesCount),
             ("MaxLikesPerSession", feedConfig.MaxLikesPerSession));
 
-    private async Task PublishProcessCompletedAsync(JobApplicationProcess process, FeedProcessingStats stats, string summary) =>
+    private async Task PublishProcessCompletedAsync(Process process, FeedProcessingStats stats, string summary) =>
         await eventService.PublishAsync(new JobProcessingEvent(
             JobProcessingEventType.ProcessCompleted,
             process.Id,
@@ -392,7 +419,7 @@ public class LinkedInFeedConfigurationExecutor(
             Message: summary));
 
     private async Task<ExecutionResult> HandleExecutionErrorAsync(
-        JobApplicationProcess process,
+        Process process,
         ConfigurationEntity configuration,
         Exception ex)
     {
@@ -414,7 +441,7 @@ public class LinkedInFeedConfigurationExecutor(
         return cleaned.Length > maxLength ? cleaned[..maxLength] : cleaned;
     }
 
-    private record KeywordMatchResult(bool Matches, string Reason);
+    private record KeywordMatchResult(bool Matches, string Reason, string? MatchedKeyword);
 }
 
 /// <summary>

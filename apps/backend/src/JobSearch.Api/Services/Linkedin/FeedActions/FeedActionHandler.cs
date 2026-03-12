@@ -137,6 +137,7 @@ public class FeedActionHandler(
                 await processedPostRepository.MarkAsProcessedAsync(
                     context.PostUrn,
                     postTextPreview,
+                    context.ProcessId,
                     context.Config.ConfigurationId,
                     actionType,
                     status,

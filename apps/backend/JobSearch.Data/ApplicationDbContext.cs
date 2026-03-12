@@ -9,7 +9,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<Configuration> Configurations { get; set; }
     public DbSet<LinkedinConfiguration> LinkedinConfigurations { get; set; }
     public DbSet<LinkedInFeedConfiguration> LinkedInFeedConfigurations { get; set; }
-    public DbSet<JobApplicationProcess> JobApplicationProcesses { get; set; }
+    public DbSet<Process> Processes { get; set; }
     public DbSet<AppliedJob> AppliedJobs { get; set; }
     public DbSet<FormQuestion> FormQuestions { get; set; }
     public DbSet<AppliedJobQuestion> AppliedJobQuestions { get; set; }

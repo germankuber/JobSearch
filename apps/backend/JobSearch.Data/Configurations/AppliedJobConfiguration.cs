@@ -27,9 +27,9 @@ public class AppliedJobConfiguration : IEntityTypeConfiguration<AppliedJob>
         builder.Property(aj => aj.Error)
             .HasMaxLength(1000);
 
-        builder.HasOne(aj => aj.JobApplicationProcess)
+        builder.HasOne(aj => aj.Process)
             .WithMany(p => p.AppliedJobs)
-            .HasForeignKey(aj => aj.JobApplicationProcessId)
+            .HasForeignKey(aj => aj.ProcessId)
             .OnDelete(DeleteBehavior.Cascade);
 
         // Index on UrlHash for fast duplicate checking

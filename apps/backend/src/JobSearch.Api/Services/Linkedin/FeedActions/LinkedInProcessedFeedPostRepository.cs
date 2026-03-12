@@ -27,6 +27,7 @@ public class LinkedInProcessedFeedPostRepository(ApplicationDbContext dbContext)
     public async Task MarkAsProcessedAsync(
         string postUrn,
         string? postTextPreview,
+        Guid processId,
         Guid configurationId,
         LinkedInFeedActionType actionType,
         LinkedInProcessedFeedPostStatus status,
@@ -44,6 +45,7 @@ public class LinkedInProcessedFeedPostRepository(ApplicationDbContext dbContext)
         if (existing != null)
         {
             existing.Status = status;
+            existing.ProcessId = processId;
             if (!string.IsNullOrEmpty(postTextPreview))
             {
                 existing.PostTextPreview = postTextPreview;
@@ -57,6 +59,7 @@ public class LinkedInProcessedFeedPostRepository(ApplicationDbContext dbContext)
                 PostUrn = postUrn,
                 PostUrnHash = hash,
                 PostTextPreview = postTextPreview?.Length > 200 ? postTextPreview[..200] : postTextPreview,
+                ProcessId = processId,
                 ConfigurationId = configurationId,
                 ActionType = actionType,
                 Status = status,

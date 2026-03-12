@@ -1,13 +1,13 @@
 namespace JobSearch.Data.Models;
 
-public enum JobApplicationProcessStatus
+public enum ProcessStatus
 {
     Running,
     Completed,
     Error
 }
 
-public class JobApplicationProcess
+public class Process
 {
     public Guid Id { get; set; }
 
@@ -15,7 +15,7 @@ public class JobApplicationProcess
 
     public DateTime? FinishedAt { get; set; }
 
-    public JobApplicationProcessStatus Status { get; set; } = JobApplicationProcessStatus.Running;
+    public ProcessStatus Status { get; set; } = ProcessStatus.Running;
 
     // Foreign key to Configuration
     public Guid ConfigurationId { get; set; }

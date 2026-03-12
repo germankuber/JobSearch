@@ -29,6 +29,11 @@ public class LinkedInProcessedFeedPostConfiguration : IEntityTypeConfiguration<L
             .IsRequired()
             .HasConversion<string>();
 
+        builder.HasOne(p => p.Process)
+            .WithMany()
+            .HasForeignKey(p => p.ProcessId)
+            .OnDelete(DeleteBehavior.Cascade);
+
         builder.HasOne(p => p.Configuration)
             .WithMany()
             .HasForeignKey(p => p.ConfigurationId)
@@ -40,5 +45,8 @@ public class LinkedInProcessedFeedPostConfiguration : IEntityTypeConfiguration<L
 
         // Index for querying by configuration
         builder.HasIndex(p => p.ConfigurationId);
+
+        // Index for querying by process
+        builder.HasIndex(p => p.ProcessId);
     }
 }

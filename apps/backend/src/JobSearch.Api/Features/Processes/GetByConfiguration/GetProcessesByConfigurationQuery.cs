@@ -5,6 +5,6 @@ namespace JobSearch.Api.Features.Processes.GetByConfiguration;
 
 public record GetProcessesByConfigurationQuery(
     Guid ConfigurationId,
-    JobApplicationProcessStatus? Status = null,
+    ProcessStatus? Status = null,
     int PageNumber = 1,
     int PageSize = 10) : IRequest<IResult>;

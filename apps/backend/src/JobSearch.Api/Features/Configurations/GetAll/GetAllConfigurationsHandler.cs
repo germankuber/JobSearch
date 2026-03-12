@@ -20,15 +20,15 @@ public class GetAllConfigurationsHandler(ApplicationDbContext dbContext)
                 c.Provider.Name,
                 c.ProviderId,
                 c.CreatedAt,
-                c.JobApplicationProcesses
+                c.Processes
                     .SelectMany(p => p.AppliedJobs)
                     .SelectMany(aj => aj.AppliedJobQuestions)
                     .Select(ajq => ajq.FormQuestion)
                     .Where(fq => fq.Status == FormQuestionStatus.Pending)
                     .Distinct()
                     .Count(),
-                c.JobApplicationProcesses.Count,
-                c.JobApplicationProcesses.SelectMany(p => p.AppliedJobs).Count()))
+                c.Processes.Count,
+                c.Processes.SelectMany(p => p.AppliedJobs).Count()))
             .ToListAsync(cancellationToken);
 
         return Results.Ok(new GetAllConfigurationsResponse(configurations));
