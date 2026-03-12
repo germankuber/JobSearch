@@ -23,4 +23,5 @@ public class Process
     // Navigation properties
     public Configuration Configuration { get; set; } = null!;
     public ICollection<AppliedJob> AppliedJobs { get; set; } = [];
+    public ICollection<LinkedInProcessedFeedPost> ProcessedFeedPosts { get; set; } = [];
 }

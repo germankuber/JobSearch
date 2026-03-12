@@ -11,7 +11,7 @@ import {
   TableRow,
   SimpleSelect,
 } from "@/shared/ui";
-import { apiClient, ProcessSummaryDto, JobApplicationProcessStatus } from "@/shared/api";
+import { apiClient, ProcessSummaryDto, ProcessStatus } from "@/shared/api";
 
 export function ConfigurationProcessesPage() {
   const navigate = useNavigate();
@@ -35,7 +35,7 @@ export function ConfigurationProcessesPage() {
     setLoading(true);
     try {
       const status = statusFilter && statusFilter !== "all"
-        ? (statusFilter as JobApplicationProcessStatus)
+        ? (statusFilter as ProcessStatus)
         : undefined;
       const response = await apiClient.getProcessesByConfiguration(
         configurationId,
@@ -67,23 +67,23 @@ export function ConfigurationProcessesPage() {
     }).format(date);
   };
 
-  const getStatusBadge = (status: JobApplicationProcessStatus | undefined) => {
+  const getStatusBadge = (status: ProcessStatus | undefined) => {
     switch (status) {
-      case JobApplicationProcessStatus.Completed:
+      case ProcessStatus.Completed:
         return (
           <span className="inline-flex items-center gap-1 rounded-full bg-green-500/10 px-2.5 py-0.5 text-xs font-medium text-green-500">
             <CheckCircle className="h-3 w-3" />
             Completado
           </span>
         );
-      case JobApplicationProcessStatus.Running:
+      case ProcessStatus.Running:
         return (
           <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/10 px-2.5 py-0.5 text-xs font-medium text-blue-500">
             <Clock className="h-3 w-3 animate-spin" />
             Ejecutando
           </span>
         );
-      case JobApplicationProcessStatus.Error:
+      case ProcessStatus.Error:
         return (
           <span className="inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2.5 py-0.5 text-xs font-medium text-red-500">
             <XCircle className="h-3 w-3" />
@@ -139,9 +139,9 @@ export function ConfigurationProcessesPage() {
           <SimpleSelect
             options={[
               { value: "all", label: "Todos los estados" },
-              { value: String(JobApplicationProcessStatus.Running), label: "Ejecutando" },
-              { value: String(JobApplicationProcessStatus.Completed), label: "Completado" },
-              { value: String(JobApplicationProcessStatus.Error), label: "Error" },
+              { value: String(ProcessStatus.Running), label: "Ejecutando" },
+              { value: String(ProcessStatus.Completed), label: "Completado" },
+              { value: String(ProcessStatus.Error), label: "Error" },
             ]}
             value={statusFilter}
             onChange={(value) => {

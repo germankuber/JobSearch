@@ -30,7 +30,7 @@ public class LinkedInProcessedFeedPostConfiguration : IEntityTypeConfiguration<L
             .HasConversion<string>();
 
         builder.HasOne(p => p.Process)
-            .WithMany()
+            .WithMany(p => p.ProcessedFeedPosts)
             .HasForeignKey(p => p.ProcessId)
             .OnDelete(DeleteBehavior.Cascade);
 

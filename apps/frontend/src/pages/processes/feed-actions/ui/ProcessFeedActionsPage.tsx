@@ -5,7 +5,6 @@ import {
   Loader2,
   Rss,
   CheckCircle,
-  XCircle,
   AlertTriangle,
   ExternalLink,
   ChevronLeft,
@@ -25,12 +24,17 @@ import {
   TableRow,
   SimpleSelect,
 } from "@/shared/ui";
-import { apiClient, AppliedJobDto, AppliedJobStatus } from "@/shared/api";
+import {
+  apiClient,
+  FeedPostDto,
+  LinkedInProcessedFeedPostStatus,
+  LinkedInFeedActionType,
+} from "@/shared/api";
 
 export function ProcessFeedActionsPage() {
   const navigate = useNavigate();
   const { processId } = useParams<{ processId: string }>();
-  const [feedPosts, setFeedPosts] = useState<AppliedJobDto[]>([]);
+  const [feedPosts, setFeedPosts] = useState<FeedPostDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -50,17 +54,16 @@ export function ProcessFeedActionsPage() {
     try {
       const status =
         statusFilter && statusFilter !== "all"
-          ? (parseInt(statusFilter) as unknown as AppliedJobStatus)
+          ? (statusFilter as LinkedInProcessedFeedPostStatus)
           : undefined;
-      const response = await apiClient.getAppliedJobsByProcess(
+      const response = await apiClient.getFeedPosts(
         processId,
         pageNumber,
         pageSize,
         status,
-        contentFilter || undefined,
-        undefined
+        contentFilter || undefined
       );
-      setFeedPosts(response.appliedJobs || []);
+      setFeedPosts(response.feedPosts || []);
       setTotalCount(response.pagination?.totalCount ?? 0);
       setTotalPages(response.pagination?.totalPages ?? 0);
     } catch (err) {
@@ -88,44 +91,49 @@ export function ProcessFeedActionsPage() {
     }).format(date);
   };
 
-  const getActionIcon = (actionType: string | undefined) => {
-    if (!actionType) return null;
-    if (actionType.includes("Like")) return <Heart className="h-3 w-3" />;
-    if (actionType.includes("Comment"))
-      return <MessageCircle className="h-3 w-3" />;
-    if (actionType.includes("Repost") || actionType.includes("Share"))
-      return <Share2 className="h-3 w-3" />;
-    return null;
+  const getActionIcon = (actionType: LinkedInFeedActionType | undefined) => {
+    switch (actionType) {
+      case LinkedInFeedActionType.Like:
+        return <Heart className="h-3 w-3" />;
+      case LinkedInFeedActionType.Comment:
+        return <MessageCircle className="h-3 w-3" />;
+      case LinkedInFeedActionType.Repost:
+      case LinkedInFeedActionType.RepostWithComment:
+        return <Share2 className="h-3 w-3" />;
+      default:
+        return null;
+    }
   };
 
-  const getStatusBadge = (status: AppliedJobStatus | undefined) => {
+  const getActionLabel = (actionType: LinkedInFeedActionType | undefined) => {
+    switch (actionType) {
+      case LinkedInFeedActionType.Like:
+        return "Like";
+      case LinkedInFeedActionType.Comment:
+        return "Comentario";
+      case LinkedInFeedActionType.Repost:
+        return "Repost";
+      case LinkedInFeedActionType.RepostWithComment:
+        return "Repost con comentario";
+      default:
+        return "Accion";
+    }
+  };
+
+  const getStatusBadge = (status: LinkedInProcessedFeedPostStatus | undefined) => {
     switch (status) {
-      case AppliedJobStatus.Applied:
+      case LinkedInProcessedFeedPostStatus.Executed:
         return (
           <span className="inline-flex items-center gap-1 rounded-full bg-green-500/10 px-2.5 py-0.5 text-xs font-medium text-green-500">
             <CheckCircle className="h-3 w-3" />
             Ejecutado
           </span>
         );
-      case AppliedJobStatus.NeedsAnswers:
+      case LinkedInProcessedFeedPostStatus.PendingApproval:
         return (
           <span className="inline-flex items-center gap-1 rounded-full bg-orange-500/10 px-2.5 py-0.5 text-xs font-medium text-orange-500">
             <AlertTriangle className="h-3 w-3" />
             Pendiente Aprobacion
-          </span>
-        );
-      case AppliedJobStatus.AlreadyApplied:
-        return (
-          <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/10 px-2.5 py-0.5 text-xs font-medium text-blue-500">
-            <CheckCircle className="h-3 w-3" />
-            Ya Procesado
-          </span>
-        );
-      case AppliedJobStatus.Error:
-        return (
-          <span className="inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2.5 py-0.5 text-xs font-medium text-red-500">
-            <XCircle className="h-3 w-3" />
-            Error
           </span>
         );
       default:
@@ -138,12 +146,15 @@ export function ProcessFeedActionsPage() {
     return text.length > maxLength ? text.substring(0, maxLength) + "..." : text;
   };
 
+  const convertUrnToUrl = (urn: string | undefined) => {
+    if (!urn) return "https://www.linkedin.com/feed/";
+    return `https://www.linkedin.com/feed/update/${urn}/`;
+  };
+
   const statusOptions = [
     { value: "all", label: "Todos los estados" },
-    { value: String(AppliedJobStatus.Applied), label: "Ejecutado" },
-    { value: String(AppliedJobStatus.NeedsAnswers), label: "Pendiente Aprobacion" },
-    { value: String(AppliedJobStatus.AlreadyApplied), label: "Ya Procesado" },
-    { value: String(AppliedJobStatus.Error), label: "Error" },
+    { value: LinkedInProcessedFeedPostStatus.Executed, label: "Ejecutado" },
+    { value: LinkedInProcessedFeedPostStatus.PendingApproval, label: "Pendiente Aprobacion" },
   ];
 
   return (
@@ -243,27 +254,26 @@ export function ProcessFeedActionsPage() {
                   <TableRow key={post.id}>
                     <TableCell className="font-medium">
                       <span className="line-clamp-2">
-                        {truncateText(post.jobTitle, 100)}
+                        {truncateText(post.postTextPreview, 100)}
                       </span>
                     </TableCell>
                     <TableCell>
                       <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-                        {getActionIcon(post.company)}
+                        {getActionIcon(post.actionType)}
                         <span className="text-sm">
-                          {post.company?.replace("Feed Action: ", "") ||
-                            "Accion"}
+                          {getActionLabel(post.actionType)}
                         </span>
                       </span>
                     </TableCell>
                     <TableCell>{getStatusBadge(post.status)}</TableCell>
                     <TableCell className="text-muted-foreground">
-                      {formatDate(post.appliedAt)}
+                      {formatDate(post.createdAt)}
                     </TableCell>
                     <TableCell>
                       <Button
                         variant="ghost"
                         size="icon"
-                        onClick={() => window.open(post.url, "_blank")}
+                        onClick={() => window.open(convertUrnToUrl(post.postUrn), "_blank")}
                         title="Abrir post en LinkedIn"
                       >
                         <ExternalLink className="h-4 w-4" />

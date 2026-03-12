@@ -30,28 +30,55 @@ public class GetProcessesByConfigurationHandler(ApplicationDbContext dbContext)
             ? (int)Math.Ceiling((double)totalCount / request.PageSize)
             : 0;
 
-        // Apply pagination and projection
-        var processDtos = await query
-            .OrderByDescending(p => p.StartedAt)
-            .Skip((request.PageNumber - 1) * request.PageSize)
-            .Take(request.PageSize)
-            .Select(p => new ProcessSummaryDto(
-                p.Id,
-                p.StartedAt,
-                p.FinishedAt,
-                p.Status,
-                p.AppliedJobs.Count,
-                p.AppliedJobs.Count(aj => aj.Status == AppliedJobStatus.Applied),
-                p.AppliedJobs.Count(aj => aj.Status == AppliedJobStatus.NeedsAnswers),
-                p.AppliedJobs.Count(aj => aj.Status == AppliedJobStatus.AlreadyApplied),
-                p.AppliedJobs.Count(aj => aj.Status == AppliedJobStatus.Error),
-                p.AppliedJobs
-                    .SelectMany(aj => aj.AppliedJobQuestions)
-                    .Select(ajq => ajq.FormQuestion)
-                    .Distinct()
-                    .Count(q => q.Status == FormQuestionStatus.Pending)
-            ))
-            .ToListAsync(cancellationToken);
+        // Apply pagination and projection based on provider type
+        var isLinkedInFeed = configuration.Provider?.Name == ProviderType.LinkedInFeed;
+
+        List<ProcessSummaryDto> processDtos;
+
+        if (isLinkedInFeed)
+        {
+            processDtos = await query
+                .OrderByDescending(p => p.StartedAt)
+                .Skip((request.PageNumber - 1) * request.PageSize)
+                .Take(request.PageSize)
+                .Select(p => new ProcessSummaryDto(
+                    p.Id,
+                    p.StartedAt,
+                    p.FinishedAt,
+                    p.Status,
+                    p.ProcessedFeedPosts.Count,
+                    p.ProcessedFeedPosts.Count(fp => fp.Status == LinkedInProcessedFeedPostStatus.Executed),
+                    p.ProcessedFeedPosts.Count(fp => fp.Status == LinkedInProcessedFeedPostStatus.PendingApproval),
+                    0, // AlreadyAppliedCount - not applicable for feed
+                    0, // ErrorCount - not applicable for feed
+                    0  // PendingQuestionsCount - not applicable for feed
+                ))
+                .ToListAsync(cancellationToken);
+        }
+        else
+        {
+            processDtos = await query
+                .OrderByDescending(p => p.StartedAt)
+                .Skip((request.PageNumber - 1) * request.PageSize)
+                .Take(request.PageSize)
+                .Select(p => new ProcessSummaryDto(
+                    p.Id,
+                    p.StartedAt,
+                    p.FinishedAt,
+                    p.Status,
+                    p.AppliedJobs.Count,
+                    p.AppliedJobs.Count(aj => aj.Status == AppliedJobStatus.Applied),
+                    p.AppliedJobs.Count(aj => aj.Status == AppliedJobStatus.NeedsAnswers),
+                    p.AppliedJobs.Count(aj => aj.Status == AppliedJobStatus.AlreadyApplied),
+                    p.AppliedJobs.Count(aj => aj.Status == AppliedJobStatus.Error),
+                    p.AppliedJobs
+                        .SelectMany(aj => aj.AppliedJobQuestions)
+                        .Select(ajq => ajq.FormQuestion)
+                        .Distinct()
+                        .Count(q => q.Status == FormQuestionStatus.Pending)
+                ))
+                .ToListAsync(cancellationToken);
+        }
 
         var pagination = new ProcessesPaginationInfo(
             request.PageNumber,

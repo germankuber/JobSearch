@@ -22,8 +22,8 @@ public class UpdateLinkedInFeedConfigurationHandler(ApplicationDbContext dbConte
         configuration.Description = request.Description;
 
         var feedConfig = configuration.LinkedInFeedConfiguration;
-        feedConfig.IncludeKeywords = request.IncludeKeywords;
-        feedConfig.ExcludeKeywords = request.ExcludeKeywords;
+        feedConfig.IncludeKeywords = request.IncludeKeywords ?? [];
+        feedConfig.ExcludeKeywords = request.ExcludeKeywords ?? [];
         feedConfig.LikeEnabled = request.LikeEnabled;
         feedConfig.LikeMode = request.LikeMode;
         feedConfig.CommentEnabled = request.CommentEnabled;
@@ -35,8 +35,8 @@ public class UpdateLinkedInFeedConfigurationHandler(ApplicationDbContext dbConte
         feedConfig.MaxLikesPerSession = request.MaxLikesPerSession;
         feedConfig.MaxCommentsPerSession = request.MaxCommentsPerSession;
         feedConfig.MaxSharesPerSession = request.MaxSharesPerSession;
-        feedConfig.CommentTemplates = request.CommentTemplates;
-        feedConfig.ShareWithCommentTemplates = request.ShareWithCommentTemplates;
+        feedConfig.CommentTemplates = request.CommentTemplates ?? [];
+        feedConfig.ShareWithCommentTemplates = request.ShareWithCommentTemplates ?? [];
 
         await dbContext.SaveChangesAsync(cancellationToken);
 

@@ -23,8 +23,8 @@ public class CreateLinkedInFeedConfigurationHandler(ApplicationDbContext dbConte
         {
             Id = Guid.NewGuid(),
             ConfigurationId = configuration.Id,
-            IncludeKeywords = request.IncludeKeywords,
-            ExcludeKeywords = request.ExcludeKeywords,
+            IncludeKeywords = request.IncludeKeywords ?? [],
+            ExcludeKeywords = request.ExcludeKeywords ?? [],
             LikeEnabled = request.LikeEnabled,
             LikeMode = request.LikeMode,
             CommentEnabled = request.CommentEnabled,

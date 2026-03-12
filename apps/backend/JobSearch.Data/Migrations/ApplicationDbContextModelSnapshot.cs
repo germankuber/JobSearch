@@ -509,7 +509,7 @@ namespace JobSearch.Data.Migrations
                         .IsRequired();
 
                     b.HasOne("JobSearch.Data.Models.Process", "Process")
-                        .WithMany()
+                        .WithMany("ProcessedFeedPosts")
                         .HasForeignKey("ProcessId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -563,6 +563,8 @@ namespace JobSearch.Data.Migrations
             modelBuilder.Entity("JobSearch.Data.Models.Process", b =>
                 {
                     b.Navigation("AppliedJobs");
+
+                    b.Navigation("ProcessedFeedPosts");
                 });
 
             modelBuilder.Entity("JobSearch.Data.Models.Provider", b =>
