@@ -1,6 +1,8 @@
 using JobSearch.Api.Features.Processes.GetByConfiguration;
 using JobSearch.Api.Features.Processes.GetAppliedJobs;
 using JobSearch.Api.Features.Processes.GetFeedPosts;
+using JobSearch.Api.Features.Processes.ApproveFeedPost;
+using JobSearch.Api.Features.Processes.RejectFeedPost;
 using JobSearch.Api.Features.Processes.Stream;
 
 namespace JobSearch.Api.Features.Processes;
@@ -10,6 +12,8 @@ public enum ProcessesEndpointNames
     GetProcessesByConfiguration,
     GetAppliedJobsByProcess,
     GetFeedPosts,
+    ApproveFeedPost,
+    RejectFeedPost,
     StreamProcessEvents
 }
 
@@ -25,6 +29,8 @@ public static class ProcessesFeatureExtensions
         app.MapGetProcessesByConfigurationEndpoint();
         app.MapGetAppliedJobsByProcessEndpoint();
         app.MapGetFeedPostsEndpoint();
+        app.MapApproveFeedPostEndpoint();
+        app.MapRejectFeedPostEndpoint();
         app.MapProcessStreamEndpoint();
         return app;
     }

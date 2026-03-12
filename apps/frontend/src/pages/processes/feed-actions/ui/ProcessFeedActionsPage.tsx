@@ -13,6 +13,9 @@ import {
   Heart,
   MessageCircle,
   Share2,
+  XCircle,
+  Check,
+  X,
 } from "lucide-react";
 import {
   Button,
@@ -37,6 +40,7 @@ export function ProcessFeedActionsPage() {
   const [feedPosts, setFeedPosts] = useState<FeedPostDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [actionLoading, setActionLoading] = useState<string | null>(null);
 
   // Pagination
   const [pageNumber, setPageNumber] = useState(1);
@@ -81,6 +85,30 @@ export function ProcessFeedActionsPage() {
   const handleSearch = () => {
     setPageNumber(1);
     fetchFeedPosts();
+  };
+
+  const handleApprove = async (feedPostId: string) => {
+    setActionLoading(feedPostId);
+    try {
+      await apiClient.approveFeedPost(feedPostId);
+      await fetchFeedPosts();
+    } catch (err) {
+      console.error("Error al aprobar:", err);
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  const handleReject = async (feedPostId: string) => {
+    setActionLoading(feedPostId);
+    try {
+      await apiClient.rejectFeedPost(feedPostId);
+      await fetchFeedPosts();
+    } catch (err) {
+      console.error("Error al rechazar:", err);
+    } finally {
+      setActionLoading(null);
+    }
   };
 
   const formatDate = (date: Date | undefined) => {
@@ -129,11 +157,25 @@ export function ProcessFeedActionsPage() {
             Ejecutado
           </span>
         );
+      case LinkedInProcessedFeedPostStatus.Approved:
+        return (
+          <span className="inline-flex items-center gap-1 rounded-full bg-green-500/10 px-2.5 py-0.5 text-xs font-medium text-green-500">
+            <CheckCircle className="h-3 w-3" />
+            Aprobado
+          </span>
+        );
       case LinkedInProcessedFeedPostStatus.PendingApproval:
         return (
           <span className="inline-flex items-center gap-1 rounded-full bg-orange-500/10 px-2.5 py-0.5 text-xs font-medium text-orange-500">
             <AlertTriangle className="h-3 w-3" />
-            Pendiente Aprobacion
+            Pendiente
+          </span>
+        );
+      case LinkedInProcessedFeedPostStatus.Rejected:
+        return (
+          <span className="inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2.5 py-0.5 text-xs font-medium text-red-500">
+            <XCircle className="h-3 w-3" />
+            Rechazado
           </span>
         );
       default:
@@ -153,8 +195,10 @@ export function ProcessFeedActionsPage() {
 
   const statusOptions = [
     { value: "all", label: "Todos los estados" },
+    { value: LinkedInProcessedFeedPostStatus.PendingApproval, label: "Pendiente" },
+    { value: LinkedInProcessedFeedPostStatus.Approved, label: "Aprobado" },
     { value: LinkedInProcessedFeedPostStatus.Executed, label: "Ejecutado" },
-    { value: LinkedInProcessedFeedPostStatus.PendingApproval, label: "Pendiente Aprobacion" },
+    { value: LinkedInProcessedFeedPostStatus.Rejected, label: "Rechazado" },
   ];
 
   return (
@@ -242,11 +286,12 @@ export function ProcessFeedActionsPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-[50%]">Post</TableHead>
+                  <TableHead className="w-[40%]">Post</TableHead>
                   <TableHead>Accion</TableHead>
                   <TableHead>Estado</TableHead>
                   <TableHead>Fecha</TableHead>
                   <TableHead>Ver</TableHead>
+                  <TableHead>Acciones</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -278,6 +323,38 @@ export function ProcessFeedActionsPage() {
                       >
                         <ExternalLink className="h-4 w-4" />
                       </Button>
+                    </TableCell>
+                    <TableCell>
+                      {post.status === LinkedInProcessedFeedPostStatus.PendingApproval && (
+                        <div className="flex gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => post.id && handleApprove(post.id)}
+                            disabled={actionLoading === post.id}
+                            className="text-green-600 hover:text-green-700 hover:bg-green-50"
+                          >
+                            {actionLoading === post.id ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <Check className="h-4 w-4" />
+                            )}
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => post.id && handleReject(post.id)}
+                            disabled={actionLoading === post.id}
+                            className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                          >
+                            {actionLoading === post.id ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <X className="h-4 w-4" />
+                            )}
+                          </Button>
+                        </div>
+                      )}
                     </TableCell>
                   </TableRow>
                 ))}

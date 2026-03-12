@@ -47,9 +47,9 @@ public class GetProcessesByConfigurationHandler(ApplicationDbContext dbContext)
                     p.FinishedAt,
                     p.Status,
                     p.ProcessedFeedPosts.Count,
-                    p.ProcessedFeedPosts.Count(fp => fp.Status == LinkedInProcessedFeedPostStatus.Executed),
+                    p.ProcessedFeedPosts.Count(fp => fp.Status == LinkedInProcessedFeedPostStatus.Executed || fp.Status == LinkedInProcessedFeedPostStatus.Approved),
                     p.ProcessedFeedPosts.Count(fp => fp.Status == LinkedInProcessedFeedPostStatus.PendingApproval),
-                    0, // AlreadyAppliedCount - not applicable for feed
+                    p.ProcessedFeedPosts.Count(fp => fp.Status == LinkedInProcessedFeedPostStatus.Rejected), // Rejected
                     0, // ErrorCount - not applicable for feed
                     0  // PendingQuestionsCount - not applicable for feed
                 ))

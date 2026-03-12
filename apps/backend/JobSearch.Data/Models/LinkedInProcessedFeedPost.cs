@@ -70,5 +70,7 @@ public enum LinkedInFeedActionType
 public enum LinkedInProcessedFeedPostStatus
 {
     Executed,
-    PendingApproval
+    PendingApproval,
+    Approved,
+    Rejected
 }

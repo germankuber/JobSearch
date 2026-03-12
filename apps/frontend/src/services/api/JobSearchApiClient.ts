@@ -42,6 +42,10 @@ export interface IJobSearchApiClient {
 
     getFeedPosts(processId: string, pageNumber?: number | null | undefined, pageSize?: number | null | undefined, status?: LinkedInProcessedFeedPostStatus | null | undefined, contentFilter?: string | null | undefined): Promise<GetFeedPostsResponse>;
 
+    approveFeedPost(feedPostId: string): Promise<ApproveFeedPostResponse>;
+
+    rejectFeedPost(feedPostId: string): Promise<RejectFeedPostResponse>;
+
     streamProcessEvents(processId: string): Promise<void>;
 }
 
@@ -738,6 +742,98 @@ export class JobSearchApiClient implements IJobSearchApiClient {
             });
         }
         return Promise.resolve<GetFeedPostsResponse>(null as any);
+    }
+
+    approveFeedPost(feedPostId: string, signal?: AbortSignal): Promise<ApproveFeedPostResponse> {
+        let url_ = this.baseUrl + "/api/processes/feed-posts/{feedPostId}/approve";
+        if (feedPostId === undefined || feedPostId === null)
+            throw new Error("The parameter 'feedPostId' must be defined.");
+        url_ = url_.replace("{feedPostId}", encodeURIComponent("" + feedPostId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "POST",
+            signal,
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processApproveFeedPost(_response);
+        });
+    }
+
+    protected processApproveFeedPost(response: Response): Promise<ApproveFeedPostResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = ApproveFeedPostResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<ApproveFeedPostResponse>(null as any);
+    }
+
+    rejectFeedPost(feedPostId: string, signal?: AbortSignal): Promise<RejectFeedPostResponse> {
+        let url_ = this.baseUrl + "/api/processes/feed-posts/{feedPostId}/reject";
+        if (feedPostId === undefined || feedPostId === null)
+            throw new Error("The parameter 'feedPostId' must be defined.");
+        url_ = url_.replace("{feedPostId}", encodeURIComponent("" + feedPostId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "POST",
+            signal,
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processRejectFeedPost(_response);
+        });
+    }
+
+    protected processRejectFeedPost(response: Response): Promise<RejectFeedPostResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = RejectFeedPostResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<RejectFeedPostResponse>(null as any);
     }
 
     streamProcessEvents(processId: string, signal?: AbortSignal): Promise<void> {
@@ -2954,6 +3050,8 @@ export enum LinkedInFeedActionType {
 export enum LinkedInProcessedFeedPostStatus {
     Executed = "Executed",
     PendingApproval = "PendingApproval",
+    Approved = "Approved",
+    Rejected = "Rejected",
 }
 
 export class FeedPostsPaginationInfo implements IFeedPostsPaginationInfo {
@@ -3002,6 +3100,86 @@ export interface IFeedPostsPaginationInfo {
     pageSize?: number;
     totalCount?: number;
     totalPages?: number;
+}
+
+export class ApproveFeedPostResponse implements IApproveFeedPostResponse {
+    id?: string;
+    status?: LinkedInProcessedFeedPostStatus;
+
+    constructor(data?: IApproveFeedPostResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.status = _data["status"];
+        }
+    }
+
+    static fromJS(data: any): ApproveFeedPostResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new ApproveFeedPostResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["status"] = this.status;
+        return data;
+    }
+}
+
+export interface IApproveFeedPostResponse {
+    id?: string;
+    status?: LinkedInProcessedFeedPostStatus;
+}
+
+export class RejectFeedPostResponse implements IRejectFeedPostResponse {
+    id?: string;
+    status?: LinkedInProcessedFeedPostStatus;
+
+    constructor(data?: IRejectFeedPostResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.status = _data["status"];
+        }
+    }
+
+    static fromJS(data: any): RejectFeedPostResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new RejectFeedPostResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["status"] = this.status;
+        return data;
+    }
+}
+
+export interface IRejectFeedPostResponse {
+    id?: string;
+    status?: LinkedInProcessedFeedPostStatus;
 }
 
 export class SwaggerException extends Error {
