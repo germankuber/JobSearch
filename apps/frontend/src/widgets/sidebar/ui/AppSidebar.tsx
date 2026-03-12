@@ -1,5 +1,5 @@
 import { NavLink, useLocation } from "react-router-dom";
-import { Settings, Home, Briefcase } from "lucide-react";
+import { Settings, Home, Briefcase, Lock } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -12,14 +12,23 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from "@/shared/ui";
+import { useResume } from "@/shared/contexts";
 
-const navItems = [
+interface NavItem {
+  to: string;
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+  requiresResume?: boolean;
+}
+
+const navItems: NavItem[] = [
   { to: "/", icon: Home, label: "Dashboard" },
-  { to: "/configurations", icon: Settings, label: "Configuraciones" },
+  { to: "/configurations", icon: Settings, label: "Configuraciones", requiresResume: true },
 ];
 
 export function AppSidebar() {
   const location = useLocation();
+  const { hasResume, isLoading } = useResume();
 
   return (
     <Sidebar collapsible="icon">
@@ -39,20 +48,35 @@ export function AppSidebar() {
           <SidebarGroupLabel>Navegación</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {navItems.map((item) => (
-                <SidebarMenuItem key={item.to}>
-                  <SidebarMenuButton
-                    asChild
-                    isActive={location.pathname === item.to}
-                    tooltip={item.label}
-                  >
-                    <NavLink to={item.to}>
-                      <item.icon />
-                      <span>{item.label}</span>
-                    </NavLink>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
+              {navItems.map((item) => {
+                const isDisabled = item.requiresResume && !hasResume && !isLoading;
+
+                return (
+                  <SidebarMenuItem key={item.to}>
+                    {isDisabled ? (
+                      <SidebarMenuButton
+                        disabled
+                        tooltip={`${item.label} (Sube tu CV primero)`}
+                        className="cursor-not-allowed opacity-50"
+                      >
+                        <Lock className="h-4 w-4" />
+                        <span>{item.label}</span>
+                      </SidebarMenuButton>
+                    ) : (
+                      <SidebarMenuButton
+                        asChild
+                        isActive={location.pathname === item.to || location.pathname.startsWith(item.to + "/")}
+                        tooltip={item.label}
+                      >
+                        <NavLink to={item.to}>
+                          <item.icon />
+                          <span>{item.label}</span>
+                        </NavLink>
+                      </SidebarMenuButton>
+                    )}
+                  </SidebarMenuItem>
+                );
+              })}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>

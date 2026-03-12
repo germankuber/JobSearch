@@ -38,7 +38,7 @@ builder.Services.AddOpenApiDocument(config =>
 });
 
 // Register application services
-builder.Services.ConfigureServices();
+builder.Services.ConfigureServices(builder.Configuration);
 
 // Configure Hangfire
 builder.Services.ConfigureHangfire(builder.Configuration);

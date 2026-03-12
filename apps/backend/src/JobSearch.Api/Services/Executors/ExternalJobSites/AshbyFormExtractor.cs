@@ -4,6 +4,8 @@ using JobSearch.Data.Models;
 
 namespace JobSearch.Api.Services.Executors.ExternalJobSites;
 
+public record ExtractedFormQuestion(FormQuestion Question, int FieldIndex);
+
 public static class AshbyFormSelectors
 {
     public const string FieldEntry = "div.ashby-application-form-field-entry";
@@ -18,9 +20,9 @@ public static class AshbyFormSelectors
 
 public class AshbyFormExtractor(IStructuredLogger<AshbyFormExtractor> logger)
 {
-    public async Task<List<FormQuestion>> ExtractFormQuestionsAsync(BrowserPage page, CancellationToken cancellationToken)
+    public async Task<List<ExtractedFormQuestion>> ExtractFormQuestionsAsync(BrowserPage page, CancellationToken cancellationToken)
     {
-        var questions = new List<FormQuestion>();
+        var questions = new List<ExtractedFormQuestion>();
 
         var fieldCount = await page.CountAsync(AshbyFormSelectors.FieldEntry, cancellationToken);
         logger.LogInformationEvent("ashby_extractor", "fields_found",
@@ -85,12 +87,13 @@ public class AshbyFormExtractor(IStructuredLogger<AshbyFormExtractor> logger)
                 };
                 question.QuestionHash = FormQuestion.ComputeQuestionHash(question.QuestionText);
 
-                questions.Add(question);
+                questions.Add(new ExtractedFormQuestion(question, i));
 
                 logger.LogInformationEvent("ashby_extractor", "question_extracted",
                     ("Label", labelText),
                     ("FieldType", fieldType.ToString()),
-                    ("IsRequired", isRequired));
+                    ("IsRequired", isRequired),
+                    ("FieldIndex", i));
             }
             catch (Exception ex)
             {

@@ -1,3 +1,4 @@
+using Azure.Storage.Blobs;
 using JobSearch.Api.Infrastructure.Logging;
 using JobSearch.Api.Interfaces;
 using JobSearch.Api.Services.Browser;
@@ -10,13 +11,19 @@ using JobSearch.Api.Services.Linkedin;
 using JobSearch.Api.Services.Linkedin.FeedActions;
 using JobSearch.Api.Services.Linkedin.FieldDetectors;
 using JobSearch.Api.Services.Startup;
+using JobSearch.Api.Services.Storage;
 
 namespace JobSearch.Api.Configuration;
 
 public static class ServicesConfiguration
 {
-    public static IServiceCollection ConfigureServices(this IServiceCollection services)
+    public static IServiceCollection ConfigureServices(this IServiceCollection services, IConfiguration configuration)
     {
+        // Register Azure Blob Storage
+        var azureStorageConnectionString = configuration["AzureStorage:ConnectionString"];
+        services.AddSingleton(new BlobServiceClient(azureStorageConnectionString));
+        services.AddScoped<IBlobStorageService, AzureBlobStorageService>();
+
         // Register StructuredLogger
         services.AddSingleton(typeof(IStructuredLogger<>), typeof(StructuredLogger<>));
 
@@ -54,6 +61,7 @@ public static class ServicesConfiguration
 
         // Register External Job Application Handlers
         services.AddScoped<AshbyFormExtractor>();
+        services.AddScoped<AshbyFormStateDetector>();
         services.AddScoped<AshbyJobApplicationHandler>();
         services.AddScoped<IExternalJobApplicationHandlerFactory, ExternalJobApplicationHandlerFactory>();
 

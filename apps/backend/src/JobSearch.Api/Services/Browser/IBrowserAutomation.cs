@@ -51,6 +51,9 @@ public interface IBrowserPage : IAsyncDisposable
     // Get all attribute values for elements matching selector
     Task<List<string>> GetAllAttributeValuesAsync(string selector, string attribute, CancellationToken cancellationToken = default);
 
+    // File upload
+    Task SetInputFilesAsync(string selector, string filePath, CancellationToken cancellationToken = default);
+    Task SetInputFilesAsync(string selector, byte[] fileContent, string fileName, CancellationToken cancellationToken = default);
 }
 
 public class BrowserPage(IBrowserPage page) : IAsyncDisposable
@@ -147,6 +150,12 @@ public class BrowserPage(IBrowserPage page) : IAsyncDisposable
 
     public Task<List<string>> GetAllAttributeValuesAsync(string selector, string attribute, CancellationToken cancellationToken = default) =>
         page.GetAllAttributeValuesAsync(selector, attribute, cancellationToken);
+
+    public Task SetInputFilesAsync(string selector, string filePath, CancellationToken cancellationToken = default) =>
+        page.SetInputFilesAsync(selector, filePath, cancellationToken);
+
+    public Task SetInputFilesAsync(string selector, byte[] fileContent, string fileName, CancellationToken cancellationToken = default) =>
+        page.SetInputFilesAsync(selector, fileContent, fileName, cancellationToken);
 
     public ValueTask DisposeAsync() => page.DisposeAsync();
 }

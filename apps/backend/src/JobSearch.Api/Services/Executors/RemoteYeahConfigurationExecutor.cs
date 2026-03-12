@@ -163,13 +163,26 @@ public class RemoteYeahConfigurationExecutor(
                 logger.LogInformationEvent("remoteyeah", "external_handler_completed",
                     ("Handler", handler.Domain),
                     ("Success", externalResult.Success),
+                    ("Applied", externalResult.Applied),
+                    ("NeedsAnswers", externalResult.NeedsAnswers),
                     ("Message", externalResult.Message ?? ""),
                     ("Error", externalResult.Error ?? ""));
 
+                // Determine the event type based on result
+                var eventType = externalResult.Applied
+                    ? JobProcessingEventType.JobApplied
+                    : externalResult.NeedsAnswers
+                        ? JobProcessingEventType.JobNeedsAnswers
+                        : JobProcessingEventType.ProcessCompleted;
+
                 await eventService.PublishAsync(new JobProcessingEvent(
-                    JobProcessingEventType.ProcessCompleted,
+                    eventType,
                     process.Id,
-                    AppliedCount: externalResult.Success ? 1 : 0,
+                    AppliedJob: externalResult.AppliedJob != null
+                        ? JobProcessingEvent.FromAppliedJob(externalResult.AppliedJob)
+                        : null,
+                    AppliedCount: externalResult.Applied ? 1 : 0,
+                    NeedsAnswersCount: externalResult.NeedsAnswers ? 1 : 0,
                     Message: externalResult.Message,
                     Error: externalResult.Error));
 

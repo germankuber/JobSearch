@@ -1,4 +1,5 @@
 using JobSearch.Api.Services.Browser;
+using JobSearch.Data.Models;
 
 namespace JobSearch.Api.Services.Executors.ExternalJobSites;
 
@@ -19,4 +20,6 @@ public record ExternalApplicationResult(
     bool Success,
     string? Message = null,
     string? Error = null,
-    bool NeedsAnswers = false);
+    bool NeedsAnswers = false,
+    bool Applied = false,
+    AppliedJob? AppliedJob = null);

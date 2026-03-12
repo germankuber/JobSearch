@@ -59,6 +59,12 @@ export interface IJobSearchApiClient {
     streamProcessEvents(processId: string): Promise<void>;
 
     streamFeedProcessEvents(processId: string): Promise<void>;
+
+    uploadResume(file?: FileParameter | null | undefined): Promise<UploadResumeResponse>;
+
+    getResume(): Promise<GetResumeResponse>;
+
+    deleteResume(): Promise<DeleteResumeResponse>;
 }
 
 export class JobSearchApiClient implements IJobSearchApiClient {
@@ -1125,6 +1131,120 @@ export class JobSearchApiClient implements IJobSearchApiClient {
             });
         }
         return Promise.resolve<void>(null as any);
+    }
+
+    uploadResume(file?: FileParameter | null | undefined, signal?: AbortSignal): Promise<UploadResumeResponse> {
+        let url_ = this.baseUrl + "/api/resume";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = new FormData();
+        if (file !== null && file !== undefined)
+            content_.append("file", file.data, file.fileName ? file.fileName : "file");
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            signal,
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processUploadResume(_response);
+        });
+    }
+
+    protected processUploadResume(response: Response): Promise<UploadResumeResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = UploadResumeResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<UploadResumeResponse>(null as any);
+    }
+
+    getResume(signal?: AbortSignal): Promise<GetResumeResponse> {
+        let url_ = this.baseUrl + "/api/resume";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            signal,
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processGetResume(_response);
+        });
+    }
+
+    protected processGetResume(response: Response): Promise<GetResumeResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = GetResumeResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<GetResumeResponse>(null as any);
+    }
+
+    deleteResume(signal?: AbortSignal): Promise<DeleteResumeResponse> {
+        let url_ = this.baseUrl + "/api/resume";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "DELETE",
+            signal,
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processDeleteResume(_response);
+        });
+    }
+
+    protected processDeleteResume(response: Response): Promise<DeleteResumeResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = DeleteResumeResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<DeleteResumeResponse>(null as any);
     }
 }
 
@@ -3786,6 +3906,147 @@ export class RejectFeedPostResponse implements IRejectFeedPostResponse {
 export interface IRejectFeedPostResponse {
     id?: string;
     status?: LinkedInProcessedFeedPostStatus;
+}
+
+export class UploadResumeResponse implements IUploadResumeResponse {
+    blobName?: string;
+    originalFileName?: string;
+    contentType?: string;
+    fileSize?: number;
+    uploadedAt?: Date;
+
+    constructor(data?: IUploadResumeResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.blobName = _data["blobName"];
+            this.originalFileName = _data["originalFileName"];
+            this.contentType = _data["contentType"];
+            this.fileSize = _data["fileSize"];
+            this.uploadedAt = _data["uploadedAt"] ? new Date(_data["uploadedAt"].toString()) : <any>undefined;
+        }
+    }
+
+    static fromJS(data: any): UploadResumeResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new UploadResumeResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["blobName"] = this.blobName;
+        data["originalFileName"] = this.originalFileName;
+        data["contentType"] = this.contentType;
+        data["fileSize"] = this.fileSize;
+        data["uploadedAt"] = this.uploadedAt ? this.uploadedAt.toISOString() : <any>undefined;
+        return data;
+    }
+}
+
+export interface IUploadResumeResponse {
+    blobName?: string;
+    originalFileName?: string;
+    contentType?: string;
+    fileSize?: number;
+    uploadedAt?: Date;
+}
+
+export class GetResumeResponse implements IGetResumeResponse {
+    hasResume?: boolean;
+    blobName?: string | undefined;
+    contentType?: string | undefined;
+
+    constructor(data?: IGetResumeResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.hasResume = _data["hasResume"];
+            this.blobName = _data["blobName"];
+            this.contentType = _data["contentType"];
+        }
+    }
+
+    static fromJS(data: any): GetResumeResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new GetResumeResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["hasResume"] = this.hasResume;
+        data["blobName"] = this.blobName;
+        data["contentType"] = this.contentType;
+        return data;
+    }
+}
+
+export interface IGetResumeResponse {
+    hasResume?: boolean;
+    blobName?: string | undefined;
+    contentType?: string | undefined;
+}
+
+export class DeleteResumeResponse implements IDeleteResumeResponse {
+    deleted?: boolean;
+    message?: string;
+
+    constructor(data?: IDeleteResumeResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.deleted = _data["deleted"];
+            this.message = _data["message"];
+        }
+    }
+
+    static fromJS(data: any): DeleteResumeResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new DeleteResumeResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["deleted"] = this.deleted;
+        data["message"] = this.message;
+        return data;
+    }
+}
+
+export interface IDeleteResumeResponse {
+    deleted?: boolean;
+    message?: string;
+}
+
+export interface FileParameter {
+    data: any;
+    fileName: string;
 }
 
 export class SwaggerException extends Error {

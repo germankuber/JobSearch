@@ -5,6 +5,7 @@ using JobSearch.Api.Features.LinkedInFeedConfigurations;
 using JobSearch.Api.Features.Processes;
 using JobSearch.Api.Features.Providers;
 using JobSearch.Api.Features.RemoteYeahConfigurations;
+using JobSearch.Api.Features.Resume;
 
 namespace JobSearch.Api.Configuration;
 
@@ -17,5 +18,6 @@ public static class FeaturesConfiguration
            .MapLinkedInFeedConfigurationsFeature()
            .MapRemoteYeahConfigurationsFeature()
            .MapFormQuestionsFeature()
-           .MapProcessesFeature();
+           .MapProcessesFeature()
+           .MapResumeFeature();
 }

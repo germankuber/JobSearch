@@ -172,5 +172,33 @@ internal class PlaywrightPage(IPage page) : IBrowserPage
         return values;
     }
 
+    public async Task SetInputFilesAsync(string selector, string filePath, CancellationToken cancellationToken = default) =>
+        await page.Locator(selector).SetInputFilesAsync(filePath);
+
+    public async Task SetInputFilesAsync(string selector, byte[] fileContent, string fileName, CancellationToken cancellationToken = default)
+    {
+        var filePayload = new FilePayload
+        {
+            Name = fileName,
+            MimeType = GetMimeType(fileName),
+            Buffer = fileContent
+        };
+        await page.Locator(selector).SetInputFilesAsync(filePayload);
+    }
+
+    private static string GetMimeType(string fileName)
+    {
+        var extension = Path.GetExtension(fileName).ToLowerInvariant();
+        return extension switch
+        {
+            ".pdf" => "application/pdf",
+            ".doc" => "application/msword",
+            ".docx" => "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            ".odt" => "application/vnd.oasis.opendocument.text",
+            ".rtf" => "application/rtf",
+            _ => "application/octet-stream"
+        };
+    }
+
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 }
