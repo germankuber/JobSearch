@@ -69,6 +69,9 @@ public static class ServicesConfiguration
         services.AddScoped<AshbyFormExtractor>();
         services.AddScoped<AshbyFormStateDetector>();
         services.AddScoped<AshbyJobApplicationHandler>();
+        services.AddScoped<GreenhouseFormExtractor>();
+        services.AddScoped<GreenhouseFormStateDetector>();
+        services.AddScoped<GreenhouseJobApplicationHandler>();
         services.AddScoped<IExternalJobApplicationHandlerFactory, ExternalJobApplicationHandlerFactory>();
 
         // Register Configuration Executors

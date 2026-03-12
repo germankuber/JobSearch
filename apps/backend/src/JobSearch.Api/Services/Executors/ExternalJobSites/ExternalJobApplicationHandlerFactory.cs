@@ -9,7 +9,8 @@ public class ExternalJobApplicationHandlerFactory(IServiceProvider serviceProvid
 {
     private static readonly Dictionary<string, Type> DomainHandlers = new()
     {
-        { "jobs.ashbyhq.com", typeof(AshbyJobApplicationHandler) }
+        { "jobs.ashbyhq.com", typeof(AshbyJobApplicationHandler) },
+        { "job-boards.greenhouse.io", typeof(GreenhouseJobApplicationHandler) }
     };
 
     public IExternalJobApplicationHandler? GetHandler(string url)

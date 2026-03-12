@@ -1,5 +1,6 @@
 using JobSearch.Api.Features.Configurations;
 using JobSearch.Api.Features.Debug.TestAshby;
+using JobSearch.Api.Features.Debug.TestGreenhouse;
 using JobSearch.Api.Features.FormQuestions;
 using JobSearch.Api.Features.LinkedinConfigurations;
 using JobSearch.Api.Features.LinkedInFeedConfigurations;
@@ -26,6 +27,7 @@ public static class FeaturesConfiguration
     private static IEndpointRouteBuilder MapDebugFeature(this IEndpointRouteBuilder app)
     {
         app.MapTestAshbyEndpoint();
+        app.MapTestGreenhouseEndpoint();
         return app;
     }
 }
