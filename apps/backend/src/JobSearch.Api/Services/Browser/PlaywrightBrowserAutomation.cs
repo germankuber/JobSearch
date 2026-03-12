@@ -30,6 +30,17 @@ public class PlaywrightBrowserAutomation : IBrowserAutomation, IAsyncDisposable
         }
     }
 
+    public async Task<BrowserPage?> WaitForNewPageAsync(Func<Task> action, CancellationToken cancellationToken = default)
+    {
+        await EnsureConnectedAsync();
+
+        var newPageTask = _context!.WaitForPageAsync();
+        await action();
+        var newPage = await newPageTask;
+
+        return newPage != null ? new BrowserPage(new PlaywrightPage(newPage)) : null;
+    }
+
     private async Task EnsureConnectedAsync()
     {
         if (_browser?.IsConnected == true)

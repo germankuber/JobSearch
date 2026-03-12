@@ -4,6 +4,7 @@ using JobSearch.Api.Services.Browser;
 using JobSearch.Api.Services.Browser.Popups;
 using JobSearch.Api.Services.Events;
 using JobSearch.Api.Services.Executors;
+using JobSearch.Api.Services.Executors.ExternalJobSites;
 using JobSearch.Api.Services.Jobs;
 using JobSearch.Api.Services.Linkedin;
 using JobSearch.Api.Services.Linkedin.FeedActions;
@@ -50,6 +51,11 @@ public static class ServicesConfiguration
 
         // Register Feed Post Repository (tracks processed posts)
         services.AddScoped<ILinkedInProcessedFeedPostRepository, LinkedInProcessedFeedPostRepository>();
+
+        // Register External Job Application Handlers
+        services.AddScoped<AshbyFormExtractor>();
+        services.AddScoped<AshbyJobApplicationHandler>();
+        services.AddScoped<IExternalJobApplicationHandlerFactory, ExternalJobApplicationHandlerFactory>();
 
         // Register Configuration Executors
         services.AddScoped<LinkedinConfigurationExecutor>();

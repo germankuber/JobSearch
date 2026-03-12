@@ -164,13 +164,15 @@ export function ConfigurationsPage() {
                       <Button
                         variant="ghost"
                         size="icon"
-                        onClick={() =>
-                          navigate(
-                            config.providerName === "LinkedInFeed"
-                              ? `/configurations/${config.id}/processes/linkedin-feed`
-                              : `/configurations/${config.id}/processes/linkedin`
-                          )
-                        }
+                        onClick={() => {
+                          let path = `/configurations/${config.id}/processes/linkedin`;
+                          if (config.providerName === "LinkedInFeed") {
+                            path = `/configurations/${config.id}/processes/linkedin-feed`;
+                          } else if (config.providerName === "RemoteYeah") {
+                            path = `/configurations/${config.id}/processes/remoteyeah`;
+                          }
+                          navigate(path);
+                        }}
                         title="Ver procesos"
                       >
                         <Activity className="h-4 w-4" />

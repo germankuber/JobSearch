@@ -4,6 +4,7 @@ public interface IBrowserAutomation
 {
     Task<BrowserPage> NewPageAsync(CancellationToken cancellationToken = default);
     Task<bool> IsConnectedAsync();
+    Task<BrowserPage?> WaitForNewPageAsync(Func<Task> action, CancellationToken cancellationToken = default);
 }
 
 public interface IBrowserPage : IAsyncDisposable
@@ -49,6 +50,7 @@ public interface IBrowserPage : IAsyncDisposable
 
     // Get all attribute values for elements matching selector
     Task<List<string>> GetAllAttributeValuesAsync(string selector, string attribute, CancellationToken cancellationToken = default);
+
 }
 
 public class BrowserPage(IBrowserPage page) : IAsyncDisposable

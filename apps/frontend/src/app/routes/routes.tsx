@@ -81,6 +81,10 @@ export const router = createBrowserRouter([
         element: <ConfigurationFeedProcessesPage />,
       },
       {
+        path: "configurations/:configurationId/processes/remoteyeah",
+        element: <ConfigurationProcessesPage />,
+      },
+      {
         path: "processes/:processId/applied-jobs",
         element: <ProcessAppliedJobsPage />,
       },
