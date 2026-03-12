@@ -46,6 +46,9 @@ public interface IBrowserPage : IAsyncDisposable
     // JavaScript evaluation
     Task<T> EvaluateAsync<T>(string expression, CancellationToken cancellationToken = default);
     Task EvaluateAsync(string expression, CancellationToken cancellationToken = default);
+
+    // Get all attribute values for elements matching selector
+    Task<List<string>> GetAllAttributeValuesAsync(string selector, string attribute, CancellationToken cancellationToken = default);
 }
 
 public class BrowserPage(IBrowserPage page) : IAsyncDisposable
@@ -139,6 +142,9 @@ public class BrowserPage(IBrowserPage page) : IAsyncDisposable
 
     public Task EvaluateAsync(string expression, CancellationToken cancellationToken = default) =>
         page.EvaluateAsync(expression, cancellationToken);
+
+    public Task<List<string>> GetAllAttributeValuesAsync(string selector, string attribute, CancellationToken cancellationToken = default) =>
+        page.GetAllAttributeValuesAsync(selector, attribute, cancellationToken);
 
     public ValueTask DisposeAsync() => page.DisposeAsync();
 }

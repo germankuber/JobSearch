@@ -10,4 +10,5 @@ public record CreateLinkedinConfigurationResponse(
     string? City,
     string? Country,
     bool EasyApply,
+    int MaxNeedsAnswersBeforeStop,
     DateTime CreatedAt);

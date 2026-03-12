@@ -4,6 +4,7 @@ import { DashboardPage } from "@/pages/dashboard";
 import { ConfigurationsPage } from "@/pages/configurations";
 import { SelectProviderPage } from "@/pages/configurations/new";
 import { LinkedinConfigPage } from "@/pages/configurations/new/linkedin";
+import { LinkedinEditPage } from "@/pages/configurations/edit/linkedin";
 import { ConfigurationQuestionsPage } from "@/pages/configurations/questions";
 import { ConfigurationProcessesPage } from "@/pages/configurations/processes";
 import { ProcessAppliedJobsPage } from "@/pages/processes/applied-jobs";
@@ -28,6 +29,10 @@ export const router = createBrowserRouter([
       {
         path: "configurations/new/linkedin",
         element: <LinkedinConfigPage />,
+      },
+      {
+        path: "configurations/:configurationId/edit",
+        element: <LinkedinEditPage />,
       },
       {
         path: "configurations/:configurationId/questions",

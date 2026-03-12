@@ -10,4 +10,5 @@ public record CreateLinkedinConfigurationCommand(
     string? Company,
     string? City,
     string? Country,
-    bool EasyApply) : IRequest<IResult>;
+    bool EasyApply,
+    int MaxNeedsAnswersBeforeStop = 2) : IRequest<IResult>;

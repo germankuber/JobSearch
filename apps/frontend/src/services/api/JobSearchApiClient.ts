@@ -18,6 +18,10 @@ export interface IJobSearchApiClient {
 
     createLinkedinConfiguration(command: CreateLinkedinConfigurationCommand): Promise<CreateLinkedinConfigurationResponse>;
 
+    getLinkedinConfiguration(id: string): Promise<GetLinkedinConfigurationResponse>;
+
+    updateLinkedinConfiguration(id: string, command: UpdateLinkedinConfigurationCommand): Promise<UpdateLinkedinConfigurationResponse>;
+
     getPendingFormQuestions(): Promise<GetPendingFormQuestionsResponse>;
 
     answerFormQuestion(id: string, request: AnswerFormQuestionRequest): Promise<AnswerFormQuestionResponse>;
@@ -200,6 +204,94 @@ export class JobSearchApiClient implements IJobSearchApiClient {
             });
         }
         return Promise.resolve<CreateLinkedinConfigurationResponse>(null as any);
+    }
+
+    getLinkedinConfiguration(id: string, signal?: AbortSignal): Promise<GetLinkedinConfigurationResponse> {
+        let url_ = this.baseUrl + "/api/configurations/linkedin/{id}";
+        if (id === undefined || id === null)
+            throw new Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            signal,
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processGetLinkedinConfiguration(_response);
+        });
+    }
+
+    protected processGetLinkedinConfiguration(response: Response): Promise<GetLinkedinConfigurationResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = GetLinkedinConfigurationResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<GetLinkedinConfigurationResponse>(null as any);
+    }
+
+    updateLinkedinConfiguration(id: string, command: UpdateLinkedinConfigurationCommand, signal?: AbortSignal): Promise<UpdateLinkedinConfigurationResponse> {
+        let url_ = this.baseUrl + "/api/configurations/linkedin/{id}";
+        if (id === undefined || id === null)
+            throw new Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(command);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "PUT",
+            signal,
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processUpdateLinkedinConfiguration(_response);
+        });
+    }
+
+    protected processUpdateLinkedinConfiguration(response: Response): Promise<UpdateLinkedinConfigurationResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = UpdateLinkedinConfigurationResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<UpdateLinkedinConfigurationResponse>(null as any);
     }
 
     getPendingFormQuestions(signal?: AbortSignal): Promise<GetPendingFormQuestionsResponse> {
@@ -728,6 +820,7 @@ export class CreateLinkedinConfigurationResponse implements ICreateLinkedinConfi
     city?: string | undefined;
     country?: string | undefined;
     easyApply?: boolean;
+    maxNeedsAnswersBeforeStop?: number;
     createdAt?: Date;
 
     constructor(data?: ICreateLinkedinConfigurationResponse) {
@@ -750,6 +843,7 @@ export class CreateLinkedinConfigurationResponse implements ICreateLinkedinConfi
             this.city = _data["city"];
             this.country = _data["country"];
             this.easyApply = _data["easyApply"];
+            this.maxNeedsAnswersBeforeStop = _data["maxNeedsAnswersBeforeStop"];
             this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : <any>undefined;
         }
     }
@@ -772,6 +866,7 @@ export class CreateLinkedinConfigurationResponse implements ICreateLinkedinConfi
         data["city"] = this.city;
         data["country"] = this.country;
         data["easyApply"] = this.easyApply;
+        data["maxNeedsAnswersBeforeStop"] = this.maxNeedsAnswersBeforeStop;
         data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : <any>undefined;
         return data;
     }
@@ -787,6 +882,7 @@ export interface ICreateLinkedinConfigurationResponse {
     city?: string | undefined;
     country?: string | undefined;
     easyApply?: boolean;
+    maxNeedsAnswersBeforeStop?: number;
     createdAt?: Date;
 }
 
@@ -799,6 +895,7 @@ export class CreateLinkedinConfigurationCommand implements ICreateLinkedinConfig
     city?: string | undefined;
     country?: string | undefined;
     easyApply?: boolean;
+    maxNeedsAnswersBeforeStop?: number;
 
     constructor(data?: ICreateLinkedinConfigurationCommand) {
         if (data) {
@@ -819,6 +916,7 @@ export class CreateLinkedinConfigurationCommand implements ICreateLinkedinConfig
             this.city = _data["city"];
             this.country = _data["country"];
             this.easyApply = _data["easyApply"];
+            this.maxNeedsAnswersBeforeStop = _data["maxNeedsAnswersBeforeStop"];
         }
     }
 
@@ -839,6 +937,7 @@ export class CreateLinkedinConfigurationCommand implements ICreateLinkedinConfig
         data["city"] = this.city;
         data["country"] = this.country;
         data["easyApply"] = this.easyApply;
+        data["maxNeedsAnswersBeforeStop"] = this.maxNeedsAnswersBeforeStop;
         return data;
     }
 }
@@ -852,6 +951,231 @@ export interface ICreateLinkedinConfigurationCommand {
     city?: string | undefined;
     country?: string | undefined;
     easyApply?: boolean;
+    maxNeedsAnswersBeforeStop?: number;
+}
+
+export class GetLinkedinConfigurationResponse implements IGetLinkedinConfigurationResponse {
+    id?: string;
+    name?: string;
+    description?: string | undefined;
+    title?: string;
+    skill?: string | undefined;
+    company?: string | undefined;
+    city?: string | undefined;
+    country?: string | undefined;
+    easyApply?: boolean;
+    maxNeedsAnswersBeforeStop?: number;
+    createdAt?: Date;
+
+    constructor(data?: IGetLinkedinConfigurationResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.name = _data["name"];
+            this.description = _data["description"];
+            this.title = _data["title"];
+            this.skill = _data["skill"];
+            this.company = _data["company"];
+            this.city = _data["city"];
+            this.country = _data["country"];
+            this.easyApply = _data["easyApply"];
+            this.maxNeedsAnswersBeforeStop = _data["maxNeedsAnswersBeforeStop"];
+            this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : <any>undefined;
+        }
+    }
+
+    static fromJS(data: any): GetLinkedinConfigurationResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new GetLinkedinConfigurationResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["name"] = this.name;
+        data["description"] = this.description;
+        data["title"] = this.title;
+        data["skill"] = this.skill;
+        data["company"] = this.company;
+        data["city"] = this.city;
+        data["country"] = this.country;
+        data["easyApply"] = this.easyApply;
+        data["maxNeedsAnswersBeforeStop"] = this.maxNeedsAnswersBeforeStop;
+        data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : <any>undefined;
+        return data;
+    }
+}
+
+export interface IGetLinkedinConfigurationResponse {
+    id?: string;
+    name?: string;
+    description?: string | undefined;
+    title?: string;
+    skill?: string | undefined;
+    company?: string | undefined;
+    city?: string | undefined;
+    country?: string | undefined;
+    easyApply?: boolean;
+    maxNeedsAnswersBeforeStop?: number;
+    createdAt?: Date;
+}
+
+export class UpdateLinkedinConfigurationResponse implements IUpdateLinkedinConfigurationResponse {
+    id?: string;
+    name?: string;
+    description?: string | undefined;
+    title?: string;
+    skill?: string | undefined;
+    company?: string | undefined;
+    city?: string | undefined;
+    country?: string | undefined;
+    easyApply?: boolean;
+    maxNeedsAnswersBeforeStop?: number;
+    createdAt?: Date;
+
+    constructor(data?: IUpdateLinkedinConfigurationResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.name = _data["name"];
+            this.description = _data["description"];
+            this.title = _data["title"];
+            this.skill = _data["skill"];
+            this.company = _data["company"];
+            this.city = _data["city"];
+            this.country = _data["country"];
+            this.easyApply = _data["easyApply"];
+            this.maxNeedsAnswersBeforeStop = _data["maxNeedsAnswersBeforeStop"];
+            this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : <any>undefined;
+        }
+    }
+
+    static fromJS(data: any): UpdateLinkedinConfigurationResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new UpdateLinkedinConfigurationResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["name"] = this.name;
+        data["description"] = this.description;
+        data["title"] = this.title;
+        data["skill"] = this.skill;
+        data["company"] = this.company;
+        data["city"] = this.city;
+        data["country"] = this.country;
+        data["easyApply"] = this.easyApply;
+        data["maxNeedsAnswersBeforeStop"] = this.maxNeedsAnswersBeforeStop;
+        data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : <any>undefined;
+        return data;
+    }
+}
+
+export interface IUpdateLinkedinConfigurationResponse {
+    id?: string;
+    name?: string;
+    description?: string | undefined;
+    title?: string;
+    skill?: string | undefined;
+    company?: string | undefined;
+    city?: string | undefined;
+    country?: string | undefined;
+    easyApply?: boolean;
+    maxNeedsAnswersBeforeStop?: number;
+    createdAt?: Date;
+}
+
+export class UpdateLinkedinConfigurationCommand implements IUpdateLinkedinConfigurationCommand {
+    id?: string;
+    name?: string;
+    description?: string | undefined;
+    title?: string;
+    skill?: string | undefined;
+    company?: string | undefined;
+    city?: string | undefined;
+    country?: string | undefined;
+    easyApply?: boolean;
+    maxNeedsAnswersBeforeStop?: number;
+
+    constructor(data?: IUpdateLinkedinConfigurationCommand) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.name = _data["name"];
+            this.description = _data["description"];
+            this.title = _data["title"];
+            this.skill = _data["skill"];
+            this.company = _data["company"];
+            this.city = _data["city"];
+            this.country = _data["country"];
+            this.easyApply = _data["easyApply"];
+            this.maxNeedsAnswersBeforeStop = _data["maxNeedsAnswersBeforeStop"];
+        }
+    }
+
+    static fromJS(data: any): UpdateLinkedinConfigurationCommand {
+        data = typeof data === 'object' ? data : {};
+        let result = new UpdateLinkedinConfigurationCommand();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["name"] = this.name;
+        data["description"] = this.description;
+        data["title"] = this.title;
+        data["skill"] = this.skill;
+        data["company"] = this.company;
+        data["city"] = this.city;
+        data["country"] = this.country;
+        data["easyApply"] = this.easyApply;
+        data["maxNeedsAnswersBeforeStop"] = this.maxNeedsAnswersBeforeStop;
+        return data;
+    }
+}
+
+export interface IUpdateLinkedinConfigurationCommand {
+    id?: string;
+    name?: string;
+    description?: string | undefined;
+    title?: string;
+    skill?: string | undefined;
+    company?: string | undefined;
+    city?: string | undefined;
+    country?: string | undefined;
+    easyApply?: boolean;
+    maxNeedsAnswersBeforeStop?: number;
 }
 
 export class GetPendingFormQuestionsResponse implements IGetPendingFormQuestionsResponse {

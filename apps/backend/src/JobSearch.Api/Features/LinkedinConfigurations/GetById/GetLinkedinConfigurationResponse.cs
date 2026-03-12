@@ -1,0 +1,14 @@
+namespace JobSearch.Api.Features.LinkedinConfigurations.GetById;
+
+public record GetLinkedinConfigurationResponse(
+    Guid Id,
+    string Name,
+    string? Description,
+    string Title,
+    string? Skill,
+    string? Company,
+    string? City,
+    string? Country,
+    bool EasyApply,
+    int MaxNeedsAnswersBeforeStop,
+    DateTime CreatedAt);

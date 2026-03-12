@@ -18,6 +18,7 @@ export function LinkedinConfigPage() {
     city: "",
     country: "",
     easyApply: true,
+    maxNeedsAnswersBeforeStop: 2,
   });
 
   const handleChange = (
@@ -26,7 +27,12 @@ export function LinkedinConfigPage() {
     const { name, value, type } = e.target;
     setFormData((prev) => ({
       ...prev,
-      [name]: type === "checkbox" ? (e.target as HTMLInputElement).checked : value,
+      [name]:
+        type === "checkbox"
+          ? (e.target as HTMLInputElement).checked
+          : type === "number" || type === "range"
+            ? parseInt(value, 10) || 0
+            : value,
     }));
   };
 
@@ -45,6 +51,7 @@ export function LinkedinConfigPage() {
         city: formData.city || undefined,
         country: formData.country || undefined,
         easyApply: formData.easyApply,
+        maxNeedsAnswersBeforeStop: formData.maxNeedsAnswersBeforeStop,
       });
 
       await apiClient.createLinkedinConfiguration(command);
@@ -208,6 +215,30 @@ export function LinkedinConfigPage() {
               <label htmlFor="easyApply" className="text-sm font-medium">
                 Solo Easy Apply
               </label>
+            </div>
+          </div>
+        </div>
+
+        <div className="rounded-xl border bg-card p-6">
+          <h2 className="mb-4 text-lg font-semibold">Configuración Avanzada</h2>
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="space-y-2">
+              <label htmlFor="maxNeedsAnswersBeforeStop" className="text-sm font-medium">
+                Maximo de preguntas sin respuesta antes de parar: {formData.maxNeedsAnswersBeforeStop}
+              </label>
+              <input
+                id="maxNeedsAnswersBeforeStop"
+                name="maxNeedsAnswersBeforeStop"
+                type="range"
+                min="1"
+                max="20"
+                value={formData.maxNeedsAnswersBeforeStop}
+                onChange={handleChange}
+                className="w-full"
+              />
+              <p className="text-xs text-muted-foreground">
+                El proceso se detendra cuando encuentre este numero de trabajos que requieren respuestas manuales.
+              </p>
             </div>
           </div>
         </div>

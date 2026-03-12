@@ -145,5 +145,21 @@ internal class PlaywrightPage(IPage page) : IBrowserPage
     public async Task EvaluateAsync(string expression, CancellationToken cancellationToken = default) =>
         await page.EvaluateAsync(expression);
 
+    public async Task<List<string>> GetAllAttributeValuesAsync(string selector, string attribute, CancellationToken cancellationToken = default)
+    {
+        var elements = page.Locator(selector);
+        var count = await elements.CountAsync();
+        var values = new List<string>();
+
+        for (var i = 0; i < count; i++)
+        {
+            var value = await elements.Nth(i).GetAttributeAsync(attribute);
+            if (value != null)
+                values.Add(value);
+        }
+
+        return values;
+    }
+
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 }

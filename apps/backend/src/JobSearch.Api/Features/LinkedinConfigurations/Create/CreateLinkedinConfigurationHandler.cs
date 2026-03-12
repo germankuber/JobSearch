@@ -30,7 +30,8 @@ public class CreateLinkedinConfigurationHandler(ApplicationDbContext dbContext)
             Company = request.Company,
             City = request.City,
             Country = request.Country,
-            EasyApply = request.EasyApply
+            EasyApply = request.EasyApply,
+            MaxNeedsAnswersBeforeStop = request.MaxNeedsAnswersBeforeStop
         };
 
         dbContext.Configurations.Add(configuration);
@@ -47,6 +48,7 @@ public class CreateLinkedinConfigurationHandler(ApplicationDbContext dbContext)
             linkedinConfiguration.City,
             linkedinConfiguration.Country,
             linkedinConfiguration.EasyApply,
+            linkedinConfiguration.MaxNeedsAnswersBeforeStop,
             configuration.CreatedAt);
 
         return Results.Created($"/api/linkedin-configurations/{configuration.Id}", response);

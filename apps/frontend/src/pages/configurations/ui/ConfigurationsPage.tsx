@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Settings, Plus, Loader2, Play, HelpCircle, Activity } from "lucide-react";
+import { Settings, Plus, Loader2, Play, HelpCircle, Activity, Pencil } from "lucide-react";
 import {
   Button,
   Table,
@@ -111,7 +111,7 @@ export function ConfigurationsPage() {
                 <TableHead className="text-center">Aplicaciones</TableHead>
                 <TableHead>Preguntas</TableHead>
                 <TableHead>Creado</TableHead>
-                <TableHead className="w-[160px]">Acciones</TableHead>
+                <TableHead className="w-[200px] text-center">Acciones</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -144,8 +144,16 @@ export function ConfigurationsPage() {
                   <TableCell className="text-muted-foreground">
                     {formatDate(config.createdAt)}
                   </TableCell>
-                  <TableCell>
-                    <div className="flex gap-1">
+                  <TableCell className="text-center">
+                    <div className="flex justify-center gap-1">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => navigate(`/configurations/${config.id}/edit`)}
+                        title="Editar"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </Button>
                       <Button
                         variant="ghost"
                         size="icon"
