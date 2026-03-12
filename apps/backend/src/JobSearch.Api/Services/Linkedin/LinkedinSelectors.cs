@@ -23,7 +23,9 @@ public static class LinkedinSelectors
 
     // Form elements
     public const string FormError = ".artdeco-inline-feedback--error";
+    public const string FormErrorMessage = ".artdeco-inline-feedback__message";
     public const string FormElement = ".fb-dash-form-element";
+    public const string FormElementWithError = ".fb-dash-form-element:has(.artdeco-inline-feedback--error)";
 
     // Form labels
     public const string FormQuestionLabel = "[data-test-text-entity-list-form-title]";

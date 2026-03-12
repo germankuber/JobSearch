@@ -24,6 +24,7 @@ public class ExecuteConfigurationHandler(
             return Results.NotFound(new ExecuteConfigurationResponse(
                 false,
                 null,
+                null,
                 "Configuration not found"));
         }
 
@@ -42,6 +43,7 @@ public class ExecuteConfigurationHandler(
 
         return Results.Ok(new ExecuteConfigurationResponse(
             true,
+            process.Id,
             $"Job application process started with ID: {process.Id}",
             null));
     }

@@ -8,6 +8,7 @@ import { LinkedinEditPage } from "@/pages/configurations/edit/linkedin";
 import { ConfigurationQuestionsPage } from "@/pages/configurations/questions";
 import { ConfigurationProcessesPage } from "@/pages/configurations/processes";
 import { ProcessAppliedJobsPage } from "@/pages/processes/applied-jobs";
+import { ProcessStreamPage } from "@/pages/processes/stream";
 
 export const router = createBrowserRouter([
   {
@@ -45,6 +46,10 @@ export const router = createBrowserRouter([
       {
         path: "processes/:processId/applied-jobs",
         element: <ProcessAppliedJobsPage />,
+      },
+      {
+        path: "processes/:processId/stream",
+        element: <ProcessStreamPage />,
       },
     ],
   },

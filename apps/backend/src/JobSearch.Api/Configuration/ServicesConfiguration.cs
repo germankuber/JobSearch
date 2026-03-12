@@ -2,6 +2,7 @@ using JobSearch.Api.Infrastructure.Logging;
 using JobSearch.Api.Interfaces;
 using JobSearch.Api.Services.Browser;
 using JobSearch.Api.Services.Browser.Popups;
+using JobSearch.Api.Services.Events;
 using JobSearch.Api.Services.Executors;
 using JobSearch.Api.Services.Jobs;
 using JobSearch.Api.Services.Linkedin;
@@ -16,6 +17,9 @@ public static class ServicesConfiguration
     {
         // Register StructuredLogger
         services.AddSingleton(typeof(IStructuredLogger<>), typeof(StructuredLogger<>));
+
+        // Register Event Service for SSE
+        services.AddSingleton<IJobProcessingEventService, JobProcessingEventService>();
 
         // Register Browser Automation
         services.AddSingleton<IBrowserAutomation, PlaywrightBrowserAutomation>();

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Loader2, HelpCircle, Check, X, Trash2 } from "lucide-react";
+import { ArrowLeft, Loader2, HelpCircle, Check, X, Trash2, Edit3, Save } from "lucide-react";
 import {
   Button,
   RadioGroup,
@@ -14,6 +14,11 @@ import {
   FormQuestionStatus,
   AnswerFormQuestionRequest,
 } from "@/shared/api";
+
+interface BulkEditForm {
+  answer: string;
+  scope: FormQuestionScope;
+}
 
 export function ConfigurationQuestionsPage() {
   const navigate = useNavigate();
@@ -30,6 +35,12 @@ export function ConfigurationQuestionsPage() {
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [showOnlyPending, setShowOnlyPending] = useState(true);
+
+  // Bulk edit mode
+  const [bulkEditMode, setBulkEditMode] = useState(false);
+  const [bulkEditForms, setBulkEditForms] = useState<Record<string, BulkEditForm>>({});
+  const [savingAll, setSavingAll] = useState(false);
+  const [saveProgress, setSaveProgress] = useState({ current: 0, total: 0 });
 
   const fetchQuestions = async () => {
     if (!configurationId) return;
@@ -50,6 +61,81 @@ export function ConfigurationQuestionsPage() {
   useEffect(() => {
     fetchQuestions();
   }, [configurationId, showOnlyPending]);
+
+  // Initialize bulk edit forms when entering bulk mode or when questions change
+  const enterBulkEditMode = () => {
+    const forms: Record<string, BulkEditForm> = {};
+    questions.forEach((q) => {
+      if (q.id) {
+        forms[q.id] = {
+          answer: q.answer || "",
+          scope: q.scope || FormQuestionScope.Provider,
+        };
+      }
+    });
+    setBulkEditForms(forms);
+    setBulkEditMode(true);
+    setEditingId(null);
+  };
+
+  const exitBulkEditMode = () => {
+    setBulkEditMode(false);
+    setBulkEditForms({});
+  };
+
+  const updateBulkForm = (questionId: string, field: keyof BulkEditForm, value: string | FormQuestionScope) => {
+    setBulkEditForms((prev) => ({
+      ...prev,
+      [questionId]: {
+        ...prev[questionId],
+        [field]: value,
+      },
+    }));
+  };
+
+  const saveAllAnswers = async () => {
+    const questionsToSave = questions.filter((q) => {
+      if (!q.id) return false;
+      const form = bulkEditForms[q.id];
+      // Only save if answer is provided and different from original or was empty
+      return form && form.answer && (form.answer !== q.answer || !q.answer);
+    });
+
+    if (questionsToSave.length === 0) {
+      setError("No hay cambios para guardar");
+      return;
+    }
+
+    setSavingAll(true);
+    setSaveProgress({ current: 0, total: questionsToSave.length });
+
+    try {
+      for (let i = 0; i < questionsToSave.length; i++) {
+        const question = questionsToSave[i];
+        const form = bulkEditForms[question.id!];
+
+        const request = new AnswerFormQuestionRequest({
+          answer: form.answer,
+          scope: form.scope,
+          providerId: form.scope === FormQuestionScope.Provider ? "11111111-1111-1111-1111-111111111111" : undefined,
+          configurationId: form.scope === FormQuestionScope.Configuration ? configurationId : undefined,
+        });
+
+        await apiClient.answerFormQuestion(question.id!, request);
+        setSaveProgress({ current: i + 1, total: questionsToSave.length });
+      }
+
+      // Refresh questions and exit bulk mode
+      await fetchQuestions();
+      exitBulkEditMode();
+    } catch (err) {
+      setError("Error al guardar las respuestas");
+      console.error(err);
+    } finally {
+      setSavingAll(false);
+      setSaveProgress({ current: 0, total: 0 });
+    }
+  };
 
   const startEditing = (question: ConfigurationFormQuestionDto) => {
     setEditingId(question.id || null);
@@ -104,26 +190,35 @@ export function ConfigurationQuestionsPage() {
   };
 
   const getStatusBadge = (status: FormQuestionStatus | undefined) => {
-    switch (status) {
-      case FormQuestionStatus.Answered:
-        return (
-          <span className="inline-flex items-center rounded-full bg-green-500/10 px-2.5 py-0.5 text-xs font-medium text-green-500">
-            Respondida
-          </span>
-        );
-      case FormQuestionStatus.Skipped:
-        return (
-          <span className="inline-flex items-center rounded-full bg-yellow-500/10 px-2.5 py-0.5 text-xs font-medium text-yellow-500">
-            Omitida
-          </span>
-        );
-      default:
-        return (
-          <span className="inline-flex items-center rounded-full bg-orange-500/10 px-2.5 py-0.5 text-xs font-medium text-orange-500">
-            Pendiente
-          </span>
-        );
+    // Note: AnswerInvalid = 3 will be available after API client regeneration
+    const statusValue = status as unknown as number | undefined;
+
+    if (statusValue === (FormQuestionStatus.Answered as unknown as number)) {
+      return (
+        <span className="inline-flex items-center rounded-full bg-green-500/10 px-2.5 py-0.5 text-xs font-medium text-green-500">
+          Respondida
+        </span>
+      );
     }
+    if (statusValue === (FormQuestionStatus.Skipped as unknown as number)) {
+      return (
+        <span className="inline-flex items-center rounded-full bg-yellow-500/10 px-2.5 py-0.5 text-xs font-medium text-yellow-500">
+          Omitida
+        </span>
+      );
+    }
+    if (statusValue === 3) { // AnswerInvalid
+      return (
+        <span className="inline-flex items-center rounded-full bg-red-500/10 px-2.5 py-0.5 text-xs font-medium text-red-500">
+          Respuesta Invalida
+        </span>
+      );
+    }
+    return (
+      <span className="inline-flex items-center rounded-full bg-orange-500/10 px-2.5 py-0.5 text-xs font-medium text-orange-500">
+        Pendiente
+      </span>
+    );
   };
 
   const getScopeBadge = (scope: FormQuestionScope | undefined) => {
@@ -137,7 +232,7 @@ export function ConfigurationQuestionsPage() {
       case FormQuestionScope.Configuration:
         return (
           <span className="inline-flex items-center rounded-full bg-purple-500/10 px-2.5 py-0.5 text-xs font-medium text-purple-500">
-            Configuración
+            Configuracion
           </span>
         );
       default:
@@ -157,12 +252,19 @@ export function ConfigurationQuestionsPage() {
     },
     {
       value: FormQuestionScope.Configuration,
-      label: "Esta configuración",
-      description: "Solo aplica a esta búsqueda específica",
+      label: "Esta configuracion",
+      description: "Solo aplica a esta busqueda especifica",
     },
   ];
 
   const pendingCount = questions.filter(q => q.status === FormQuestionStatus.Pending).length;
+  const changedCount = bulkEditMode
+    ? questions.filter((q) => {
+        if (!q.id) return false;
+        const form = bulkEditForms[q.id];
+        return form && form.answer && (form.answer !== q.answer || !q.answer);
+      }).length
+    : 0;
 
   return (
     <div className="flex flex-col gap-6">
@@ -187,12 +289,24 @@ export function ConfigurationQuestionsPage() {
             </p>
           </div>
         </div>
-        <div className="ml-auto">
+        <div className="ml-auto flex items-center gap-4">
           <Switch
             checked={showOnlyPending}
             onChange={setShowOnlyPending}
             label="Solo pendientes"
           />
+          {!bulkEditMode && questions.length > 0 && (
+            <Button variant="outline" onClick={enterBulkEditMode}>
+              <Edit3 className="h-4 w-4 mr-2" />
+              Editar todas
+            </Button>
+          )}
+          {bulkEditMode && (
+            <Button variant="outline" onClick={exitBulkEditMode}>
+              <X className="h-4 w-4 mr-2" />
+              Cancelar
+            </Button>
+          )}
         </div>
       </div>
 
@@ -205,13 +319,21 @@ export function ConfigurationQuestionsPage() {
       {error && (
         <div className="rounded-xl border border-destructive bg-destructive/10 p-6">
           <p className="text-destructive">{error}</p>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="mt-2"
+            onClick={() => setError(null)}
+          >
+            Cerrar
+          </Button>
         </div>
       )}
 
       {!loading && !error && questions.length === 0 && (
         <div className="rounded-xl border bg-card p-6 text-center">
           <p className="text-muted-foreground">
-            No hay preguntas registradas para esta configuración.
+            No hay preguntas registradas para esta configuracion.
           </p>
         </div>
       )}
@@ -229,16 +351,83 @@ export function ConfigurationQuestionsPage() {
                     <h3 className="font-medium text-foreground">
                       {question.questionText}
                     </h3>
+                    {(question as { isRequired?: boolean }).isRequired !== false ? (
+                      <span className="inline-flex items-center rounded-full bg-red-500/10 px-2 py-0.5 text-xs font-medium text-red-500">
+                        Requerido
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center rounded-full bg-gray-500/10 px-2 py-0.5 text-xs font-medium text-gray-500">
+                        Opcional
+                      </span>
+                    )}
                     {getStatusBadge(question.status)}
                     {getScopeBadge(question.scope)}
                   </div>
-                  <p className="text-sm text-muted-foreground mb-4">
+                  <p className="text-sm text-muted-foreground mb-2">
                     Tipo: {question.fieldType}
                   </p>
+                  {/* Show validation error if present */}
+                  {(question as { validationError?: string }).validationError && (
+                    <div className="mb-4 p-3 rounded-lg bg-red-500/10 border border-red-500/20">
+                      <p className="text-sm text-red-500">
+                        <span className="font-medium">Error de LinkedIn: </span>
+                        {(question as { validationError?: string }).validationError}
+                      </p>
+                    </div>
+                  )}
 
-                  {editingId === question.id ? (
+                  {/* Bulk Edit Mode */}
+                  {bulkEditMode && question.id && (
                     <div className="space-y-4">
-                      {/* Answer input */}
+                      <div className="space-y-2">
+                        <label className="text-sm font-medium text-foreground">
+                          Respuesta
+                        </label>
+                        {question.options && question.options.length > 0 ? (
+                          <SimpleSelect
+                            options={question.options.map((opt) => ({
+                              value: opt,
+                              label: opt,
+                            }))}
+                            value={bulkEditForms[question.id]?.answer || ""}
+                            onChange={(value) =>
+                              updateBulkForm(question.id!, "answer", value)
+                            }
+                            placeholder="Seleccionar respuesta..."
+                          />
+                        ) : (
+                          <input
+                            type="text"
+                            value={bulkEditForms[question.id]?.answer || ""}
+                            onChange={(e) =>
+                              updateBulkForm(question.id!, "answer", e.target.value)
+                            }
+                            className="w-full rounded-lg border border-border bg-input px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+                            placeholder="Escribe tu respuesta..."
+                          />
+                        )}
+                      </div>
+
+                      <div className="space-y-2">
+                        <label className="text-sm font-medium text-foreground">
+                          Alcance
+                        </label>
+                        <RadioGroup
+                          options={scopeOptions}
+                          value={bulkEditForms[question.id]?.scope || FormQuestionScope.Provider}
+                          onChange={(value) =>
+                            updateBulkForm(question.id!, "scope", value)
+                          }
+                          direction="horizontal"
+                          size="sm"
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Single Edit Mode */}
+                  {!bulkEditMode && editingId === question.id && (
+                    <div className="space-y-4">
                       <div className="space-y-2">
                         <label className="text-sm font-medium text-foreground">
                           Respuesta
@@ -268,7 +457,6 @@ export function ConfigurationQuestionsPage() {
                         )}
                       </div>
 
-                      {/* Scope selection */}
                       <div className="space-y-2">
                         <label className="text-sm font-medium text-foreground">
                           Alcance de la respuesta
@@ -284,7 +472,6 @@ export function ConfigurationQuestionsPage() {
                         />
                       </div>
 
-                      {/* Actions */}
                       <div className="flex gap-2 pt-2">
                         <Button
                           onClick={() => saveAnswer(question.id!)}
@@ -307,7 +494,10 @@ export function ConfigurationQuestionsPage() {
                         </Button>
                       </div>
                     </div>
-                  ) : (
+                  )}
+
+                  {/* View Mode */}
+                  {!bulkEditMode && editingId !== question.id && (
                     <div className="flex items-center justify-between">
                       <div>
                         {question.answer ? (
@@ -349,6 +539,34 @@ export function ConfigurationQuestionsPage() {
               </div>
             </div>
           ))}
+
+          {/* Save All Button - Fixed at bottom in bulk edit mode */}
+          {bulkEditMode && (
+            <div className="sticky bottom-4 flex justify-center">
+              <div className="rounded-xl border bg-card p-4 shadow-lg flex items-center gap-4">
+                <span className="text-sm text-muted-foreground">
+                  {changedCount} pregunta{changedCount !== 1 ? "s" : ""} con cambios
+                </span>
+                <Button
+                  onClick={saveAllAnswers}
+                  disabled={savingAll || changedCount === 0}
+                  size="lg"
+                >
+                  {savingAll ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                      Guardando {saveProgress.current}/{saveProgress.total}...
+                    </>
+                  ) : (
+                    <>
+                      <Save className="h-4 w-4 mr-2" />
+                      Guardar todas ({changedCount})
+                    </>
+                  )}
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>

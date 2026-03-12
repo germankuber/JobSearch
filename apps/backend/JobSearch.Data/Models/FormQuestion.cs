@@ -14,9 +14,10 @@ public enum FormFieldType
 
 public enum FormQuestionStatus
 {
-    Pending,    // Question discovered, waiting for user to provide answer
-    Answered,   // User provided an answer
-    Skipped     // User decided to skip this question
+    Pending,        // Question discovered, waiting for user to provide answer
+    Answered,       // User provided an answer
+    Skipped,        // User decided to skip this question
+    AnswerInvalid   // Answer provided but LinkedIn validation failed
 }
 
 public enum FormQuestionScope
@@ -41,6 +42,11 @@ public class FormQuestion
     public FormFieldType FieldType { get; set; } = FormFieldType.Unknown;
 
     /// <summary>
+    /// Whether this field is required to submit the form
+    /// </summary>
+    public bool IsRequired { get; set; } = true;
+
+    /// <summary>
     /// JSON array of options for select/radio fields. E.g., ["Yes", "No"]
     /// </summary>
     public string? Options { get; set; }
@@ -62,6 +68,12 @@ public class FormQuestion
     /// Scope of the question: Unset (default), Provider (global), or Configuration (specific)
     /// </summary>
     public FormQuestionScope Scope { get; set; } = FormQuestionScope.Unset;
+
+    /// <summary>
+    /// LinkedIn validation error message when the answer doesn't match the expected format
+    /// </summary>
+    [MaxLength(500)]
+    public string? ValidationError { get; set; }
 
     /// <summary>
     /// The provider this question belongs to (when Scope is Provider)

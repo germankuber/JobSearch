@@ -23,11 +23,14 @@ export function ConfigurationsPage() {
     setExecutingId(id);
     try {
       const response = await apiClient.executeConfiguration(id);
-      if (!response.success) {
-        setError(response.error || "Error al ejecutar la configuración");
+      if (response.success && response.processId) {
+        // Navigate to the stream page to watch progress in real-time
+        navigate(`/processes/${response.processId}/stream`);
+      } else {
+        setError(response.error || "Error al ejecutar la configuracion");
       }
     } catch (err) {
-      setError("Error al ejecutar la configuración");
+      setError("Error al ejecutar la configuracion");
       console.error(err);
     } finally {
       setExecutingId(null);

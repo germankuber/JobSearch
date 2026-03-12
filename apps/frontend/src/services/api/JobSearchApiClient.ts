@@ -33,6 +33,8 @@ export interface IJobSearchApiClient {
     getProcessesByConfiguration(configurationId: string, status?: JobApplicationProcessStatus | null | undefined, pageNumber?: number | null | undefined, pageSize?: number | null | undefined): Promise<GetProcessesByConfigurationResponse>;
 
     getAppliedJobsByProcess(processId: string, pageNumber?: number | null | undefined, pageSize?: number | null | undefined, status?: AppliedJobStatus | null | undefined, jobTitle?: string | null | undefined, company?: string | null | undefined): Promise<GetAppliedJobsResponse>;
+
+    streamProcessEvents(processId: string): Promise<void>;
 }
 
 export class JobSearchApiClient implements IJobSearchApiClient {
@@ -556,6 +558,40 @@ export class JobSearchApiClient implements IJobSearchApiClient {
         }
         return Promise.resolve<GetAppliedJobsResponse>(null as any);
     }
+
+    streamProcessEvents(processId: string, signal?: AbortSignal): Promise<void> {
+        let url_ = this.baseUrl + "/api/processes/{processId}/stream";
+        if (processId === undefined || processId === null)
+            throw new Error("The parameter 'processId' must be defined.");
+        url_ = url_.replace("{processId}", encodeURIComponent("" + processId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            signal,
+            headers: {
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processStreamProcessEvents(_response);
+        });
+    }
+
+    protected processStreamProcessEvents(response: Response): Promise<void> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            return;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<void>(null as any);
+    }
 }
 
 export class GetAllProvidersResponse implements IGetAllProvidersResponse {
@@ -768,6 +804,7 @@ export interface IConfigurationDto {
 
 export class ExecuteConfigurationResponse implements IExecuteConfigurationResponse {
     success?: boolean;
+    processId?: string | undefined;
     message?: string | undefined;
     error?: string | undefined;
 
@@ -783,6 +820,7 @@ export class ExecuteConfigurationResponse implements IExecuteConfigurationRespon
     init(_data?: any) {
         if (_data) {
             this.success = _data["success"];
+            this.processId = _data["processId"];
             this.message = _data["message"];
             this.error = _data["error"];
         }
@@ -798,6 +836,7 @@ export class ExecuteConfigurationResponse implements IExecuteConfigurationRespon
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
         data["success"] = this.success;
+        data["processId"] = this.processId;
         data["message"] = this.message;
         data["error"] = this.error;
         return data;
@@ -806,6 +845,7 @@ export class ExecuteConfigurationResponse implements IExecuteConfigurationRespon
 
 export interface IExecuteConfigurationResponse {
     success?: boolean;
+    processId?: string | undefined;
     message?: string | undefined;
     error?: string | undefined;
 }
@@ -1373,6 +1413,7 @@ export enum FormQuestionStatus {
     Pending = "Pending",
     Answered = "Answered",
     Skipped = "Skipped",
+    AnswerInvalid = "AnswerInvalid",
 }
 
 export class AnswerFormQuestionRequest implements IAnswerFormQuestionRequest {
