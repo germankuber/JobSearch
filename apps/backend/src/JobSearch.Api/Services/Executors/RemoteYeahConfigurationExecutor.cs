@@ -2,6 +2,7 @@ using JobSearch.Api.Interfaces;
 using JobSearch.Api.Services.Browser;
 using JobSearch.Api.Services.Executors.ExternalJobSites;
 using JobSearch.Api.Services.JobProcessing;
+using JobSearch.Data;
 using JobSearch.Data.Models;
 
 namespace JobSearch.Api.Services.Executors;
@@ -16,6 +17,7 @@ public static class RemoteYeahSelectors
 
 public class RemoteYeahConfigurationExecutor(
     IBrowserAutomation browser,
+    ApplicationDbContext dbContext,
     IJobFilteringService jobFilteringService,
     IJobProcessingTracker tracker,
     IExternalJobApplicationHandlerFactory externalHandlerFactory,
@@ -23,6 +25,7 @@ public class RemoteYeahConfigurationExecutor(
     IStructuredLogger<RemoteYeahConfigurationExecutor> logger) : IConfigurationExecutor
 {
     private const string RemoteYeahBaseUrl = "https://remoteyeah.com/";
+    private const int MaxPages = 10;
 
     public async Task<ExecutionResult> ExecuteAsync(Process process, CancellationToken cancellationToken)
     {
@@ -68,86 +71,100 @@ public class RemoteYeahConfigurationExecutor(
                 // Continue with new jobs even if pending jobs processing fails
             }
 
-            // Navigate to RemoteYeah search URL
-            var searchUrl = BuildSearchUrl(remoteYeahConfig);
-            logger.LogInformationEvent("remoteyeah", "navigating_to_search",
-                ("Url", searchUrl));
+            // Build base search URL
+            var baseSearchUrl = BuildSearchUrl(remoteYeahConfig);
+            var totalJobsProcessed = 0;
+            var currentPage = 1;
+            var hasMorePages = true;
 
-            await page.NavigateAsync(searchUrl, cancellationToken);
-            await page.WaitAsync(3000, cancellationToken);
-
-            // Get all job URLs from href attributes
-            var jobHrefs = await page.GetAllAttributeValuesAsync(RemoteYeahSelectors.JobCardTitle, "href", cancellationToken);
-
-            logger.LogInformationEvent("remoteyeah", "jobs_found",
-                ("Count", jobHrefs.Count));
-
-            if (jobHrefs.Count == 0)
+            // Process pages
+            while (hasMorePages && currentPage <= MaxPages)
             {
-                await tracker.PublishProcessCompletedAsync("No jobs found for this search", cancellationToken: cancellationToken);
-                return new ExecutionResult(true, Message: "No jobs found for this search");
-            }
+                var currentSearchUrl = currentPage == 1
+                    ? baseSearchUrl
+                    : $"{baseSearchUrl}/page/{currentPage}#jobs";
 
-            // Build full URLs
-            var jobUrls = jobHrefs
-                .Select(href => string.IsNullOrEmpty(href)
-                    ? null
-                    : href.StartsWith("http")
-                        ? href
-                        : $"{RemoteYeahBaseUrl.TrimEnd('/')}{href}")
-                .Where(url => url != null)
-                .Cast<string>()
-                .ToList();
+                logger.LogInformationEvent("remoteyeah", "navigating_to_page",
+                    ("Page", currentPage),
+                    ("Url", currentSearchUrl));
 
-            // Filter already applied jobs using shared service
-            var filterResult = await jobFilteringService.FilterAlreadyAppliedAsync(jobUrls, cancellationToken);
+                await page.NavigateAsync(currentSearchUrl, cancellationToken);
+                await page.WaitAsync(3000, cancellationToken);
 
-            logger.LogInformationEvent("remoteyeah", "jobs_filtered",
-                ("TotalJobs", jobUrls.Count),
-                ("AlreadyApplied", filterResult.AlreadyAppliedCount),
-                ("ToProcess", filterResult.UnprocessedJobs.Count));
+                // Get all job URLs from href attributes
+                var jobHrefs = await page.GetAllAttributeValuesAsync(RemoteYeahSelectors.JobCardTitle, "href", cancellationToken);
 
-            if (filterResult.UnprocessedJobs.Count == 0)
-            {
-                // Re-initialize with initial skipped count
-                tracker.Initialize(process.Id, filterResult.AlreadyAppliedCount);
-                await tracker.PublishProcessCompletedAsync($"All {jobUrls.Count} jobs already applied", cancellationToken: cancellationToken);
-                return new ExecutionResult(true, Message: $"All {jobUrls.Count} jobs already applied");
-            }
+                logger.LogInformationEvent("remoteyeah", "page_jobs_found",
+                    ("Page", currentPage),
+                    ("Count", jobHrefs.Count));
 
-            // Re-initialize tracker with initial skipped count
-            tracker.Initialize(process.Id, filterResult.AlreadyAppliedCount);
-
-            // Process each unapplied job
-            foreach (var job in filterResult.UnprocessedJobs)
-            {
-                try
+                if (jobHrefs.Count == 0)
                 {
-                    await ProcessSingleJobAsync(page, job, searchUrl, configuration, process, cancellationToken);
+                    logger.LogInformationEvent("remoteyeah", "no_more_jobs_on_page",
+                        ("Page", currentPage));
+                    hasMorePages = false;
+                    break;
                 }
-                catch (Exception ex)
-                {
-                    logger.LogWarningEvent("remoteyeah", "job_processing_error",
-                        ("Index", job.Index),
-                        ("Url", job.Url),
-                        ("Error", ex.Message));
 
-                    await tracker.RecordResultAsync(new JobResult(JobResultType.Error, Error: ex.Message), cancellationToken);
+                // Build full URLs
+                var jobUrls = jobHrefs
+                    .Select(href => string.IsNullOrEmpty(href)
+                        ? null
+                        : href.StartsWith("http")
+                            ? href
+                            : $"{RemoteYeahBaseUrl.TrimEnd('/')}{href}")
+                    .Where(url => url != null)
+                    .Cast<string>()
+                    .ToList();
+
+                // Filter already applied jobs using shared service
+                var filterResult = await jobFilteringService.FilterAlreadyAppliedAsync(jobUrls, cancellationToken);
+
+                logger.LogInformationEvent("remoteyeah", "page_jobs_filtered",
+                    ("Page", currentPage),
+                    ("TotalJobs", jobUrls.Count),
+                    ("AlreadyApplied", filterResult.AlreadyAppliedCount),
+                    ("ToProcess", filterResult.UnprocessedJobs.Count));
+
+                // Process each unapplied job on this page
+                foreach (var job in filterResult.UnprocessedJobs)
+                {
+                    try
+                    {
+                        await ProcessSingleJobAsync(page, job, currentSearchUrl, configuration, process, cancellationToken);
+                        totalJobsProcessed++;
+                    }
+                    catch (Exception ex)
+                    {
+                        logger.LogWarningEvent("remoteyeah", "job_processing_error",
+                            ("Page", currentPage),
+                            ("Index", job.Index),
+                            ("Url", job.Url),
+                            ("Error", ex.Message));
+
+                        await tracker.RecordResultAsync(new JobResult(JobResultType.Error, Error: ex.Message), cancellationToken);
+                    }
                 }
+
+                // Move to next page
+                currentPage++;
             }
 
             // Final summary
             logger.LogInformationEvent("remoteyeah", "processing_completed",
+                ("TotalPages", currentPage - 1),
+                ("TotalJobsProcessed", totalJobsProcessed),
                 ("AppliedCount", tracker.AppliedCount),
                 ("SkippedCount", tracker.SkippedCount),
                 ("NeedsAnswersCount", tracker.NeedsAnswersCount),
+                ("NotSupportedCount", tracker.NotSupportedCount),
                 ("ErrorCount", tracker.ErrorCount));
 
             await tracker.PublishProcessCompletedAsync(cancellationToken: cancellationToken);
 
             return new ExecutionResult(
                 true,
-                Message: $"Processed {filterResult.UnprocessedJobs.Count} jobs: {tracker.AppliedCount} applied, {tracker.NeedsAnswersCount} need answers");
+                Message: $"Processed {totalJobsProcessed} jobs across {currentPage - 1} pages: {tracker.AppliedCount} applied, {tracker.NeedsAnswersCount} need answers, {tracker.NotSupportedCount} not supported");
         }
         catch (Exception ex)
         {
@@ -229,10 +246,28 @@ public class RemoteYeahConfigurationExecutor(
 
             if (handler == null)
             {
+                var domain = new Uri(externalUrl).Host;
                 logger.LogWarningEvent("remoteyeah", "no_handler_for_domain",
-                    ("Url", externalUrl));
+                    ("Url", externalUrl),
+                    ("Domain", domain));
+
+                // Save the job with NotSupported status so we can track it
+                var unsupportedJob = new AppliedJob
+                {
+                    Url = externalUrl,
+                    UrlHash = AppliedJob.ComputeUrlHash(externalUrl),
+                    JobTitle = jobTitle?.Trim(),
+                    Company = company?.Trim(),
+                    Status = AppliedJobStatus.NotSupported,
+                    Error = $"No handler for domain: {domain}",
+                    ProcessId = process.Id
+                };
+
+                dbContext.AppliedJobs.Add(unsupportedJob);
+                await dbContext.SaveChangesAsync(cancellationToken);
+
                 await tracker.RecordResultAsync(
-                    new JobResult(JobResultType.Skipped, Message: $"No handler for domain: {new Uri(externalUrl).Host}"),
+                    new JobResult(JobResultType.NotSupported, unsupportedJob, $"Platform not supported: {domain}"),
                     cancellationToken);
                 return;
             }

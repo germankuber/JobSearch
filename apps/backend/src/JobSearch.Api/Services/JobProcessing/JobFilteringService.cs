@@ -13,11 +13,12 @@ public class JobFilteringService(ApplicationDbContext dbContext) : IJobFiltering
         var urlList = jobUrls.ToList();
         var urlHashes = urlList.Select(AppliedJob.ComputeUrlHash).ToList();
 
-        // Get already applied jobs from DB
+        // Get already applied or unsupported jobs from DB
         var appliedHashes = await dbContext.AppliedJobs
             .Where(aj => urlHashes.Contains(aj.UrlHash))
             .Where(aj => aj.Status == AppliedJobStatus.Applied ||
-                         aj.Status == AppliedJobStatus.AlreadyApplied)
+                         aj.Status == AppliedJobStatus.AlreadyApplied ||
+                         aj.Status == AppliedJobStatus.NotSupported)
             .Select(aj => aj.UrlHash)
             .ToHashSetAsync(cancellationToken);
 
