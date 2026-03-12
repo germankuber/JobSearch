@@ -4,15 +4,10 @@ public static class LinkedinSelectors
 {
     // Job search and navigation
     public const string JobListItem = "li[data-occludable-job-id]";
-    public const string JobCardLink = ".job-card-container__link";
     public const string JobTitle = ".job-details-jobs-unified-top-card__job-title";
     public const string Company = ".job-details-jobs-unified-top-card__company-name";
     public const string EasyApplyButton = ".jobs-apply-button--top-card .jobs-apply-button";
     public const string AlreadyApplied = ".artdeco-inline-feedback--success";
-
-    // Pagination
-    public const string PaginationNextButton = ".jobs-search-pagination__button--next";
-    public const string PaginationContainer = ".jobs-search-pagination";
 
     // Modal
     public const string Modal = ".jobs-easy-apply-modal";

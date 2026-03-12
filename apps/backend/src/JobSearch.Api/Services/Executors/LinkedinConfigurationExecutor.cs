@@ -185,10 +185,9 @@ public class LinkedinConfigurationExecutor(
     private record PendingJobsResult(int AppliedCount, int StillNeedsAnswersCount);
 
     /// <summary>
-    /// Finds the first job index on the current page that hasn't been processed yet.
-    /// Returns -1 if all jobs have been processed.
+    /// Gets all unprocessed job URLs from the search results page.
     /// </summary>
-    private async Task<int> FindFirstUnprocessedJobIndexAsync(
+    private async Task<List<string>> GetUnprocessedJobUrlsAsync(
         BrowserPage page,
         CancellationToken cancellationToken)
     {
@@ -199,12 +198,12 @@ public class LinkedinConfigurationExecutor(
             cancellationToken);
 
         if (jobIds.Count == 0)
-            return -1;
+            return [];
 
         logger.LogInformationEvent("linkedin", "scanning_jobs_on_page",
             ("TotalJobs", jobIds.Count));
 
-        // Build URLs for each job and compute hashes
+        // Build URLs for each job
         var currentUrl = await page.GetUrlAsync(cancellationToken);
         var baseUrl = currentUrl.Split('?')[0];
         var queryParams = currentUrl.Contains('?') ? currentUrl.Split('?')[1] : "";
@@ -214,12 +213,12 @@ public class LinkedinConfigurationExecutor(
             queryParams.Split('&')
                 .Where(p => !p.StartsWith("currentJobId=")));
 
-        var jobUrlHashes = jobIds.Select(jobId =>
-        {
-            var jobUrl = $"{baseUrl}?currentJobId={jobId}" +
-                (string.IsNullOrEmpty(paramsWithoutJobId) ? "" : $"&{paramsWithoutJobId}");
-            return AppliedJob.ComputeUrlHash(jobUrl);
-        }).ToList();
+        var jobUrls = jobIds.Select(jobId =>
+            $"{baseUrl}?currentJobId={jobId}" +
+            (string.IsNullOrEmpty(paramsWithoutJobId) ? "" : $"&{paramsWithoutJobId}"))
+            .ToList();
+
+        var jobUrlHashes = jobUrls.Select(AppliedJob.ComputeUrlHash).ToList();
 
         // Query DB for which jobs we've already processed (Applied or AlreadyApplied)
         var processedHashes = await dbContext.AppliedJobs
@@ -227,28 +226,24 @@ public class LinkedinConfigurationExecutor(
             .Where(aj => aj.Status == AppliedJobStatus.Applied ||
                          aj.Status == AppliedJobStatus.AlreadyApplied)
             .Select(aj => aj.UrlHash)
-            .ToListAsync(cancellationToken);
+            .ToHashSetAsync(cancellationToken);
 
-        var processedHashSet = processedHashes.ToHashSet();
-
-        // Find first unprocessed job
-        for (var i = 0; i < jobUrlHashes.Count; i++)
+        // Filter to unprocessed jobs only
+        var unprocessedUrls = new List<string>();
+        for (var i = 0; i < jobUrls.Count; i++)
         {
-            if (!processedHashSet.Contains(jobUrlHashes[i]))
+            if (!processedHashes.Contains(jobUrlHashes[i]))
             {
-                logger.LogInformationEvent("linkedin", "found_first_unprocessed_job",
-                    ("Index", i),
-                    ("JobId", jobIds[i]),
-                    ("AlreadyProcessedCount", i));
-                return i;
+                unprocessedUrls.Add(jobUrls[i]);
             }
         }
 
-        logger.LogInformationEvent("linkedin", "all_jobs_already_processed",
+        logger.LogInformationEvent("linkedin", "unprocessed_jobs_filtered",
             ("TotalJobs", jobIds.Count),
-            ("ProcessedCount", processedHashSet.Count));
+            ("ProcessedCount", processedHashes.Count),
+            ("UnprocessedCount", unprocessedUrls.Count));
 
-        return -1; // All jobs processed
+        return unprocessedUrls;
     }
 
     private async Task<PendingJobsResult> ProcessPendingJobsAsync(
@@ -309,36 +304,26 @@ public class LinkedinConfigurationExecutor(
         return new PendingJobsResult(appliedCount, stillNeedsAnswersCount);
     }
 
-    private async Task<JobProcessResult> ProcessJobAtIndexAsync(
-        BrowserPage page,
-        int jobIndex,
-        JobApplicationProcess process,
-        CancellationToken cancellationToken)
-    {
-        try
-        {
-            // Click job card at index
-            await page.ClickNthAsync(LinkedinSelectors.JobCardLink, jobIndex, cancellationToken);
-            await page.WaitAsync(2000, cancellationToken);
-
-            var jobUrl = await page.GetUrlAsync(cancellationToken);
-            return await ProcessCurrentJobAsync(page, process, jobUrl, cancellationToken);
-        }
-        catch (Exception ex)
-        {
-            logger.LogWarningEvent("linkedin", "error_processing_job_at_index",
-                ("Index", jobIndex),
-                ("Error", ex.Message));
-            return new JobProcessResult(JobProcessStatus.Error, ex.Message);
-        }
-    }
-
     private async Task<JobProcessResult> ProcessCurrentJobAsync(
         BrowserPage page,
         JobApplicationProcess process,
         string jobUrl,
         CancellationToken cancellationToken)
     {
+        // FIRST: Check if already processed by URL hash - before any page interaction
+        var urlHash = AppliedJob.ComputeUrlHash(jobUrl);
+        var existingJob = await dbContext.AppliedJobs
+            .FirstOrDefaultAsync(aj => aj.UrlHash == urlHash, cancellationToken);
+
+        if (existingJob?.Status == AppliedJobStatus.Applied ||
+            existingJob?.Status == AppliedJobStatus.AlreadyApplied)
+        {
+            logger.LogInformationEvent("linkedin", "job_already_processed_in_db",
+                ("Url", jobUrl),
+                ("Status", existingJob.Status.ToString()));
+            return new JobProcessResult(JobProcessStatus.AlreadyApplied);
+        }
+
         // Extract job title and company
         var jobTitle = await page.GetTextContentAsync(LinkedinSelectors.JobTitle, cancellationToken);
         var company = await page.GetTextContentAsync(LinkedinSelectors.Company, cancellationToken);
@@ -351,23 +336,10 @@ public class LinkedinConfigurationExecutor(
             ("Company", company ?? "Unknown"),
             ("Url", jobUrl));
 
-        // Compute hash once for the job URL
-        var urlHash = AppliedJob.ComputeUrlHash(jobUrl);
-
-        // Check if already applied in our DB
-        var existingJob = await dbContext.AppliedJobs
-            .FirstOrDefaultAsync(aj => aj.UrlHash == urlHash, cancellationToken);
-
-        if (existingJob?.Status == AppliedJobStatus.Applied)
-        {
-            logger.LogInformationEvent("linkedin", "job_already_applied_in_db",
-                ("JobTitle", jobTitle ?? "Unknown"));
-            return new JobProcessResult(JobProcessStatus.AlreadyApplied);
-        }
-
         // Check if already applied on LinkedIn (shows "Applied X minutes ago")
-        var alreadyAppliedOnLinkedin = await page.IsVisibleAsync(LinkedinSelectors.AlreadyApplied, cancellationToken);
-        if (alreadyAppliedOnLinkedin)
+        // Use CountAsync instead of IsVisibleAsync to avoid strict mode violations
+        var alreadyAppliedCount = await page.CountAsync(LinkedinSelectors.AlreadyApplied, cancellationToken);
+        if (alreadyAppliedCount > 0)
         {
             logger.LogInformationEvent("linkedin", "already_applied_on_linkedin",
                 ("JobTitle", jobTitle ?? "Unknown"),
