@@ -21,7 +21,7 @@ public static class AshbyStateSelectors
 
     // Application form page selectors
     public const string FormContainer = "div.ashby-application-form-container";
-    public const string FieldEntry = "div.ashby-application-form-field-entry";
+    public const string FieldEntry = ".ashby-application-form-field-entry, ._fieldEntry_17tft_29";
     public const string SubmitButton = "button.ashby-application-form-submit-button";
 
     // Autofill selectors

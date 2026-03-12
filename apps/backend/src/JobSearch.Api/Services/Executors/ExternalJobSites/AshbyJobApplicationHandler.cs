@@ -211,6 +211,7 @@ public class AshbyJobApplicationHandler(
                 return new ExternalApplicationResult(
                     true,
                     NeedsAnswers: true,
+                    AppliedJob: appliedJob,
                     Message: $"Form has {unansweredQuestions.Count} questions that need answers");
             }
 
@@ -443,36 +444,272 @@ public class AshbyJobApplicationHandler(
 
     private async Task<string?> GetFieldValueAsync(BrowserPage page, int fieldIndex, FormFieldType fieldType, CancellationToken cancellationToken)
     {
-        var fieldSelector = $"{AshbyStateSelectors.FieldEntry}:nth-child({fieldIndex + 1})";
+        // Use JavaScript-based indexing (querySelectorAll[index]) instead of :nth-child which doesn't work with composite selectors
+        var fieldSelector = AshbyStateSelectors.FieldEntry;
 
         return fieldType switch
         {
             FormFieldType.TextArea => await page.EvaluateAsync<string?>(
-                $"document.querySelector(\"{fieldSelector} textarea\")?.value || ''", cancellationToken),
+                $"document.querySelectorAll(\"{fieldSelector}\")[{fieldIndex}]?.querySelector(\"textarea\")?.value || ''", cancellationToken),
             FormFieldType.Select => await page.EvaluateAsync<string?>(
-                $"document.querySelector(\"{fieldSelector} select\")?.value || ''", cancellationToken),
+                $"document.querySelectorAll(\"{fieldSelector}\")[{fieldIndex}]?.querySelector(\"select\")?.value || ''", cancellationToken),
+            FormFieldType.Radio => await GetRadioOrYesNoValueAsync(page, fieldSelector, fieldIndex, cancellationToken),
+            FormFieldType.Checkbox => await page.EvaluateAsync<string?>(
+                $"(() => {{ const field = document.querySelectorAll(\"{fieldSelector}\")[{fieldIndex}]; const checked = field?.querySelectorAll(\"input[type='checkbox']:checked\"); return checked?.length > 0 ? 'checked' : ''; }})()", cancellationToken),
+            FormFieldType.Autocomplete => await page.EvaluateAsync<string?>(
+                $"document.querySelectorAll(\"{fieldSelector}\")[{fieldIndex}]?.querySelector(\"input[role='combobox'], input[aria-autocomplete='list']\")?.value || ''", cancellationToken),
             _ => await page.EvaluateAsync<string?>(
-                $"document.querySelector(\"{fieldSelector} input[type='text'], {fieldSelector} input[type='email'], {fieldSelector} input[type='tel'], {fieldSelector} input[type='url']\")?.value || ''", cancellationToken)
+                $"document.querySelectorAll(\"{fieldSelector}\")[{fieldIndex}]?.querySelector(\"input[type='text'], input[type='email'], input[type='tel'], input[type='url']\")?.value || ''", cancellationToken)
         };
+    }
+
+    private async Task<string?> GetRadioOrYesNoValueAsync(BrowserPage page, string fieldSelector, int fieldIndex, CancellationToken cancellationToken)
+    {
+        // Check for Yes/No button or radio using JavaScript with proper indexing
+        return await page.EvaluateAsync<string?>(
+            $@"(() => {{
+                const field = document.querySelectorAll(""{fieldSelector}"")[{fieldIndex}];
+                if (!field) return '';
+
+                // Check for Yes/No buttons first
+                const yesNoContainer = field.querySelector(""._yesno_17tft_149"");
+                if (yesNoContainer) {{
+                    const selected = field.querySelector(""._option_y2cw4_33[aria-pressed='true'], ._option_y2cw4_33._selected_y2cw4_53"");
+                    return selected?.innerText?.trim() || '';
+                }}
+
+                // Standard radio buttons
+                const checked = field.querySelector(""input[type='radio']:checked"");
+                if (checked) {{
+                    const label = document.querySelector(""label[for='"" + checked.id + ""']"");
+                    return label?.innerText?.trim() || checked.value || '';
+                }}
+
+                return '';
+            }})()", cancellationToken);
     }
 
     private async Task FillFieldAsync(BrowserPage page, int fieldIndex, FormFieldType fieldType, string value, CancellationToken cancellationToken)
     {
-        var fieldSelector = $"{AshbyStateSelectors.FieldEntry}:nth-child({fieldIndex + 1})";
+        var fieldSelector = AshbyStateSelectors.FieldEntry;
 
         switch (fieldType)
         {
             case FormFieldType.TextArea:
-                await page.FillAsync($"{fieldSelector} textarea", value, cancellationToken);
+                await page.FillInsideNthAsync(fieldSelector, fieldIndex, "textarea", value, cancellationToken);
                 break;
             case FormFieldType.Select:
-                await page.SelectOptionAsync($"{fieldSelector} select", value, cancellationToken);
+                await page.SelectOptionInsideNthAsync(fieldSelector, fieldIndex, "select", value, cancellationToken);
+                break;
+            case FormFieldType.Radio:
+                await FillRadioOrYesNoAsync(page, fieldSelector, fieldIndex, value, cancellationToken);
+                break;
+            case FormFieldType.Checkbox:
+                await FillCheckboxAsync(page, fieldSelector, fieldIndex, value, cancellationToken);
+                break;
+            case FormFieldType.Autocomplete:
+                await FillAutocompleteAsync(page, fieldSelector, fieldIndex, value, cancellationToken);
                 break;
             default:
-                // Text, Email, Tel, URL inputs
-                var inputSelector = $"{fieldSelector} input[type='text'], {fieldSelector} input[type='email'], {fieldSelector} input[type='tel'], {fieldSelector} input[type='url']";
-                await page.FillAsync(inputSelector, value, cancellationToken);
+                // Text, Email, Tel, URL inputs - try each type
+                var textInputSelector = "input[type='text'], input[type='email'], input[type='tel'], input[type='url'], input:not([type])";
+                await page.FillInsideNthAsync(fieldSelector, fieldIndex, textInputSelector, value, cancellationToken);
                 break;
+        }
+    }
+
+    private async Task FillRadioOrYesNoAsync(BrowserPage page, string fieldSelector, int fieldIndex, string value, CancellationToken cancellationToken)
+    {
+        var escapedValue = value.Replace("\\", "\\\\").Replace("\"", "\\\"").ToLowerInvariant();
+
+        await page.EvaluateAsync(
+            $@"(() => {{
+                const field = document.querySelectorAll(""{fieldSelector}"")[{fieldIndex}];
+                if (!field) return;
+
+                // Check for Yes/No buttons first
+                const yesNoContainer = field.querySelector(""._yesno_17tft_149"");
+                if (yesNoContainer) {{
+                    const buttons = field.querySelectorAll(""._option_y2cw4_33"");
+                    const targetValue = ""{escapedValue}"";
+                    for (const btn of buttons) {{
+                        const btnText = btn.innerText?.trim()?.toLowerCase() || '';
+                        if (btnText === targetValue || btnText.includes(targetValue) || targetValue.includes(btnText)) {{
+                            btn.click();
+                            return;
+                        }}
+                    }}
+                    return;
+                }}
+
+                // Standard radio buttons
+                const radios = field.querySelectorAll(""input[type='radio']"");
+                const targetValue = ""{escapedValue}"";
+                for (const radio of radios) {{
+                    const label = document.querySelector(""label[for='"" + radio.id + ""']"");
+                    const labelText = label?.innerText?.trim()?.toLowerCase() || '';
+                    const radioValue = radio.value?.toLowerCase() || '';
+                    if (labelText === targetValue || radioValue === targetValue || labelText.includes(targetValue) || targetValue.includes(labelText)) {{
+                        radio.click();
+                        return;
+                    }}
+                }}
+            }})()", cancellationToken);
+
+        logger.LogInformationEvent("ashby", "radio_or_yesno_filled",
+            ("FieldIndex", fieldIndex),
+            ("Value", value));
+    }
+
+    private async Task FillCheckboxAsync(BrowserPage page, string fieldSelector, int fieldIndex, string value, CancellationToken cancellationToken)
+    {
+        // Handle both single checkbox (yes/no/I agree) and multiple checkbox (LinkedIn, Google)
+        var lowerValue = value.ToLowerInvariant().Trim();
+
+        // Check if it's a simple yes/no/agree type
+        var isSimpleAffirmative = lowerValue is "yes" or "true" or "checked" or "1" or "si" or "sí" or "i agree" or "agree";
+
+        if (isSimpleAffirmative)
+        {
+            // Single checkbox - just check the first one
+            await page.EvaluateAsync(
+                $@"(() => {{
+                    const field = document.querySelectorAll(""{fieldSelector}"")[{fieldIndex}];
+                    const checkbox = field?.querySelector(""input[type='checkbox']"");
+                    if (checkbox && !checkbox.checked) checkbox.click();
+                }})()", cancellationToken);
+        }
+        else
+        {
+            // Multiple checkboxes - value is comma-separated list of options to select
+            // e.g., "LinkedIn, Google" or "he/him/his, they/them/theirs"
+            var escapedValue = value.Replace("\\", "\\\\").Replace("\"", "\\\"");
+
+            await page.EvaluateAsync(
+                $@"(() => {{
+                    const field = document.querySelectorAll(""{fieldSelector}"")[{fieldIndex}];
+                    if (!field) return;
+
+                    const valuesToSelect = ""{escapedValue}"".split(',').map(v => v.trim().toLowerCase());
+                    const checkboxes = field.querySelectorAll(""input[type='checkbox']"");
+
+                    for (const checkbox of checkboxes) {{
+                        const label = document.querySelector(""label[for='"" + checkbox.id + ""']"");
+                        const labelText = label?.innerText?.trim()?.toLowerCase() || '';
+                        const checkboxName = checkbox.name?.toLowerCase() || '';
+
+                        // Check if this checkbox should be selected
+                        for (const targetValue of valuesToSelect) {{
+                            if (labelText === targetValue ||
+                                checkboxName === targetValue ||
+                                labelText.includes(targetValue) ||
+                                targetValue.includes(labelText)) {{
+                                if (!checkbox.checked) checkbox.click();
+                                break;
+                            }}
+                        }}
+                    }}
+                }})()", cancellationToken);
+        }
+
+        logger.LogInformationEvent("ashby", "checkbox_filled",
+            ("FieldIndex", fieldIndex),
+            ("Value", value));
+    }
+
+    private async Task FillAutocompleteAsync(BrowserPage page, string fieldSelector, int fieldIndex, string value, CancellationToken cancellationToken)
+    {
+        var escapedValue = value.Replace("\\", "\\\\").Replace("\"", "\\\"");
+        var lowerValue = escapedValue.ToLowerInvariant();
+
+        // Step 1: Click on the input to focus and potentially open dropdown
+        await page.EvaluateAsync(
+            $@"(() => {{
+                const field = document.querySelectorAll(""{fieldSelector}"")[{fieldIndex}];
+                const input = field?.querySelector(""input[role='combobox'], input[aria-autocomplete='list']"");
+                if (input) {{
+                    input.click();
+                    input.focus();
+                }}
+            }})()", cancellationToken);
+
+        await page.WaitAsync(200, cancellationToken);
+
+        // Step 2: Type the value to trigger search/filter (for dynamic autocompletes like Location)
+        await page.EvaluateAsync(
+            $@"(() => {{
+                const field = document.querySelectorAll(""{fieldSelector}"")[{fieldIndex}];
+                const input = field?.querySelector(""input[role='combobox'], input[aria-autocomplete='list']"");
+                if (input) {{
+                    input.value = ""{escapedValue}"";
+                    input.dispatchEvent(new Event('input', {{ bubbles: true }}));
+                    input.dispatchEvent(new Event('change', {{ bubbles: true }}));
+                }}
+            }})()", cancellationToken);
+
+        // Wait for API response / dropdown to populate
+        await page.WaitAsync(800, cancellationToken);
+
+        // Step 3: Try to find and click matching option in the listbox
+        var clicked = await page.EvaluateAsync<bool>(
+            $@"(() => {{
+                const field = document.querySelectorAll(""{fieldSelector}"")[{fieldIndex}];
+                const input = field?.querySelector(""input[role='combobox'], input[aria-autocomplete='list']"");
+                if (!input) return false;
+
+                const ariaControls = input.getAttribute('aria-controls');
+                if (!ariaControls) return false;
+
+                const listbox = document.getElementById(ariaControls);
+                if (!listbox) return false;
+
+                const options = listbox.querySelectorAll(""[role='option']"");
+                const targetValue = ""{lowerValue}"";
+
+                // First try exact match
+                for (const option of options) {{
+                    const optionText = option.innerText?.trim()?.toLowerCase() || '';
+                    if (optionText === targetValue) {{
+                        option.click();
+                        return true;
+                    }}
+                }}
+
+                // Then try partial match
+                for (const option of options) {{
+                    const optionText = option.innerText?.trim()?.toLowerCase() || '';
+                    if (optionText.includes(targetValue) || targetValue.includes(optionText)) {{
+                        option.click();
+                        return true;
+                    }}
+                }}
+
+                // Click first option if available (common for location searches)
+                if (options.length > 0) {{
+                    const firstOption = options[0];
+                    const firstText = firstOption.innerText?.trim() || '';
+                    if (firstText.length > 0) {{
+                        firstOption.click();
+                        return true;
+                    }}
+                }}
+
+                return false;
+            }})()", cancellationToken);
+
+        if (clicked)
+        {
+            logger.LogInformationEvent("ashby", "autocomplete_filled",
+                ("FieldIndex", fieldIndex),
+                ("Value", value));
+        }
+        else
+        {
+            // Leave the typed value - user can verify manually
+            logger.LogWarningEvent("ashby", "autocomplete_no_option_selected",
+                ("FieldIndex", fieldIndex),
+                ("Value", value),
+                ("Reason", "No matching option found in dropdown"));
         }
     }
 }

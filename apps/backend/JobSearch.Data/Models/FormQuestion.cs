@@ -9,6 +9,7 @@ public enum FormFieldType
     Radio,
     Checkbox,
     TextArea,
+    Autocomplete,
     Unknown
 }
 
