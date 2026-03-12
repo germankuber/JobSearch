@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Threading.Channels;
 using JobSearch.Api.Services.Events;
 
@@ -6,6 +7,12 @@ namespace JobSearch.Api.Features.Processes.StreamFeed;
 
 public static class Endpoint
 {
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        Converters = { new JsonStringEnumConverter() }
+    };
+
     public static void MapFeedStreamEndpoint(this IEndpointRouteBuilder app) =>
         app.MapGet("/api/processes/{processId:guid}/stream-feed", async (
             Guid processId,
@@ -24,10 +31,7 @@ public static class Endpoint
             {
                 await foreach (var evt in channel.Reader.ReadAllAsync(cancellationToken))
                 {
-                    var json = JsonSerializer.Serialize(evt, new JsonSerializerOptions
-                    {
-                        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
-                    });
+                    var json = JsonSerializer.Serialize(evt, JsonOptions);
 
                     await context.Response.WriteAsync($"data: {json}\n\n", cancellationToken);
                     await context.Response.Body.FlushAsync(cancellationToken);
