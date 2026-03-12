@@ -11,6 +11,7 @@ public enum JobProcessingEventType
     JobAlreadyApplied,
     JobSkipped,
     JobError,
+    JobNotSupported,
     PageChanged,
     ProcessCompleted
 }
@@ -32,6 +33,7 @@ public record JobProcessingEvent(
     int? AppliedCount = null,
     int? NeedsAnswersCount = null,
     int? SkippedCount = null,
+    int? NotSupportedCount = null,
     string? Message = null,
     string? Error = null)
 {

@@ -9,7 +9,8 @@ public enum JobResultType
     NeedsAnswers,
     AlreadyApplied,
     Skipped,
-    Error
+    Error,
+    NotSupported
 }
 
 public record JobResult(
@@ -24,6 +25,7 @@ public interface IJobProcessingTracker
     int SkippedCount { get; }
     int NeedsAnswersCount { get; }
     int ErrorCount { get; }
+    int NotSupportedCount { get; }
     int TotalProcessed { get; }
 
     /// <summary>

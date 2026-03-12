@@ -9,7 +9,8 @@ public enum AppliedJobStatus
     Applied,
     Error,
     AlreadyApplied,
-    NeedsAnswers
+    NeedsAnswers,
+    NotSupported
 }
 
 public class AppliedJob

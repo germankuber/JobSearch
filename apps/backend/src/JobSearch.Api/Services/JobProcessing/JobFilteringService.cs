@@ -46,4 +46,15 @@ public class JobFilteringService(ApplicationDbContext dbContext) : IJobFiltering
 
         return (isApplied, existingJob);
     }
+
+    public async Task<List<AppliedJob>> GetPendingJobsReadyToRetryAsync(CancellationToken cancellationToken) =>
+        await dbContext.AppliedJobs
+            .Include(aj => aj.AppliedJobQuestions)
+                .ThenInclude(ajq => ajq.FormQuestion)
+            .Where(aj => aj.Status == AppliedJobStatus.NeedsAnswers)
+            .Where(aj => aj.AppliedJobQuestions.Count > 0)
+            .Where(aj => aj.AppliedJobQuestions.All(q =>
+                q.FormQuestion.Status == FormQuestionStatus.Answered ||
+                q.FormQuestion.Status == FormQuestionStatus.Skipped))
+            .ToListAsync(cancellationToken);
 }

@@ -28,4 +28,10 @@ public interface IJobFilteringService
     Task<(bool IsApplied, AppliedJob? ExistingJob)> CheckIfAppliedAsync(
         string jobUrl,
         CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Gets jobs that have NeedsAnswers status but all their questions are now Answered or Skipped.
+    /// These jobs are ready to be retried.
+    /// </summary>
+    Task<List<AppliedJob>> GetPendingJobsReadyToRetryAsync(CancellationToken cancellationToken);
 }

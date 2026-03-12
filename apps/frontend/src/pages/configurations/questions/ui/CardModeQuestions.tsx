@@ -56,11 +56,12 @@ export function CardModeQuestions({
   const isLastQuestion = currentIndex === questions.length - 1;
   const progress = ((currentIndex + 1) / questions.length) * 100;
 
-  // Initialize answer from current question
+  // Initialize answer from current question - always default to Global (Provider) scope
   useEffect(() => {
     if (currentQuestion) {
       setAnswer(currentQuestion.answer || "");
-      setScope(currentQuestion.scope || FormQuestionScope.Provider);
+      // Always default to Global scope for faster filling
+      setScope(FormQuestionScope.Provider);
     }
   }, [currentQuestion]);
 
@@ -175,7 +176,7 @@ export function CardModeQuestions({
   }
 
   return (
-    <div className="flex flex-col items-center gap-6 max-w-4xl mx-auto px-4">
+    <div className="flex flex-col items-center gap-6 max-w-5xl mx-auto px-4 w-full">
       {/* Header with progress */}
       <div className="w-full flex items-center justify-between">
         <Button variant="ghost" size="sm" onClick={onExit}>
@@ -204,7 +205,7 @@ export function CardModeQuestions({
       </div>
 
       {/* Card container */}
-      <div className="w-full relative min-h-[500px]">
+      <div className="w-full relative min-h-[550px]">
         <AnimatePresence mode="wait" custom={direction}>
           <motion.div
             key={currentQuestion.id}
@@ -219,7 +220,7 @@ export function CardModeQuestions({
             }}
             className="absolute w-full"
           >
-            <div className="rounded-2xl border-2 border-primary/20 bg-card p-10 shadow-xl min-h-[450px] flex flex-col">
+            <div className="rounded-2xl border-2 border-primary/20 bg-card p-12 shadow-xl min-h-[500px] flex flex-col">
               {/* Question header */}
               <div className="flex items-center gap-3 mb-4">
                 <span className="inline-flex items-center rounded-full bg-primary/10 px-3 py-1 text-sm font-medium text-primary">
@@ -263,7 +264,7 @@ export function CardModeQuestions({
                     type="text"
                     value={answer}
                     onChange={(e) => setAnswer(e.target.value)}
-                    className="w-full rounded-xl border-2 border-border bg-input px-4 py-3 text-lg text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all"
+                    className="w-full rounded-xl border-2 border-border bg-input px-5 py-4 text-xl text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all"
                     placeholder="Escribe tu respuesta..."
                     autoFocus
                   />

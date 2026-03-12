@@ -19,6 +19,7 @@ public class RemoteYeahConfigurationExecutor(
     IJobFilteringService jobFilteringService,
     IJobProcessingTracker tracker,
     IExternalJobApplicationHandlerFactory externalHandlerFactory,
+    IPendingJobsProcessor pendingJobsProcessor,
     IStructuredLogger<RemoteYeahConfigurationExecutor> logger) : IConfigurationExecutor
 {
     private const string RemoteYeahBaseUrl = "https://remoteyeah.com/";
@@ -46,6 +47,26 @@ public class RemoteYeahConfigurationExecutor(
             await using var page = await browser.NewPageAsync(cancellationToken);
 
             logger.LogInformationEvent("remoteyeah", "browser_page_created");
+
+            // Process pending jobs that have all answers filled
+            try
+            {
+                var pendingResult = await pendingJobsProcessor.ProcessPendingJobsAsync(
+                    page,
+                    configuration.Id,
+                    process.Id,
+                    cancellationToken);
+
+                logger.LogInformationEvent("remoteyeah", "pending_jobs_processed",
+                    ("ProcessedCount", pendingResult.ProcessedCount),
+                    ("AppliedCount", pendingResult.AppliedCount),
+                    ("StillNeedsAnswersCount", pendingResult.StillNeedsAnswersCount));
+            }
+            catch (Exception ex)
+            {
+                logger.LogErrorEvent(ex, "remoteyeah", "pending_jobs_processing_error");
+                // Continue with new jobs even if pending jobs processing fails
+            }
 
             // Navigate to RemoteYeah search URL
             var searchUrl = BuildSearchUrl(remoteYeahConfig);

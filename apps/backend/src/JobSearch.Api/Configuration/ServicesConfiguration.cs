@@ -35,6 +35,7 @@ public static class ServicesConfiguration
         // Register Shared Job Processing Services
         services.AddScoped<IJobFilteringService, JobFilteringService>();
         services.AddScoped<IJobProcessingTracker, JobProcessingTracker>();
+        services.AddScoped<IPendingJobsProcessor, PendingJobsProcessor>();
 
         // Register Browser Automation
         services.AddSingleton<IBrowserAutomation, PlaywrightBrowserAutomation>();

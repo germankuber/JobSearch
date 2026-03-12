@@ -11,7 +11,8 @@ public class JobProcessingTracker(IJobProcessingEventService eventService) : IJo
     public int SkippedCount { get; private set; }
     public int NeedsAnswersCount { get; private set; }
     public int ErrorCount { get; private set; }
-    public int TotalProcessed => AppliedCount + SkippedCount + NeedsAnswersCount + ErrorCount;
+    public int NotSupportedCount { get; private set; }
+    public int TotalProcessed => AppliedCount + SkippedCount + NeedsAnswersCount + ErrorCount + NotSupportedCount;
 
     public void Initialize(Guid processId, int initialSkippedCount = 0)
     {
@@ -20,6 +21,7 @@ public class JobProcessingTracker(IJobProcessingEventService eventService) : IJo
         SkippedCount = initialSkippedCount;
         NeedsAnswersCount = 0;
         ErrorCount = 0;
+        NotSupportedCount = 0;
     }
 
     public async Task RecordResultAsync(JobResult result, CancellationToken cancellationToken)
@@ -31,6 +33,7 @@ public class JobProcessingTracker(IJobProcessingEventService eventService) : IJo
             JobResultType.AlreadyApplied => JobProcessingEventType.JobAlreadyApplied,
             JobResultType.Skipped => JobProcessingEventType.JobSkipped,
             JobResultType.Error => JobProcessingEventType.JobError,
+            JobResultType.NotSupported => JobProcessingEventType.JobNotSupported,
             _ => JobProcessingEventType.JobError
         };
 
@@ -50,6 +53,9 @@ public class JobProcessingTracker(IJobProcessingEventService eventService) : IJo
             case JobResultType.Error:
                 ErrorCount++;
                 break;
+            case JobResultType.NotSupported:
+                NotSupportedCount++;
+                break;
         }
 
         // Build and publish event
@@ -63,6 +69,7 @@ public class JobProcessingTracker(IJobProcessingEventService eventService) : IJo
             AppliedCount: AppliedCount,
             NeedsAnswersCount: NeedsAnswersCount,
             SkippedCount: SkippedCount,
+            NotSupportedCount: NotSupportedCount,
             Message: result.Message,
             Error: result.Error);
 
@@ -85,10 +92,11 @@ public class JobProcessingTracker(IJobProcessingEventService eventService) : IJo
             AppliedCount: AppliedCount,
             SkippedCount: SkippedCount,
             NeedsAnswersCount: NeedsAnswersCount,
+            NotSupportedCount: NotSupportedCount,
             Message: message ?? GetSummaryMessage(),
             Error: error));
     }
 
     public string GetSummaryMessage() =>
-        $"Completed: {AppliedCount} applied, {NeedsAnswersCount} need answers, {SkippedCount} skipped";
+        $"Completed: {AppliedCount} applied, {NeedsAnswersCount} need answers, {SkippedCount} skipped, {NotSupportedCount} not supported";
 }
