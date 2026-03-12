@@ -3,6 +3,7 @@ using JobSearch.Api.Interfaces;
 using JobSearch.Api.Services.Browser;
 using JobSearch.Api.Services.Browser.Popups;
 using JobSearch.Api.Services.Events;
+using JobSearch.Api.Services.JobProcessing;
 using JobSearch.Api.Services.Linkedin;
 using JobSearch.Data;
 using JobSearch.Data.Models;
@@ -34,6 +35,8 @@ public class LinkedinConfigurationExecutor(
     LinkedinPopupHandler popupHandler,
     LinkedinFormExtractor formExtractor,
     LinkedinFormFiller formFiller,
+    IJobFilteringService jobFilteringService,
+    IJobProcessingTracker tracker,
     IJobProcessingEventService eventService,
     IStructuredLogger<LinkedinConfigurationExecutor> logger) : IConfigurationExecutor
 {
@@ -56,51 +59,45 @@ public class LinkedinConfigurationExecutor(
             var maxNeedsAnswers = linkedinConfig.MaxNeedsAnswersBeforeStop > 0
                 ? linkedinConfig.MaxNeedsAnswersBeforeStop
                 : 2;
-            var needsAnswersCount = 0;
-            var appliedCount = 0;
+
+            // Initialize tracker
+            tracker.Initialize(process.Id);
 
             logger.LogInformationEvent("linkedin", "starting_execution",
                 ("ConfigurationName", configuration.Name));
 
-            // Publish process started event
-            await eventService.PublishAsync(new JobProcessingEvent(
-                JobProcessingEventType.ProcessStarted,
-                process.Id,
-                Message: $"Starting execution for {configuration.Name}"));
+            // Publish process started event using tracker
+            await tracker.PublishProcessStartedAsync(configuration.Name, cancellationToken);
 
             await using var page = await browser.NewPageAsync(cancellationToken);
 
             logger.LogInformationEvent("linkedin", "browser_page_created");
 
             // First, process pending jobs from previous processes that now have answers
-            PendingJobsResult pendingResult;
             try
             {
-                pendingResult = await ProcessPendingJobsAsync(page, process, cancellationToken);
+                await ProcessPendingJobsAsync(page, process, cancellationToken);
                 logger.LogInformationEvent("linkedin", "pending_jobs_processed",
-                    ("AppliedCount", pendingResult.AppliedCount),
-                    ("StillNeedsAnswersCount", pendingResult.StillNeedsAnswersCount));
+                    ("AppliedCount", tracker.AppliedCount),
+                    ("StillNeedsAnswersCount", tracker.NeedsAnswersCount));
             }
             catch (Exception ex)
             {
                 logger.LogErrorEvent(ex, "linkedin", "pending_jobs_query_error");
                 // Continue with the search even if pending jobs query fails
-                pendingResult = new PendingJobsResult(0, 0);
             }
-            appliedCount += pendingResult.AppliedCount;
-            needsAnswersCount += pendingResult.StillNeedsAnswersCount;
 
-            if (needsAnswersCount >= maxNeedsAnswers)
+            if (tracker.NeedsAnswersCount >= maxNeedsAnswers)
             {
                 logger.LogInformationEvent("linkedin", "stopping_max_needs_answers_reached",
-                    ("NeedsAnswersCount", needsAnswersCount),
+                    ("NeedsAnswersCount", tracker.NeedsAnswersCount),
                     ("MaxNeedsAnswers", maxNeedsAnswers),
-                    ("AppliedCount", appliedCount));
+                    ("AppliedCount", tracker.AppliedCount));
 
                 return new ExecutionResult(
                     true,
                     NeedsAnswers: true,
-                    Message: $"Stopped: {needsAnswersCount} jobs need answers (max: {maxNeedsAnswers}). Applied to {appliedCount} jobs.");
+                    Message: $"Stopped: {tracker.NeedsAnswersCount} jobs need answers (max: {maxNeedsAnswers}). Applied to {tracker.AppliedCount} jobs.");
             }
 
             // Navigate to search
@@ -112,12 +109,10 @@ public class LinkedinConfigurationExecutor(
             await page.WaitAsync(3000, cancellationToken);
 
             // Process jobs with pagination
-            var processedCount = 0;
-            var skippedCount = 0;
             var currentPage = 1;
             const int maxPages = 10;
 
-            while (needsAnswersCount < maxNeedsAnswers && currentPage <= maxPages)
+            while (tracker.NeedsAnswersCount < maxNeedsAnswers && currentPage <= maxPages)
             {
                 // Get unprocessed jobs from current page
                 var unprocessedJobs = await GetUnprocessedJobsAsync(page, cancellationToken);
@@ -126,31 +121,29 @@ public class LinkedinConfigurationExecutor(
                     ("Page", currentPage),
                     ("UnprocessedCount", unprocessedJobs.Count));
 
-                if (unprocessedJobs.Count == 0 && currentPage == 1 && processedCount == 0)
+                if (unprocessedJobs.Count == 0 && currentPage == 1 && tracker.TotalProcessed == 0)
                 {
                     return new ExecutionResult(
-                        appliedCount > 0,
-                        Message: appliedCount > 0
-                            ? $"Applied to {appliedCount} pending jobs. No new jobs found."
+                        tracker.AppliedCount > 0,
+                        Message: tracker.AppliedCount > 0
+                            ? $"Applied to {tracker.AppliedCount} pending jobs. No new jobs found."
                             : null,
-                        Error: appliedCount == 0 ? "No jobs found for this search" : null);
+                        Error: tracker.AppliedCount == 0 ? "No jobs found for this search" : null);
                 }
 
                 // Process each job by clicking on the card
                 foreach (var job in unprocessedJobs)
                 {
-                    if (needsAnswersCount >= maxNeedsAnswers)
+                    if (tracker.NeedsAnswersCount >= maxNeedsAnswers)
                     {
                         logger.LogInformationEvent("linkedin", "stopping_max_needs_answers_reached",
-                            ("NeedsAnswersCount", needsAnswersCount),
+                            ("NeedsAnswersCount", tracker.NeedsAnswersCount),
                             ("MaxNeedsAnswers", maxNeedsAnswers),
-                            ("AppliedCount", appliedCount));
+                            ("AppliedCount", tracker.AppliedCount));
                         break;
                     }
-
-                    processedCount++;
                     logger.LogInformationEvent("linkedin", "clicking_job_card",
-                        ("JobNumber", processedCount),
+                        ("JobNumber", tracker.TotalProcessed + 1),
                         ("Index", job.Index),
                         ("JobId", job.JobId));
 
@@ -184,90 +177,50 @@ public class LinkedinConfigurationExecutor(
                     switch (jobResult.Status)
                     {
                         case JobProcessStatus.Applied:
-                            appliedCount++;
                             logger.LogInformationEvent("linkedin", "job_result_applied",
-                                ("AppliedCount", appliedCount));
-                            if (jobResult.AppliedJob != null)
-                            {
-                                await eventService.PublishAsync(new JobProcessingEvent(
-                                    JobProcessingEventType.JobApplied,
-                                    process.Id,
-                                    AppliedJob: JobProcessingEvent.FromAppliedJob(jobResult.AppliedJob),
-                                    TotalProcessed: processedCount,
-                                    AppliedCount: appliedCount,
-                                    NeedsAnswersCount: needsAnswersCount,
-                                    SkippedCount: skippedCount));
-                            }
+                                ("AppliedCount", tracker.AppliedCount + 1));
+                            await tracker.RecordResultAsync(
+                                new JobResult(JobResultType.Applied, jobResult.AppliedJob),
+                                cancellationToken);
                             break;
                         case JobProcessStatus.NeedsAnswers:
-                            needsAnswersCount++;
                             logger.LogInformationEvent("linkedin", "job_result_needs_answers",
-                                ("NeedsAnswersCount", needsAnswersCount),
+                                ("NeedsAnswersCount", tracker.NeedsAnswersCount + 1),
                                 ("MaxNeedsAnswers", maxNeedsAnswers));
-                            if (jobResult.AppliedJob != null)
-                            {
-                                await eventService.PublishAsync(new JobProcessingEvent(
-                                    JobProcessingEventType.JobNeedsAnswers,
-                                    process.Id,
-                                    AppliedJob: JobProcessingEvent.FromAppliedJob(jobResult.AppliedJob),
-                                    TotalProcessed: processedCount,
-                                    AppliedCount: appliedCount,
-                                    NeedsAnswersCount: needsAnswersCount,
-                                    SkippedCount: skippedCount));
-                            }
+                            await tracker.RecordResultAsync(
+                                new JobResult(JobResultType.NeedsAnswers, jobResult.AppliedJob),
+                                cancellationToken);
                             break;
                         case JobProcessStatus.AlreadyApplied:
-                            skippedCount++;
                             logger.LogInformationEvent("linkedin", "job_result_already_applied");
-                            await eventService.PublishAsync(new JobProcessingEvent(
-                                JobProcessingEventType.JobAlreadyApplied,
-                                process.Id,
-                                TotalProcessed: processedCount,
-                                AppliedCount: appliedCount,
-                                NeedsAnswersCount: needsAnswersCount,
-                                SkippedCount: skippedCount,
-                                Message: "Already applied to this job"));
+                            await tracker.RecordResultAsync(
+                                new JobResult(JobResultType.AlreadyApplied, Message: "Already applied to this job"),
+                                cancellationToken);
                             break;
                         case JobProcessStatus.Skipped:
-                            skippedCount++;
                             logger.LogInformationEvent("linkedin", "job_result_skipped",
                                 ("Reason", jobResult.Message ?? "Unknown"));
-                            await eventService.PublishAsync(new JobProcessingEvent(
-                                JobProcessingEventType.JobSkipped,
-                                process.Id,
-                                TotalProcessed: processedCount,
-                                AppliedCount: appliedCount,
-                                NeedsAnswersCount: needsAnswersCount,
-                                SkippedCount: skippedCount,
-                                Message: jobResult.Message ?? "Unknown reason"));
+                            await tracker.RecordResultAsync(
+                                new JobResult(JobResultType.Skipped, Message: jobResult.Message ?? "Unknown reason"),
+                                cancellationToken);
                             break;
                         case JobProcessStatus.Error:
                             logger.LogWarningEvent("linkedin", "job_result_error",
                                 ("Error", jobResult.Message ?? "Unknown"));
-                            await eventService.PublishAsync(new JobProcessingEvent(
-                                JobProcessingEventType.JobError,
-                                process.Id,
-                                TotalProcessed: processedCount,
-                                AppliedCount: appliedCount,
-                                NeedsAnswersCount: needsAnswersCount,
-                                SkippedCount: skippedCount,
-                                Error: jobResult.Message ?? "Unknown error"));
+                            await tracker.RecordResultAsync(
+                                new JobResult(JobResultType.Error, Error: jobResult.Message ?? "Unknown error"),
+                                cancellationToken);
                             break;
                         case JobProcessStatus.DailyLimitReached:
                             logger.LogWarningEvent("linkedin", "daily_limit_reached_stopping",
-                                ("AppliedCount", appliedCount),
-                                ("ProcessedCount", processedCount));
-                            await eventService.PublishAsync(new JobProcessingEvent(
-                                JobProcessingEventType.ProcessCompleted,
-                                process.Id,
-                                TotalProcessed: processedCount,
-                                AppliedCount: appliedCount,
-                                NeedsAnswersCount: needsAnswersCount,
-                                SkippedCount: skippedCount,
-                                Message: "LinkedIn daily application limit reached. Try again tomorrow."));
+                                ("AppliedCount", tracker.AppliedCount),
+                                ("ProcessedCount", tracker.TotalProcessed));
+                            await tracker.PublishProcessCompletedAsync(
+                                "LinkedIn daily application limit reached. Try again tomorrow.",
+                                cancellationToken: cancellationToken);
                             return new ExecutionResult(
                                 true,
-                                Message: $"Daily limit reached. Applied to {appliedCount} jobs. Try again tomorrow.");
+                                Message: $"Daily limit reached. Applied to {tracker.AppliedCount} jobs. Try again tomorrow.");
                     }
 
                     // Check if job list is still visible (modal might have broken the page)
@@ -285,7 +238,7 @@ public class LinkedinConfigurationExecutor(
                 }
 
                 // Check if we should stop
-                if (needsAnswersCount >= maxNeedsAnswers)
+                if (tracker.NeedsAnswersCount >= maxNeedsAnswers)
                     break;
 
                 // Try to go to next page
@@ -305,66 +258,52 @@ public class LinkedinConfigurationExecutor(
                 await page.WaitAsync(3000, cancellationToken);
                 currentPage++;
 
+                // PageChanged is LinkedIn-specific, so we use eventService directly
                 await eventService.PublishAsync(new JobProcessingEvent(
                     JobProcessingEventType.PageChanged,
                     process.Id,
                     CurrentPage: currentPage,
-                    TotalProcessed: processedCount,
-                    AppliedCount: appliedCount,
-                    NeedsAnswersCount: needsAnswersCount,
-                    SkippedCount: skippedCount,
+                    TotalProcessed: tracker.TotalProcessed,
+                    AppliedCount: tracker.AppliedCount,
+                    NeedsAnswersCount: tracker.NeedsAnswersCount,
+                    SkippedCount: tracker.SkippedCount,
                     Message: $"Moving to page {currentPage}"));
             }
 
             // Log final summary
             logger.LogInformationEvent("linkedin", "processing_complete",
                 ("PagesProcessed", currentPage),
-                ("ProcessedCount", processedCount),
-                ("AppliedCount", appliedCount),
-                ("NeedsAnswersCount", needsAnswersCount),
-                ("SkippedCount", skippedCount),
+                ("ProcessedCount", tracker.TotalProcessed),
+                ("AppliedCount", tracker.AppliedCount),
+                ("NeedsAnswersCount", tracker.NeedsAnswersCount),
+                ("SkippedCount", tracker.SkippedCount),
                 ("MaxNeedsAnswers", maxNeedsAnswers),
-                ("StoppedDueToMaxNeedsAnswers", needsAnswersCount >= maxNeedsAnswers));
+                ("StoppedDueToMaxNeedsAnswers", tracker.NeedsAnswersCount >= maxNeedsAnswers));
 
-            if (needsAnswersCount >= maxNeedsAnswers)
+            if (tracker.NeedsAnswersCount >= maxNeedsAnswers)
             {
-                await eventService.PublishAsync(new JobProcessingEvent(
-                    JobProcessingEventType.ProcessCompleted,
-                    process.Id,
-                    TotalProcessed: processedCount,
-                    AppliedCount: appliedCount,
-                    NeedsAnswersCount: needsAnswersCount,
-                    SkippedCount: skippedCount,
-                    Message: $"Stopped: {needsAnswersCount} jobs need answers (max: {maxNeedsAnswers}). Applied to {appliedCount} jobs."));
+                await tracker.PublishProcessCompletedAsync(
+                    $"Stopped: {tracker.NeedsAnswersCount} jobs need answers (max: {maxNeedsAnswers}). Applied to {tracker.AppliedCount} jobs.",
+                    cancellationToken: cancellationToken);
 
                 return new ExecutionResult(
                     true,
                     NeedsAnswers: true,
-                    Message: $"Stopped: {needsAnswersCount} jobs need answers (max: {maxNeedsAnswers}). Applied to {appliedCount} jobs.");
+                    Message: $"Stopped: {tracker.NeedsAnswersCount} jobs need answers (max: {maxNeedsAnswers}). Applied to {tracker.AppliedCount} jobs.");
             }
 
-            await eventService.PublishAsync(new JobProcessingEvent(
-                JobProcessingEventType.ProcessCompleted,
-                process.Id,
-                TotalProcessed: processedCount,
-                AppliedCount: appliedCount,
-                NeedsAnswersCount: needsAnswersCount,
-                SkippedCount: skippedCount,
-                Message: $"Process completed. Applied to {appliedCount} jobs across {currentPage} page(s)."));
+            await tracker.PublishProcessCompletedAsync(
+                $"Process completed. Applied to {tracker.AppliedCount} jobs across {currentPage} page(s).",
+                cancellationToken: cancellationToken);
 
             return new ExecutionResult(
                 true,
-                Message: $"Process completed. Applied to {appliedCount} jobs across {currentPage} page(s).");
+                Message: $"Process completed. Applied to {tracker.AppliedCount} jobs across {currentPage} page(s).");
         }
         catch (Exception ex)
         {
             logger.LogErrorEvent(ex, "linkedin", "application_error");
-
-            await eventService.PublishAsync(new JobProcessingEvent(
-                JobProcessingEventType.ProcessCompleted,
-                process.Id,
-                Error: ex.Message));
-
+            await tracker.PublishProcessCompletedAsync(error: ex.Message, cancellationToken: cancellationToken);
             return new ExecutionResult(false, Error: ex.Message);
         }
     }
@@ -380,8 +319,6 @@ public class LinkedinConfigurationExecutor(
     }
 
     private record JobProcessResult(JobProcessStatus Status, AppliedJob? AppliedJob = null, string? Message = null);
-
-    private record PendingJobsResult(int AppliedCount, int StillNeedsAnswersCount);
 
     private record UnprocessedJob(int Index, string JobId, string Url);
 
@@ -419,35 +356,23 @@ public class LinkedinConfigurationExecutor(
             (string.IsNullOrEmpty(paramsWithoutJobId) ? "" : $"&{paramsWithoutJobId}"))
             .ToList();
 
-        var jobUrlHashes = jobUrls.Select(AppliedJob.ComputeUrlHash).ToList();
+        // Use shared filtering service
+        var filterResult = await jobFilteringService.FilterAlreadyAppliedAsync(jobUrls, cancellationToken);
 
-        // Query DB for which jobs we've already processed (Applied or AlreadyApplied)
-        var processedHashes = await dbContext.AppliedJobs
-            .Where(aj => jobUrlHashes.Contains(aj.UrlHash))
-            .Where(aj => aj.Status == AppliedJobStatus.Applied ||
-                         aj.Status == AppliedJobStatus.AlreadyApplied)
-            .Select(aj => aj.UrlHash)
-            .ToHashSetAsync(cancellationToken);
-
-        // Filter to unprocessed jobs only, keeping index
-        var unprocessedJobs = new List<UnprocessedJob>();
-        for (var i = 0; i < jobUrls.Count; i++)
-        {
-            if (!processedHashes.Contains(jobUrlHashes[i]))
-            {
-                unprocessedJobs.Add(new UnprocessedJob(i, jobIds[i], jobUrls[i]));
-            }
-        }
+        // Map filtered results back to UnprocessedJob with JobId
+        var unprocessedJobs = filterResult.UnprocessedJobs
+            .Select(j => new UnprocessedJob(j.Index, jobIds[j.Index], j.Url))
+            .ToList();
 
         logger.LogInformationEvent("linkedin", "unprocessed_jobs_filtered",
             ("TotalJobs", jobIds.Count),
-            ("ProcessedCount", processedHashes.Count),
+            ("ProcessedCount", filterResult.AlreadyAppliedCount),
             ("UnprocessedCount", unprocessedJobs.Count));
 
         return unprocessedJobs;
     }
 
-    private async Task<PendingJobsResult> ProcessPendingJobsAsync(
+    private async Task ProcessPendingJobsAsync(
         BrowserPage page,
         Process process,
         CancellationToken cancellationToken)
@@ -467,9 +392,6 @@ public class LinkedinConfigurationExecutor(
         logger.LogInformationEvent("linkedin", "pending_jobs_with_answers",
             ("Count", pendingJobs.Count));
 
-        var appliedCount = 0;
-        var stillNeedsAnswersCount = 0;
-
         foreach (var pendingJob in pendingJobs)
         {
             logger.LogInformationEvent("linkedin", "retrying_pending_job",
@@ -486,49 +408,28 @@ public class LinkedinConfigurationExecutor(
             switch (result.Status)
             {
                 case JobProcessStatus.Applied:
-                    appliedCount++;
                     pendingJob.Status = AppliedJobStatus.Applied;
                     await dbContext.SaveChangesAsync(cancellationToken);
-                    if (result.AppliedJob != null)
-                    {
-                        await eventService.PublishAsync(new JobProcessingEvent(
-                            JobProcessingEventType.JobApplied,
-                            process.Id,
-                            AppliedJob: JobProcessingEvent.FromAppliedJob(result.AppliedJob),
-                            AppliedCount: appliedCount,
-                            NeedsAnswersCount: stillNeedsAnswersCount,
-                            Message: "Pending job applied successfully"));
-                    }
+                    await tracker.RecordResultAsync(
+                        new JobResult(JobResultType.Applied, result.AppliedJob, "Pending job applied successfully"),
+                        cancellationToken);
                     break;
                 case JobProcessStatus.NeedsAnswers:
-                    stillNeedsAnswersCount++;
-                    if (result.AppliedJob != null)
-                    {
-                        await eventService.PublishAsync(new JobProcessingEvent(
-                            JobProcessingEventType.JobNeedsAnswers,
-                            process.Id,
-                            AppliedJob: JobProcessingEvent.FromAppliedJob(result.AppliedJob),
-                            AppliedCount: appliedCount,
-                            NeedsAnswersCount: stillNeedsAnswersCount,
-                            Message: "Job still needs answers"));
-                    }
+                    await tracker.RecordResultAsync(
+                        new JobResult(JobResultType.NeedsAnswers, result.AppliedJob, "Job still needs answers"),
+                        cancellationToken);
                     break;
                 case JobProcessStatus.AlreadyApplied:
                     pendingJob.Status = AppliedJobStatus.AlreadyApplied;
                     await dbContext.SaveChangesAsync(cancellationToken);
-                    await eventService.PublishAsync(new JobProcessingEvent(
-                        JobProcessingEventType.JobAlreadyApplied,
-                        process.Id,
-                        AppliedCount: appliedCount,
-                        NeedsAnswersCount: stillNeedsAnswersCount,
-                        Message: "Already applied to this job"));
+                    await tracker.RecordResultAsync(
+                        new JobResult(JobResultType.AlreadyApplied, Message: "Already applied to this job"),
+                        cancellationToken);
                     break;
             }
 
             await page.WaitAsync(1000, cancellationToken);
         }
-
-        return new PendingJobsResult(appliedCount, stillNeedsAnswersCount);
     }
 
     private async Task<JobProcessResult> ProcessCurrentJobAsync(
@@ -538,18 +439,17 @@ public class LinkedinConfigurationExecutor(
         CancellationToken cancellationToken)
     {
         // FIRST: Check if already processed by URL hash - before any page interaction
-        var urlHash = AppliedJob.ComputeUrlHash(jobUrl);
-        var existingJob = await dbContext.AppliedJobs
-            .FirstOrDefaultAsync(aj => aj.UrlHash == urlHash, cancellationToken);
+        var (isApplied, existingJob) = await jobFilteringService.CheckIfAppliedAsync(jobUrl, cancellationToken);
 
-        if (existingJob?.Status == AppliedJobStatus.Applied ||
-            existingJob?.Status == AppliedJobStatus.AlreadyApplied)
+        if (isApplied)
         {
             logger.LogInformationEvent("linkedin", "job_already_processed_in_db",
                 ("Url", jobUrl),
-                ("Status", existingJob.Status.ToString()));
+                ("Status", existingJob?.Status.ToString() ?? "Unknown"));
             return new JobProcessResult(JobProcessStatus.AlreadyApplied);
         }
+
+        var urlHash = AppliedJob.ComputeUrlHash(jobUrl);
 
         // Extract job title and company
         var jobTitle = await page.GetTextContentAsync(LinkedinSelectors.JobTitle, cancellationToken);

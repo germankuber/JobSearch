@@ -7,6 +7,7 @@ public record ExternalApplicationContext(
     Guid ConfigurationId,
     Guid ProcessId,
     string JobUrl,
+    string SourceUrl,
     string? JobTitle = null,
     string? Company = null);
 
@@ -22,4 +23,5 @@ public record ExternalApplicationResult(
     string? Error = null,
     bool NeedsAnswers = false,
     bool Applied = false,
+    bool AlreadyApplied = false,
     AppliedJob? AppliedJob = null);

@@ -23,7 +23,30 @@ public class AshbyJobApplicationHandler(
     {
         try
         {
-            logger.LogInformationEvent("ashby", "starting_application");
+            logger.LogInformationEvent("ashby", "starting_application",
+                ("SourceUrl", context.SourceUrl),
+                ("ExternalUrl", context.JobUrl));
+
+            // Use SourceUrl (RemoteYeah URL) for tracking - check is already done in RemoteYeahConfigurationExecutor
+            // but we keep this as a safety check
+            var urlHash = AppliedJob.ComputeUrlHash(context.SourceUrl);
+            var existingJob = await dbContext.AppliedJobs
+                .FirstOrDefaultAsync(aj => aj.UrlHash == urlHash, cancellationToken);
+
+            if (existingJob?.Status == AppliedJobStatus.Applied ||
+                existingJob?.Status == AppliedJobStatus.AlreadyApplied)
+            {
+                logger.LogInformationEvent("ashby", "job_already_applied_in_db",
+                    ("SourceUrl", context.SourceUrl),
+                    ("Status", existingJob.Status.ToString()),
+                    ("AppliedAt", existingJob.AppliedAt.ToString("yyyy-MM-dd HH:mm")));
+
+                return new ExternalApplicationResult(
+                    true,
+                    AlreadyApplied: true,
+                    AppliedJob: existingJob,
+                    Message: $"Already applied to this job on {existingJob.AppliedAt:yyyy-MM-dd}");
+            }
 
             // Wait for page to load
             await page.WaitAsync(2000, cancellationToken);
@@ -111,8 +134,7 @@ public class AshbyJobApplicationHandler(
 
             if (unansweredQuestions.Count > 0)
             {
-                // Create or get the AppliedJob
-                var urlHash = AppliedJob.ComputeUrlHash(context.JobUrl);
+                // Create or get the AppliedJob (urlHash already computed at start)
                 var appliedJob = await dbContext.AppliedJobs
                     .FirstOrDefaultAsync(aj => aj.UrlHash == urlHash, cancellationToken);
 
@@ -120,7 +142,7 @@ public class AshbyJobApplicationHandler(
                 {
                     appliedJob = new AppliedJob
                     {
-                        Url = context.JobUrl,
+                        Url = context.SourceUrl,
                         UrlHash = urlHash,
                         JobTitle = context.JobTitle,
                         Company = context.Company,
@@ -295,10 +317,9 @@ public class AshbyJobApplicationHandler(
 
             logger.LogInformationEvent("ashby", "application_submitted_successfully");
 
-            // Save the AppliedJob with status Applied
-            var jobUrlHash = AppliedJob.ComputeUrlHash(context.JobUrl);
+            // Save the AppliedJob with status Applied (urlHash already computed at start)
             var savedJob = await dbContext.AppliedJobs
-                .FirstOrDefaultAsync(aj => aj.UrlHash == jobUrlHash, cancellationToken);
+                .FirstOrDefaultAsync(aj => aj.UrlHash == urlHash, cancellationToken);
 
             if (savedJob != null)
             {
@@ -309,8 +330,8 @@ public class AshbyJobApplicationHandler(
             {
                 savedJob = new AppliedJob
                 {
-                    Url = context.JobUrl,
-                    UrlHash = jobUrlHash,
+                    Url = context.SourceUrl,
+                    UrlHash = urlHash,
                     JobTitle = context.JobTitle,
                     Company = context.Company,
                     Status = AppliedJobStatus.Applied,

@@ -8,6 +8,7 @@ using JobSearch.Api.Services.Executors;
 using JobSearch.Api.Services.Executors.ExternalJobSites;
 using JobSearch.Api.Services.Jobs;
 using JobSearch.Api.Services.Linkedin;
+using JobSearch.Api.Services.JobProcessing;
 using JobSearch.Api.Services.Linkedin.FeedActions;
 using JobSearch.Api.Services.Linkedin.FieldDetectors;
 using JobSearch.Api.Services.Startup;
@@ -30,6 +31,10 @@ public static class ServicesConfiguration
         // Register Event Services for SSE
         services.AddSingleton<IJobProcessingEventService, JobProcessingEventService>();
         services.AddSingleton<IFeedProcessingEventService, FeedProcessingEventService>();
+
+        // Register Shared Job Processing Services
+        services.AddScoped<IJobFilteringService, JobFilteringService>();
+        services.AddScoped<IJobProcessingTracker, JobProcessingTracker>();
 
         // Register Browser Automation
         services.AddSingleton<IBrowserAutomation, PlaywrightBrowserAutomation>();

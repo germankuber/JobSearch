@@ -200,5 +200,5 @@ internal class PlaywrightPage(IPage page) : IBrowserPage
         };
     }
 
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+    public async ValueTask DisposeAsync() => await page.CloseAsync();
 }

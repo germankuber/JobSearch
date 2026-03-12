@@ -1,7 +1,7 @@
 using JobSearch.Api.Interfaces;
 using JobSearch.Api.Services.Browser;
-using JobSearch.Api.Services.Events;
 using JobSearch.Api.Services.Executors.ExternalJobSites;
+using JobSearch.Api.Services.JobProcessing;
 using JobSearch.Data.Models;
 
 namespace JobSearch.Api.Services.Executors;
@@ -16,8 +16,9 @@ public static class RemoteYeahSelectors
 
 public class RemoteYeahConfigurationExecutor(
     IBrowserAutomation browser,
+    IJobFilteringService jobFilteringService,
+    IJobProcessingTracker tracker,
     IExternalJobApplicationHandlerFactory externalHandlerFactory,
-    IJobProcessingEventService eventService,
     IStructuredLogger<RemoteYeahConfigurationExecutor> logger) : IConfigurationExecutor
 {
     private const string RemoteYeahBaseUrl = "https://remoteyeah.com/";
@@ -34,13 +35,13 @@ public class RemoteYeahConfigurationExecutor(
                 return new ExecutionResult(false, Error: "RemoteYeah configuration not found");
             }
 
+            // Initialize tracker
+            tracker.Initialize(process.Id);
+
             logger.LogInformationEvent("remoteyeah", "starting_execution",
                 ("ConfigurationName", configuration.Name));
 
-            await eventService.PublishAsync(new JobProcessingEvent(
-                JobProcessingEventType.ProcessStarted,
-                process.Id,
-                Message: $"Starting execution for {configuration.Name}"));
+            await tracker.PublishProcessStartedAsync(configuration.Name, cancellationToken);
 
             await using var page = await browser.NewPageAsync(cancellationToken);
 
@@ -54,155 +55,211 @@ public class RemoteYeahConfigurationExecutor(
             await page.NavigateAsync(searchUrl, cancellationToken);
             await page.WaitAsync(3000, cancellationToken);
 
-            // Get count of job cards
-            var jobCount = await page.CountAsync(RemoteYeahSelectors.JobCard, cancellationToken);
+            // Get all job URLs from href attributes
+            var jobHrefs = await page.GetAllAttributeValuesAsync(RemoteYeahSelectors.JobCardTitle, "href", cancellationToken);
 
             logger.LogInformationEvent("remoteyeah", "jobs_found",
-                ("Count", jobCount));
+                ("Count", jobHrefs.Count));
 
-            if (jobCount == 0)
+            if (jobHrefs.Count == 0)
             {
-                await eventService.PublishAsync(new JobProcessingEvent(
-                    JobProcessingEventType.ProcessCompleted,
-                    process.Id,
-                    Message: "No jobs found for this search"));
-
+                await tracker.PublishProcessCompletedAsync("No jobs found for this search", cancellationToken: cancellationToken);
                 return new ExecutionResult(true, Message: "No jobs found for this search");
             }
 
-            // Extract job title and company before clicking
-            var jobTitle = await page.GetTextContentNthAsync(RemoteYeahSelectors.JobCardTitle, 0, cancellationToken);
-            var company = await page.GetTextContentNthAsync(RemoteYeahSelectors.JobCardCompany, 0, cancellationToken);
+            // Build full URLs
+            var jobUrls = jobHrefs
+                .Select(href => string.IsNullOrEmpty(href)
+                    ? null
+                    : href.StartsWith("http")
+                        ? href
+                        : $"{RemoteYeahBaseUrl.TrimEnd('/')}{href}")
+                .Where(url => url != null)
+                .Cast<string>()
+                .ToList();
 
-            logger.LogInformationEvent("remoteyeah", "clicking_first_job",
-                ("JobTitle", jobTitle ?? "Unknown"),
-                ("Company", company ?? "Unknown"));
+            // Filter already applied jobs using shared service
+            var filterResult = await jobFilteringService.FilterAlreadyAppliedAsync(jobUrls, cancellationToken);
 
-            await page.ClickNthAsync(RemoteYeahSelectors.JobCardTitle, 0, cancellationToken);
-            await page.WaitAsync(2000, cancellationToken);
+            logger.LogInformationEvent("remoteyeah", "jobs_filtered",
+                ("TotalJobs", jobUrls.Count),
+                ("AlreadyApplied", filterResult.AlreadyAppliedCount),
+                ("ToProcess", filterResult.UnprocessedJobs.Count));
 
-            var jobDetailUrl = await page.GetUrlAsync(cancellationToken);
-            logger.LogInformationEvent("remoteyeah", "job_detail_opened",
-                ("Url", jobDetailUrl),
-                ("JobTitle", jobTitle ?? "Unknown"),
-                ("Company", company ?? "Unknown"));
-
-            // Check if Apply button exists
-            var applyButtonCount = await page.CountAsync(RemoteYeahSelectors.ApplyButton, cancellationToken);
-
-            if (applyButtonCount == 0)
+            if (filterResult.UnprocessedJobs.Count == 0)
             {
-                logger.LogWarningEvent("remoteyeah", "apply_button_not_found",
-                    ("Url", jobDetailUrl));
-
-                await eventService.PublishAsync(new JobProcessingEvent(
-                    JobProcessingEventType.ProcessCompleted,
-                    process.Id,
-                    Message: "Apply button not found on job page"));
-
-                return new ExecutionResult(true, Message: "Apply button not found on job page");
+                // Re-initialize with initial skipped count
+                tracker.Initialize(process.Id, filterResult.AlreadyAppliedCount);
+                await tracker.PublishProcessCompletedAsync($"All {jobUrls.Count} jobs already applied", cancellationToken: cancellationToken);
+                return new ExecutionResult(true, Message: $"All {jobUrls.Count} jobs already applied");
             }
 
-            logger.LogInformationEvent("remoteyeah", "clicking_apply",
-                ("Url", jobDetailUrl));
+            // Re-initialize tracker with initial skipped count
+            tracker.Initialize(process.Id, filterResult.AlreadyAppliedCount);
 
-            // Click Apply button and wait for new page (external job site opens in new tab)
-            var externalPage = await browser.WaitForNewPageAsync(
-                async () => await page.ClickAsync(RemoteYeahSelectors.ApplyButton, cancellationToken),
-                cancellationToken);
-
-            if (externalPage == null)
+            // Process each unapplied job
+            foreach (var job in filterResult.UnprocessedJobs)
             {
-                logger.LogWarningEvent("remoteyeah", "no_popup_opened",
-                    ("Url", jobDetailUrl));
-
-                return new ExecutionResult(true, Message: "Apply clicked but no external page opened");
-            }
-
-            await using (externalPage)
-            {
-                await externalPage.WaitAsync(2000, cancellationToken);
-
-                var externalUrl = await externalPage.GetUrlAsync(cancellationToken);
-                logger.LogInformationEvent("remoteyeah", "external_page_opened",
-                    ("Url", externalUrl));
-
-                // Get the appropriate handler for this external site
-                var handler = externalHandlerFactory.GetHandler(externalUrl);
-
-                if (handler == null)
+                try
                 {
-                    logger.LogWarningEvent("remoteyeah", "no_handler_for_domain",
-                        ("Url", externalUrl));
-
-                    await eventService.PublishAsync(new JobProcessingEvent(
-                        JobProcessingEventType.ProcessCompleted,
-                        process.Id,
-                        Message: $"No handler for external site: {externalUrl}"));
-
-                    return new ExecutionResult(
-                        true,
-                        Message: $"Opened external site but no handler available: {externalUrl}");
+                    await ProcessSingleJobAsync(page, job, searchUrl, configuration, process, cancellationToken);
                 }
+                catch (Exception ex)
+                {
+                    logger.LogWarningEvent("remoteyeah", "job_processing_error",
+                        ("Index", job.Index),
+                        ("Url", job.Url),
+                        ("Error", ex.Message));
 
-                logger.LogInformationEvent("remoteyeah", "using_external_handler",
-                    ("Handler", handler.Domain),
-                    ("Url", externalUrl));
-
-                // Create context for the external handler
-                var externalContext = new ExternalApplicationContext(
-                    ConfigurationId: configuration.Id,
-                    ProcessId: process.Id,
-                    JobUrl: externalUrl,
-                    JobTitle: jobTitle?.Trim(),
-                    Company: company?.Trim());
-
-                // Let the external handler process the application
-                var externalResult = await handler.ApplyAsync(externalPage, externalContext, cancellationToken);
-
-                logger.LogInformationEvent("remoteyeah", "external_handler_completed",
-                    ("Handler", handler.Domain),
-                    ("Success", externalResult.Success),
-                    ("Applied", externalResult.Applied),
-                    ("NeedsAnswers", externalResult.NeedsAnswers),
-                    ("Message", externalResult.Message ?? ""),
-                    ("Error", externalResult.Error ?? ""));
-
-                // Determine the event type based on result
-                var eventType = externalResult.Applied
-                    ? JobProcessingEventType.JobApplied
-                    : externalResult.NeedsAnswers
-                        ? JobProcessingEventType.JobNeedsAnswers
-                        : JobProcessingEventType.ProcessCompleted;
-
-                await eventService.PublishAsync(new JobProcessingEvent(
-                    eventType,
-                    process.Id,
-                    AppliedJob: externalResult.AppliedJob != null
-                        ? JobProcessingEvent.FromAppliedJob(externalResult.AppliedJob)
-                        : null,
-                    AppliedCount: externalResult.Applied ? 1 : 0,
-                    NeedsAnswersCount: externalResult.NeedsAnswers ? 1 : 0,
-                    Message: externalResult.Message,
-                    Error: externalResult.Error));
-
-                return new ExecutionResult(
-                    externalResult.Success,
-                    Message: externalResult.Message,
-                    Error: externalResult.Error);
+                    await tracker.RecordResultAsync(new JobResult(JobResultType.Error, Error: ex.Message), cancellationToken);
+                }
             }
+
+            // Final summary
+            logger.LogInformationEvent("remoteyeah", "processing_completed",
+                ("AppliedCount", tracker.AppliedCount),
+                ("SkippedCount", tracker.SkippedCount),
+                ("NeedsAnswersCount", tracker.NeedsAnswersCount),
+                ("ErrorCount", tracker.ErrorCount));
+
+            await tracker.PublishProcessCompletedAsync(cancellationToken: cancellationToken);
+
+            return new ExecutionResult(
+                true,
+                Message: $"Processed {filterResult.UnprocessedJobs.Count} jobs: {tracker.AppliedCount} applied, {tracker.NeedsAnswersCount} need answers");
         }
         catch (Exception ex)
         {
             logger.LogErrorEvent(ex, "remoteyeah", "application_error");
-
-            await eventService.PublishAsync(new JobProcessingEvent(
-                JobProcessingEventType.ProcessCompleted,
-                process.Id,
-                Error: ex.Message));
-
+            await tracker.PublishProcessCompletedAsync(error: ex.Message, cancellationToken: cancellationToken);
             return new ExecutionResult(false, Error: ex.Message);
         }
+    }
+
+    private async Task ProcessSingleJobAsync(
+        BrowserPage page,
+        JobCandidate job,
+        string searchUrl,
+        JobSearch.Data.Models.Configuration configuration,
+        Process process,
+        CancellationToken cancellationToken)
+    {
+        // Re-navigate to search page if not on it
+        var currentPageUrl = await page.GetUrlAsync(cancellationToken);
+        if (!currentPageUrl.Contains(searchUrl.Split('?')[0]))
+        {
+            logger.LogInformationEvent("remoteyeah", "returning_to_search",
+                ("CurrentUrl", currentPageUrl));
+            await page.NavigateAsync(searchUrl, cancellationToken);
+            await page.WaitAsync(2000, cancellationToken);
+        }
+
+        // Get job info
+        var jobTitle = await page.GetTextContentNthAsync(RemoteYeahSelectors.JobCardTitle, job.Index, cancellationToken);
+        var company = await page.GetTextContentNthAsync(RemoteYeahSelectors.JobCardCompany, job.Index, cancellationToken);
+
+        logger.LogInformationEvent("remoteyeah", "processing_job",
+            ("Index", job.Index),
+            ("JobTitle", jobTitle ?? "Unknown"),
+            ("Company", company ?? "Unknown"),
+            ("Url", job.Url));
+
+        // Click on job card
+        await page.ClickNthAsync(RemoteYeahSelectors.JobCardTitle, job.Index, cancellationToken);
+        await page.WaitAsync(2000, cancellationToken);
+
+        // Check if Apply button exists
+        var applyButtonCount = await page.CountAsync(RemoteYeahSelectors.ApplyButton, cancellationToken);
+
+        if (applyButtonCount == 0)
+        {
+            logger.LogWarningEvent("remoteyeah", "apply_button_not_found",
+                ("Url", job.Url));
+            await tracker.RecordResultAsync(
+                new JobResult(JobResultType.Skipped, Message: "Apply button not found"),
+                cancellationToken);
+            return;
+        }
+
+        // Click Apply button and wait for new page
+        var externalPage = await browser.WaitForNewPageAsync(
+            async () => await page.ClickAsync(RemoteYeahSelectors.ApplyButton, cancellationToken),
+            cancellationToken);
+
+        if (externalPage == null)
+        {
+            logger.LogWarningEvent("remoteyeah", "no_popup_opened",
+                ("Url", job.Url));
+            await tracker.RecordResultAsync(
+                new JobResult(JobResultType.Skipped, Message: "No popup opened"),
+                cancellationToken);
+            return;
+        }
+
+        await using (externalPage)
+        {
+            await externalPage.WaitAsync(2000, cancellationToken);
+
+            var externalUrl = await externalPage.GetUrlAsync(cancellationToken);
+            logger.LogInformationEvent("remoteyeah", "external_page_opened",
+                ("Url", externalUrl));
+
+            var handler = externalHandlerFactory.GetHandler(externalUrl);
+
+            if (handler == null)
+            {
+                logger.LogWarningEvent("remoteyeah", "no_handler_for_domain",
+                    ("Url", externalUrl));
+                await tracker.RecordResultAsync(
+                    new JobResult(JobResultType.Skipped, Message: $"No handler for domain: {new Uri(externalUrl).Host}"),
+                    cancellationToken);
+                return;
+            }
+
+            logger.LogInformationEvent("remoteyeah", "using_external_handler",
+                ("Handler", handler.Domain),
+                ("Url", externalUrl));
+
+            var externalContext = new ExternalApplicationContext(
+                ConfigurationId: configuration.Id,
+                ProcessId: process.Id,
+                JobUrl: externalUrl,
+                SourceUrl: job.Url,
+                JobTitle: jobTitle?.Trim(),
+                Company: company?.Trim());
+
+            var externalResult = await handler.ApplyAsync(externalPage, externalContext, cancellationToken);
+
+            logger.LogInformationEvent("remoteyeah", "external_handler_completed",
+                ("Handler", handler.Domain),
+                ("Applied", externalResult.Applied),
+                ("NeedsAnswers", externalResult.NeedsAnswers),
+                ("Message", externalResult.Message ?? ""));
+
+            // Record result using tracker
+            if (externalResult.Applied)
+            {
+                await tracker.RecordResultAsync(
+                    new JobResult(JobResultType.Applied, externalResult.AppliedJob, $"Applied to {jobTitle} at {company}"),
+                    cancellationToken);
+            }
+            else if (externalResult.NeedsAnswers)
+            {
+                await tracker.RecordResultAsync(
+                    new JobResult(JobResultType.NeedsAnswers, externalResult.AppliedJob, $"{jobTitle} needs answers"),
+                    cancellationToken);
+            }
+            else if (externalResult.AlreadyApplied)
+            {
+                await tracker.RecordResultAsync(
+                    new JobResult(JobResultType.AlreadyApplied, externalResult.AppliedJob),
+                    cancellationToken);
+            }
+        }
+        // External page is disposed (closed) here
+
+        // Small delay between jobs
+        await page.WaitAsync(1000, cancellationToken);
     }
 
     private static string BuildSearchUrl(RemoteYeahConfiguration config) =>
