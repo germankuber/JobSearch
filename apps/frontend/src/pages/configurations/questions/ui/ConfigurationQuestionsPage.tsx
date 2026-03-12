@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Loader2, HelpCircle, Check, X, Trash2, Edit3, Save } from "lucide-react";
+import { ArrowLeft, Loader2, HelpCircle, Check, X, Trash2, Edit3, Save, LayoutGrid, List } from "lucide-react";
 import {
   Button,
   RadioGroup,
@@ -14,6 +14,7 @@ import {
   FormQuestionStatus,
   AnswerFormQuestionRequest,
 } from "@/shared/api";
+import { CardModeQuestions } from "./CardModeQuestions";
 
 interface BulkEditForm {
   answer: string;
@@ -35,6 +36,7 @@ export function ConfigurationQuestionsPage() {
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [showOnlyPending, setShowOnlyPending] = useState(true);
+  const [cardMode, setCardMode] = useState(false);
 
   // Bulk edit mode
   const [bulkEditMode, setBulkEditMode] = useState(false);
@@ -290,21 +292,44 @@ export function ConfigurationQuestionsPage() {
           </div>
         </div>
         <div className="ml-auto flex items-center gap-4">
-          <Switch
-            checked={showOnlyPending}
-            onChange={setShowOnlyPending}
-            label="Solo pendientes"
-          />
-          {!bulkEditMode && questions.length > 0 && (
-            <Button variant="outline" onClick={enterBulkEditMode}>
-              <Edit3 className="h-4 w-4 mr-2" />
-              Editar todas
-            </Button>
+          {!cardMode && (
+            <>
+              <Switch
+                checked={showOnlyPending}
+                onChange={setShowOnlyPending}
+                label="Solo pendientes"
+              />
+              {!bulkEditMode && questions.length > 0 && (
+                <Button variant="outline" onClick={enterBulkEditMode}>
+                  <Edit3 className="h-4 w-4 mr-2" />
+                  Editar todas
+                </Button>
+              )}
+              {bulkEditMode && (
+                <Button variant="outline" onClick={exitBulkEditMode}>
+                  <X className="h-4 w-4 mr-2" />
+                  Cancelar
+                </Button>
+              )}
+            </>
           )}
-          {bulkEditMode && (
-            <Button variant="outline" onClick={exitBulkEditMode}>
-              <X className="h-4 w-4 mr-2" />
-              Cancelar
+          {/* Card Mode Toggle */}
+          {questions.length > 0 && !bulkEditMode && (
+            <Button
+              variant={cardMode ? "default" : "outline"}
+              onClick={() => setCardMode(!cardMode)}
+            >
+              {cardMode ? (
+                <>
+                  <List className="h-4 w-4 mr-2" />
+                  Modo Lista
+                </>
+              ) : (
+                <>
+                  <LayoutGrid className="h-4 w-4 mr-2" />
+                  Modo Cards
+                </>
+              )}
             </Button>
           )}
         </div>
@@ -338,7 +363,21 @@ export function ConfigurationQuestionsPage() {
         </div>
       )}
 
-      {!loading && !error && questions.length > 0 && (
+      {/* Card Mode */}
+      {!loading && !error && questions.length > 0 && cardMode && (
+        <CardModeQuestions
+          questions={questions}
+          configurationId={configurationId!}
+          onComplete={() => {
+            setCardMode(false);
+            fetchQuestions();
+          }}
+          onExit={() => setCardMode(false)}
+        />
+      )}
+
+      {/* List Mode */}
+      {!loading && !error && questions.length > 0 && !cardMode && (
         <div className="space-y-4">
           {questions.map((question) => (
             <div
