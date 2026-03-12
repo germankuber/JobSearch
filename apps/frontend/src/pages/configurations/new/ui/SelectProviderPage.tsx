@@ -7,11 +7,13 @@ import { apiClient, ProviderDto } from "@/shared/api";
 const PROVIDER_ICONS: Record<string, React.ReactNode> = {
   LinkedIn: <Linkedin className="h-8 w-8" />,
   LinkedInFeed: <Rss className="h-8 w-8" />,
+  RemoteYeah: <img src="/providers/remoteyeah-logo.png" alt="RemoteYeah" className="h-8 w-8" />,
 };
 
 const PROVIDER_ROUTES: Record<string, string> = {
   LinkedIn: "/configurations/new/linkedin",
   LinkedInFeed: "/configurations/new/linkedin-feed",
+  RemoteYeah: "/configurations/new/remoteyeah",
 };
 
 export function SelectProviderPage() {

@@ -34,6 +34,15 @@ export function ConfigurationEditRedirect() {
           // Not a LinkedIn Feed configuration either
         }
 
+        // Try RemoteYeah configuration
+        try {
+          await apiClient.getRemoteYeahConfiguration(configurationId);
+          navigate(`/configurations/${configurationId}/edit/remoteyeah`, { replace: true });
+          return;
+        } catch {
+          // Not a RemoteYeah configuration either
+        }
+
         setError("Tipo de configuracion no soportado");
       } catch (err) {
         setError("Error al cargar la configuracion");

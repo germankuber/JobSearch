@@ -14,6 +14,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<FormQuestion> FormQuestions { get; set; }
     public DbSet<AppliedJobQuestion> AppliedJobQuestions { get; set; }
     public DbSet<LinkedInProcessedFeedPost> LinkedInProcessedFeedPosts { get; set; }
+    public DbSet<RemoteYeahConfiguration> RemoteYeahConfigurations { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

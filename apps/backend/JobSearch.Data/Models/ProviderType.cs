@@ -3,5 +3,6 @@ namespace JobSearch.Data.Models;
 public enum ProviderType
 {
     LinkedIn,
-    LinkedInFeed
+    LinkedInFeed,
+    RemoteYeah
 }

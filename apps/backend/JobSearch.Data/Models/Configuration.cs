@@ -24,5 +24,6 @@ public class Configuration
     public Provider Provider { get; set; } = null!;
     public LinkedinConfiguration? LinkedinConfiguration { get; set; }
     public LinkedInFeedConfiguration? LinkedInFeedConfiguration { get; set; }
+    public RemoteYeahConfiguration? RemoteYeahConfiguration { get; set; }
     public ICollection<Process> Processes { get; set; } = [];
 }

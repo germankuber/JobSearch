@@ -428,7 +428,39 @@ namespace JobSearch.Data.Migrations
                             CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "LinkedIn feed navigation and engagement provider",
                             Name = "LinkedInFeed"
+                        },
+                        new
+                        {
+                            Id = new Guid("33333333-3333-3333-3333-333333333333"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "RemoteYeah remote job search provider",
+                            Name = "RemoteYeah"
                         });
+                });
+
+            modelBuilder.Entity("JobSearch.Data.Models.RemoteYeahConfiguration", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ConfigurationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("MaxNeedsAnswersBeforeStop")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("SearchParams")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConfigurationId")
+                        .IsUnique();
+
+                    b.ToTable("RemoteYeahConfigurations", (string)null);
                 });
 
             modelBuilder.Entity("JobSearch.Data.Models.AppliedJob", b =>
@@ -541,6 +573,17 @@ namespace JobSearch.Data.Migrations
                     b.Navigation("Configuration");
                 });
 
+            modelBuilder.Entity("JobSearch.Data.Models.RemoteYeahConfiguration", b =>
+                {
+                    b.HasOne("JobSearch.Data.Models.Configuration", "Configuration")
+                        .WithOne("RemoteYeahConfiguration")
+                        .HasForeignKey("JobSearch.Data.Models.RemoteYeahConfiguration", "ConfigurationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Configuration");
+                });
+
             modelBuilder.Entity("JobSearch.Data.Models.AppliedJob", b =>
                 {
                     b.Navigation("AppliedJobQuestions");
@@ -553,6 +596,8 @@ namespace JobSearch.Data.Migrations
                     b.Navigation("LinkedinConfiguration");
 
                     b.Navigation("Processes");
+
+                    b.Navigation("RemoteYeahConfiguration");
                 });
 
             modelBuilder.Entity("JobSearch.Data.Models.FormQuestion", b =>

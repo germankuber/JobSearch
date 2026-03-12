@@ -5,9 +5,11 @@ import { ConfigurationsPage } from "@/pages/configurations";
 import { SelectProviderPage } from "@/pages/configurations/new";
 import { LinkedinConfigPage } from "@/pages/configurations/new/linkedin";
 import { LinkedinFeedConfigPage } from "@/pages/configurations/new/linkedin-feed";
+import { RemoteYeahConfigPage } from "@/pages/configurations/new/remoteyeah";
 import { ConfigurationEditRedirect } from "@/pages/configurations/edit";
 import { LinkedinEditPage } from "@/pages/configurations/edit/linkedin";
 import { LinkedinFeedEditPage } from "@/pages/configurations/edit/linkedin-feed";
+import { RemoteYeahEditPage } from "@/pages/configurations/edit/remoteyeah";
 import { ConfigurationQuestionsPage } from "@/pages/configurations/questions";
 import { ConfigurationProcessesRedirect } from "@/pages/configurations/processes-redirect";
 import { ConfigurationProcessesPage } from "@/pages/configurations/processes";
@@ -43,6 +45,10 @@ export const router = createBrowserRouter([
         element: <LinkedinFeedConfigPage />,
       },
       {
+        path: "configurations/new/remoteyeah",
+        element: <RemoteYeahConfigPage />,
+      },
+      {
         path: "configurations/:configurationId/edit",
         element: <ConfigurationEditRedirect />,
       },
@@ -53,6 +59,10 @@ export const router = createBrowserRouter([
       {
         path: "configurations/:configurationId/edit/linkedin-feed",
         element: <LinkedinFeedEditPage />,
+      },
+      {
+        path: "configurations/:configurationId/edit/remoteyeah",
+        element: <RemoteYeahEditPage />,
       },
       {
         path: "configurations/:configurationId/questions",

@@ -32,6 +32,12 @@ export interface IJobSearchApiClient {
 
     executeApproved(configurationId: string): Promise<ExecuteApprovedResponse>;
 
+    createRemoteYeahConfiguration(command: CreateRemoteYeahConfigurationCommand): Promise<CreateRemoteYeahConfigurationResponse>;
+
+    getRemoteYeahConfiguration(id: string): Promise<GetRemoteYeahConfigurationResponse>;
+
+    updateRemoteYeahConfiguration(id: string, command: UpdateRemoteYeahConfigurationCommand): Promise<UpdateRemoteYeahConfigurationResponse>;
+
     getPendingFormQuestions(): Promise<GetPendingFormQuestionsResponse>;
 
     answerFormQuestion(id: string, request: AnswerFormQuestionRequest): Promise<AnswerFormQuestionResponse>;
@@ -51,6 +57,8 @@ export interface IJobSearchApiClient {
     rejectFeedPost(feedPostId: string): Promise<RejectFeedPostResponse>;
 
     streamProcessEvents(processId: string): Promise<void>;
+
+    streamFeedProcessEvents(processId: string): Promise<void>;
 }
 
 export class JobSearchApiClient implements IJobSearchApiClient {
@@ -523,6 +531,133 @@ export class JobSearchApiClient implements IJobSearchApiClient {
         return Promise.resolve<ExecuteApprovedResponse>(null as any);
     }
 
+    createRemoteYeahConfiguration(command: CreateRemoteYeahConfigurationCommand, signal?: AbortSignal): Promise<CreateRemoteYeahConfigurationResponse> {
+        let url_ = this.baseUrl + "/api/configurations/remoteyeah";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(command);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            signal,
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processCreateRemoteYeahConfiguration(_response);
+        });
+    }
+
+    protected processCreateRemoteYeahConfiguration(response: Response): Promise<CreateRemoteYeahConfigurationResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 201) {
+            return response.text().then((_responseText) => {
+            let result201: any = null;
+            let resultData201 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result201 = CreateRemoteYeahConfigurationResponse.fromJS(resultData201);
+            return result201;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<CreateRemoteYeahConfigurationResponse>(null as any);
+    }
+
+    getRemoteYeahConfiguration(id: string, signal?: AbortSignal): Promise<GetRemoteYeahConfigurationResponse> {
+        let url_ = this.baseUrl + "/api/configurations/remoteyeah/{id}";
+        if (id === undefined || id === null)
+            throw new Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            signal,
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processGetRemoteYeahConfiguration(_response);
+        });
+    }
+
+    protected processGetRemoteYeahConfiguration(response: Response): Promise<GetRemoteYeahConfigurationResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = GetRemoteYeahConfigurationResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<GetRemoteYeahConfigurationResponse>(null as any);
+    }
+
+    updateRemoteYeahConfiguration(id: string, command: UpdateRemoteYeahConfigurationCommand, signal?: AbortSignal): Promise<UpdateRemoteYeahConfigurationResponse> {
+        let url_ = this.baseUrl + "/api/configurations/remoteyeah/{id}";
+        if (id === undefined || id === null)
+            throw new Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(command);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "PUT",
+            signal,
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processUpdateRemoteYeahConfiguration(_response);
+        });
+    }
+
+    protected processUpdateRemoteYeahConfiguration(response: Response): Promise<UpdateRemoteYeahConfigurationResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = UpdateRemoteYeahConfigurationResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<UpdateRemoteYeahConfigurationResponse>(null as any);
+    }
+
     getPendingFormQuestions(signal?: AbortSignal): Promise<GetPendingFormQuestionsResponse> {
         let url_ = this.baseUrl + "/api/form-questions/pending";
         url_ = url_.replace(/[?&]$/, "");
@@ -957,6 +1092,40 @@ export class JobSearchApiClient implements IJobSearchApiClient {
         }
         return Promise.resolve<void>(null as any);
     }
+
+    streamFeedProcessEvents(processId: string, signal?: AbortSignal): Promise<void> {
+        let url_ = this.baseUrl + "/api/processes/{processId}/stream-feed";
+        if (processId === undefined || processId === null)
+            throw new Error("The parameter 'processId' must be defined.");
+        url_ = url_.replace("{processId}", encodeURIComponent("" + processId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            signal,
+            headers: {
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processStreamFeedProcessEvents(_response);
+        });
+    }
+
+    protected processStreamFeedProcessEvents(response: Response): Promise<void> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            return;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<void>(null as any);
+    }
 }
 
 export class GetAllProvidersResponse implements IGetAllProvidersResponse {
@@ -1054,6 +1223,7 @@ export interface IProviderDto {
 export enum ProviderType {
     LinkedIn = "LinkedIn",
     LinkedInFeed = "LinkedInFeed",
+    RemoteYeah = "RemoteYeah",
 }
 
 export class GetAllConfigurationsResponse implements IGetAllConfigurationsResponse {
@@ -2351,6 +2521,274 @@ export class ExecuteApprovedResponse implements IExecuteApprovedResponse {
 export interface IExecuteApprovedResponse {
     processId?: string;
     message?: string;
+}
+
+export class CreateRemoteYeahConfigurationResponse implements ICreateRemoteYeahConfigurationResponse {
+    id?: string;
+    name?: string;
+    description?: string | undefined;
+    searchParams?: string;
+    maxNeedsAnswersBeforeStop?: number;
+    createdAt?: Date;
+
+    constructor(data?: ICreateRemoteYeahConfigurationResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.name = _data["name"];
+            this.description = _data["description"];
+            this.searchParams = _data["searchParams"];
+            this.maxNeedsAnswersBeforeStop = _data["maxNeedsAnswersBeforeStop"];
+            this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : <any>undefined;
+        }
+    }
+
+    static fromJS(data: any): CreateRemoteYeahConfigurationResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new CreateRemoteYeahConfigurationResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["name"] = this.name;
+        data["description"] = this.description;
+        data["searchParams"] = this.searchParams;
+        data["maxNeedsAnswersBeforeStop"] = this.maxNeedsAnswersBeforeStop;
+        data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : <any>undefined;
+        return data;
+    }
+}
+
+export interface ICreateRemoteYeahConfigurationResponse {
+    id?: string;
+    name?: string;
+    description?: string | undefined;
+    searchParams?: string;
+    maxNeedsAnswersBeforeStop?: number;
+    createdAt?: Date;
+}
+
+export class CreateRemoteYeahConfigurationCommand implements ICreateRemoteYeahConfigurationCommand {
+    name?: string;
+    description?: string | undefined;
+    searchParams?: string;
+    maxNeedsAnswersBeforeStop?: number;
+
+    constructor(data?: ICreateRemoteYeahConfigurationCommand) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.name = _data["name"];
+            this.description = _data["description"];
+            this.searchParams = _data["searchParams"];
+            this.maxNeedsAnswersBeforeStop = _data["maxNeedsAnswersBeforeStop"];
+        }
+    }
+
+    static fromJS(data: any): CreateRemoteYeahConfigurationCommand {
+        data = typeof data === 'object' ? data : {};
+        let result = new CreateRemoteYeahConfigurationCommand();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["name"] = this.name;
+        data["description"] = this.description;
+        data["searchParams"] = this.searchParams;
+        data["maxNeedsAnswersBeforeStop"] = this.maxNeedsAnswersBeforeStop;
+        return data;
+    }
+}
+
+export interface ICreateRemoteYeahConfigurationCommand {
+    name?: string;
+    description?: string | undefined;
+    searchParams?: string;
+    maxNeedsAnswersBeforeStop?: number;
+}
+
+export class GetRemoteYeahConfigurationResponse implements IGetRemoteYeahConfigurationResponse {
+    id?: string;
+    name?: string;
+    description?: string | undefined;
+    searchParams?: string;
+    maxNeedsAnswersBeforeStop?: number;
+    createdAt?: Date;
+
+    constructor(data?: IGetRemoteYeahConfigurationResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.name = _data["name"];
+            this.description = _data["description"];
+            this.searchParams = _data["searchParams"];
+            this.maxNeedsAnswersBeforeStop = _data["maxNeedsAnswersBeforeStop"];
+            this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : <any>undefined;
+        }
+    }
+
+    static fromJS(data: any): GetRemoteYeahConfigurationResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new GetRemoteYeahConfigurationResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["name"] = this.name;
+        data["description"] = this.description;
+        data["searchParams"] = this.searchParams;
+        data["maxNeedsAnswersBeforeStop"] = this.maxNeedsAnswersBeforeStop;
+        data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : <any>undefined;
+        return data;
+    }
+}
+
+export interface IGetRemoteYeahConfigurationResponse {
+    id?: string;
+    name?: string;
+    description?: string | undefined;
+    searchParams?: string;
+    maxNeedsAnswersBeforeStop?: number;
+    createdAt?: Date;
+}
+
+export class UpdateRemoteYeahConfigurationResponse implements IUpdateRemoteYeahConfigurationResponse {
+    id?: string;
+    name?: string;
+    description?: string | undefined;
+    searchParams?: string;
+    maxNeedsAnswersBeforeStop?: number;
+    createdAt?: Date;
+
+    constructor(data?: IUpdateRemoteYeahConfigurationResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.name = _data["name"];
+            this.description = _data["description"];
+            this.searchParams = _data["searchParams"];
+            this.maxNeedsAnswersBeforeStop = _data["maxNeedsAnswersBeforeStop"];
+            this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : <any>undefined;
+        }
+    }
+
+    static fromJS(data: any): UpdateRemoteYeahConfigurationResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new UpdateRemoteYeahConfigurationResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["name"] = this.name;
+        data["description"] = this.description;
+        data["searchParams"] = this.searchParams;
+        data["maxNeedsAnswersBeforeStop"] = this.maxNeedsAnswersBeforeStop;
+        data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : <any>undefined;
+        return data;
+    }
+}
+
+export interface IUpdateRemoteYeahConfigurationResponse {
+    id?: string;
+    name?: string;
+    description?: string | undefined;
+    searchParams?: string;
+    maxNeedsAnswersBeforeStop?: number;
+    createdAt?: Date;
+}
+
+export class UpdateRemoteYeahConfigurationCommand implements IUpdateRemoteYeahConfigurationCommand {
+    id?: string;
+    name?: string;
+    description?: string | undefined;
+    searchParams?: string;
+    maxNeedsAnswersBeforeStop?: number;
+
+    constructor(data?: IUpdateRemoteYeahConfigurationCommand) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.name = _data["name"];
+            this.description = _data["description"];
+            this.searchParams = _data["searchParams"];
+            this.maxNeedsAnswersBeforeStop = _data["maxNeedsAnswersBeforeStop"];
+        }
+    }
+
+    static fromJS(data: any): UpdateRemoteYeahConfigurationCommand {
+        data = typeof data === 'object' ? data : {};
+        let result = new UpdateRemoteYeahConfigurationCommand();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["name"] = this.name;
+        data["description"] = this.description;
+        data["searchParams"] = this.searchParams;
+        data["maxNeedsAnswersBeforeStop"] = this.maxNeedsAnswersBeforeStop;
+        return data;
+    }
+}
+
+export interface IUpdateRemoteYeahConfigurationCommand {
+    id?: string;
+    name?: string;
+    description?: string | undefined;
+    searchParams?: string;
+    maxNeedsAnswersBeforeStop?: number;
 }
 
 export class GetPendingFormQuestionsResponse implements IGetPendingFormQuestionsResponse {
