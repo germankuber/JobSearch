@@ -54,6 +54,7 @@ public static class ServicesConfiguration
         // Register Configuration Executors
         services.AddScoped<LinkedinConfigurationExecutor>();
         services.AddScoped<LinkedInFeedConfigurationExecutor>();
+        services.AddScoped<RemoteYeahConfigurationExecutor>();
         services.AddScoped<ApprovedPostsExecutor>();
         services.AddScoped<IConfigurationExecutorFactory, ConfigurationExecutorFactory>();
 

@@ -14,6 +14,7 @@ public class ConfigurationExecutorFactory(IServiceProvider serviceProvider) : IC
         {
             ProviderType.LinkedIn => serviceProvider.GetRequiredService<LinkedinConfigurationExecutor>(),
             ProviderType.LinkedInFeed => serviceProvider.GetRequiredService<LinkedInFeedConfigurationExecutor>(),
+            ProviderType.RemoteYeah => serviceProvider.GetRequiredService<RemoteYeahConfigurationExecutor>(),
             _ => null
         };
 }
