@@ -1,4 +1,5 @@
 using JobSearch.Api.Features.Configurations;
+using JobSearch.Api.Features.Debug.TestAshby;
 using JobSearch.Api.Features.FormQuestions;
 using JobSearch.Api.Features.LinkedinConfigurations;
 using JobSearch.Api.Features.LinkedInFeedConfigurations;
@@ -19,5 +20,12 @@ public static class FeaturesConfiguration
            .MapRemoteYeahConfigurationsFeature()
            .MapFormQuestionsFeature()
            .MapProcessesFeature()
-           .MapResumeFeature();
+           .MapResumeFeature()
+           .MapDebugFeature();
+
+    private static IEndpointRouteBuilder MapDebugFeature(this IEndpointRouteBuilder app)
+    {
+        app.MapTestAshbyEndpoint();
+        return app;
+    }
 }

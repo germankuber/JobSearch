@@ -21,22 +21,35 @@ public class AshbyJobApplicationHandler(
 
     public async Task<ExternalApplicationResult> ApplyAsync(BrowserPage page, ExternalApplicationContext context, CancellationToken cancellationToken)
     {
+        logger.LogInformationEvent("ashby", ">>> APPLY_ASYNC_START <<<",
+            ("SourceUrl", context.SourceUrl),
+            ("ExternalUrl", context.JobUrl),
+            ("ConfigurationId", context.ConfigurationId),
+            ("ProcessId", context.ProcessId),
+            ("JobTitle", context.JobTitle ?? "null"),
+            ("Company", context.Company ?? "null"));
+
         try
         {
-            logger.LogInformationEvent("ashby", "starting_application",
-                ("SourceUrl", context.SourceUrl),
-                ("ExternalUrl", context.JobUrl));
+            logger.LogInformationEvent("ashby", "step_1_check_existing_job");
 
             // Use SourceUrl (RemoteYeah URL) for tracking - check is already done in RemoteYeahConfigurationExecutor
             // but we keep this as a safety check
             var urlHash = AppliedJob.ComputeUrlHash(context.SourceUrl);
+            logger.LogInformationEvent("ashby", "url_hash_computed",
+                ("UrlHash", urlHash));
+
             var existingJob = await dbContext.AppliedJobs
                 .FirstOrDefaultAsync(aj => aj.UrlHash == urlHash, cancellationToken);
+
+            logger.LogInformationEvent("ashby", "existing_job_check",
+                ("Found", existingJob != null),
+                ("Status", existingJob?.Status.ToString() ?? "N/A"));
 
             if (existingJob?.Status == AppliedJobStatus.Applied ||
                 existingJob?.Status == AppliedJobStatus.AlreadyApplied)
             {
-                logger.LogInformationEvent("ashby", "job_already_applied_in_db",
+                logger.LogInformationEvent("ashby", "EARLY_RETURN_already_applied",
                     ("SourceUrl", context.SourceUrl),
                     ("Status", existingJob.Status.ToString()),
                     ("AppliedAt", existingJob.AppliedAt.ToString("yyyy-MM-dd HH:mm")));
@@ -48,6 +61,7 @@ public class AshbyJobApplicationHandler(
                     Message: $"Already applied to this job on {existingJob.AppliedAt:yyyy-MM-dd}");
             }
 
+            logger.LogInformationEvent("ashby", "step_2_wait_for_page_load");
             // Wait for page to load
             await page.WaitAsync(2000, cancellationToken);
 
@@ -55,14 +69,17 @@ public class AshbyJobApplicationHandler(
             logger.LogInformationEvent("ashby", "page_loaded",
                 ("Url", currentUrl));
 
+            logger.LogInformationEvent("ashby", "step_3_check_apply_button",
+                ("Selector", AshbyStateSelectors.ApplyButton));
+
             // Look for "Apply for this Job" button
             var applyButtonCount = await page.CountAsync(AshbyStateSelectors.ApplyButton, cancellationToken);
-            logger.LogInformationEvent("ashby", "apply_button_check",
+            logger.LogInformationEvent("ashby", "apply_button_count",
                 ("Count", applyButtonCount));
 
             if (applyButtonCount > 0)
             {
-                logger.LogInformationEvent("ashby", "clicking_apply_button");
+                logger.LogInformationEvent("ashby", "step_3a_clicking_apply_button");
 
                 await page.ClickAsync(AshbyStateSelectors.ApplyButton, cancellationToken);
                 await page.WaitAsync(2000, cancellationToken);
@@ -72,47 +89,90 @@ public class AshbyJobApplicationHandler(
                     ("NewUrl", newUrl));
             }
 
+            logger.LogInformationEvent("ashby", "step_4_check_form_container",
+                ("Selector", AshbyStateSelectors.FormContainer));
+
             // Now we should be on the application form page
             // Check if form exists
             var formCount = await page.CountAsync(AshbyStateSelectors.FormContainer, cancellationToken);
-            logger.LogInformationEvent("ashby", "form_container_check",
+            logger.LogInformationEvent("ashby", "form_container_count",
                 ("FormContainerCount", formCount));
 
             if (formCount == 0)
             {
                 // Try to get page HTML to debug
                 var pageTitle = await page.GetTitleAsync(cancellationToken);
-                logger.LogWarningEvent("ashby", "form_not_found",
+                logger.LogWarningEvent("ashby", "EARLY_RETURN_form_not_found",
                     ("Url", currentUrl),
                     ("PageTitle", pageTitle));
                 return new ExternalApplicationResult(false, Error: "Application form not found");
             }
 
+            logger.LogInformationEvent("ashby", "step_5_try_autofill");
             // Try to use autofill from resume if available
             await TryAutofillFromResumeAsync(page, cancellationToken);
+            logger.LogInformationEvent("ashby", "step_5_autofill_completed");
+
+            logger.LogInformationEvent("ashby", "step_6_count_field_entries",
+                ("Selector", AshbyStateSelectors.FieldEntry));
 
             // Check field entries count before extraction
             var fieldEntryCount = await page.CountAsync(AshbyStateSelectors.FieldEntry, cancellationToken);
-            logger.LogInformationEvent("ashby", "field_entries_check",
+            logger.LogInformationEvent("ashby", "field_entries_found",
                 ("FieldEntryCount", fieldEntryCount));
 
+            logger.LogInformationEvent("ashby", "step_7_extract_questions");
             // Extract form questions
             var extractedQuestions = await formExtractor.ExtractFormQuestionsAsync(page, cancellationToken);
             logger.LogInformationEvent("ashby", "questions_extracted",
                 ("Count", extractedQuestions.Count));
 
+            // Log each extracted question for debugging
+            for (var i = 0; i < extractedQuestions.Count; i++)
+            {
+                var eq = extractedQuestions[i];
+                logger.LogInformationEvent("ashby", "extracted_question_detail",
+                    ("Index", i),
+                    ("FieldIndex", eq.FieldIndex),
+                    ("QuestionText", eq.Question.QuestionText),
+                    ("FieldType", eq.Question.FieldType.ToString()),
+                    ("IsRequired", eq.Question.IsRequired),
+                    ("HasOptions", eq.Question.Options != null));
+            }
+
             if (extractedQuestions.Count == 0)
             {
+                logger.LogWarningEvent("ashby", "EARLY_RETURN_no_questions_found",
+                    ("FieldEntryCount", fieldEntryCount),
+                    ("Message", "No questions extracted - may only have file uploads"));
                 return new ExternalApplicationResult(
                     true,
                     Message: "No questions found in form (may only have file uploads)");
             }
 
+            logger.LogInformationEvent("ashby", "step_8_check_db_for_answers");
+
             // Check which questions we have answers for
             var questionHashes = extractedQuestions.Select(q => q.Question.QuestionHash).ToList();
+            logger.LogInformationEvent("ashby", "question_hashes_to_lookup",
+                ("Count", questionHashes.Count),
+                ("Hashes", string.Join(", ", questionHashes.Take(5))));
+
             var dbQuestions = await dbContext.FormQuestions
                 .Where(q => questionHashes.Contains(q.QuestionHash))
                 .ToListAsync(cancellationToken);
+
+            logger.LogInformationEvent("ashby", "db_questions_found",
+                ("Count", dbQuestions.Count));
+
+            foreach (var dbq in dbQuestions)
+            {
+                logger.LogInformationEvent("ashby", "db_question_detail",
+                    ("QuestionText", dbq.QuestionText),
+                    ("Status", dbq.Status.ToString()),
+                    ("HasAnswer", dbq.Answer != null),
+                    ("Hash", dbq.QuestionHash));
+            }
 
             var answeredQuestions = dbQuestions
                 .Where(q => q.Status == FormQuestionStatus.Answered && q.Answer != null)
@@ -127,19 +187,42 @@ public class AshbyJobApplicationHandler(
                 .Where(eq => !handledHashes.Contains(eq.Question.QuestionHash))
                 .ToList();
 
-            logger.LogInformationEvent("ashby", "answer_check",
-                ("TotalQuestions", extractedQuestions.Count),
-                ("AnsweredCount", answeredQuestions.Count),
+            logger.LogInformationEvent("ashby", "answer_analysis",
+                ("TotalExtracted", extractedQuestions.Count),
+                ("FoundInDb", dbQuestions.Count),
+                ("AnsweredInDb", answeredQuestions.Count),
+                ("HandledHashes", handledHashes.Count),
                 ("UnansweredCount", unansweredQuestions.Count));
 
             if (unansweredQuestions.Count > 0)
             {
+                logger.LogInformationEvent("ashby", "step_9_has_unanswered_questions",
+                    ("Count", unansweredQuestions.Count));
+
+                // Log each unanswered question
+                foreach (var uq in unansweredQuestions)
+                {
+                    logger.LogInformationEvent("ashby", "unanswered_question",
+                        ("QuestionText", uq.Question.QuestionText),
+                        ("FieldType", uq.Question.FieldType.ToString()),
+                        ("Hash", uq.Question.QuestionHash));
+                }
+
                 // Create or get the AppliedJob (urlHash already computed at start)
+                logger.LogInformationEvent("ashby", "step_9a_lookup_applied_job",
+                    ("UrlHash", urlHash));
+
                 var appliedJob = await dbContext.AppliedJobs
                     .FirstOrDefaultAsync(aj => aj.UrlHash == urlHash, cancellationToken);
 
+                logger.LogInformationEvent("ashby", "applied_job_lookup_result",
+                    ("Found", appliedJob != null),
+                    ("Id", appliedJob?.Id.ToString() ?? "N/A"));
+
                 if (appliedJob == null)
                 {
+                    logger.LogInformationEvent("ashby", "step_9b_creating_applied_job");
+
                     appliedJob = new AppliedJob
                     {
                         Url = context.SourceUrl,
@@ -153,21 +236,39 @@ public class AshbyJobApplicationHandler(
                     await dbContext.SaveChangesAsync(cancellationToken);
 
                     logger.LogInformationEvent("ashby", "applied_job_created",
+                        ("Id", appliedJob.Id),
                         ("JobTitle", context.JobTitle ?? "Unknown"),
                         ("Company", context.Company ?? "Unknown"),
-                        ("AppliedJobId", appliedJob.Id));
+                        ("Status", "NeedsAnswers"));
                 }
                 else
                 {
+                    logger.LogInformationEvent("ashby", "step_9b_updating_existing_applied_job",
+                        ("Id", appliedJob.Id),
+                        ("OldStatus", appliedJob.Status.ToString()));
+
                     appliedJob.Status = AppliedJobStatus.NeedsAnswers;
                     await dbContext.SaveChangesAsync(cancellationToken);
+
+                    logger.LogInformationEvent("ashby", "applied_job_updated",
+                        ("Id", appliedJob.Id),
+                        ("NewStatus", "NeedsAnswers"));
                 }
 
                 // Save unanswered questions and link to AppliedJob
+                logger.LogInformationEvent("ashby", "step_9c_saving_questions",
+                    ("Count", unansweredQuestions.Count));
+
                 var newQuestionsCount = 0;
+                var linkedCount = 0;
+
                 foreach (var extracted in unansweredQuestions)
                 {
                     var question = extracted.Question;
+                    logger.LogInformationEvent("ashby", "processing_unanswered_question",
+                        ("QuestionText", question.QuestionText),
+                        ("Hash", question.QuestionHash));
+
                     var existingQuestion = await dbContext.FormQuestions
                         .FirstOrDefaultAsync(q => q.QuestionHash == question.QuestionHash, cancellationToken);
 
@@ -179,10 +280,16 @@ public class AshbyJobApplicationHandler(
                         existingQuestion = question;
                         newQuestionsCount++;
 
-                        logger.LogInformationEvent("ashby", "question_saved",
+                        logger.LogInformationEvent("ashby", "question_saved_to_db",
+                            ("Id", question.Id),
                             ("QuestionText", question.QuestionText),
-                            ("FieldType", question.FieldType.ToString()),
-                            ("ConfigurationId", context.ConfigurationId));
+                            ("FieldType", question.FieldType.ToString()));
+                    }
+                    else
+                    {
+                        logger.LogInformationEvent("ashby", "question_already_exists",
+                            ("Id", existingQuestion.Id),
+                            ("QuestionText", existingQuestion.QuestionText));
                     }
 
                     // Link question to AppliedJob if not already linked
@@ -198,15 +305,21 @@ public class AshbyJobApplicationHandler(
                             FormQuestionId = existingQuestion.Id
                         };
                         dbContext.AppliedJobQuestions.Add(appliedJobQuestion);
+                        linkedCount++;
+
+                        logger.LogInformationEvent("ashby", "question_linked_to_job",
+                            ("AppliedJobId", appliedJob.Id),
+                            ("QuestionId", existingQuestion.Id));
                     }
                 }
 
                 await dbContext.SaveChangesAsync(cancellationToken);
 
-                logger.LogInformationEvent("ashby", "questions_save_summary",
+                logger.LogInformationEvent("ashby", "RETURN_needs_answers",
+                    ("AppliedJobId", appliedJob.Id),
                     ("NewQuestionsSaved", newQuestionsCount),
-                    ("AlreadyExisted", unansweredQuestions.Count - newQuestionsCount),
-                    ("AppliedJobId", appliedJob.Id));
+                    ("QuestionsLinked", linkedCount),
+                    ("TotalUnanswered", unansweredQuestions.Count));
 
                 return new ExternalApplicationResult(
                     true,
@@ -216,8 +329,9 @@ public class AshbyJobApplicationHandler(
             }
 
             // All questions have answers - fill the form
-            logger.LogInformationEvent("ashby", "all_questions_answered",
-                ("Count", extractedQuestions.Count));
+            logger.LogInformationEvent("ashby", "step_10_all_questions_have_answers",
+                ("ExtractedCount", extractedQuestions.Count),
+                ("AnsweredCount", answeredQuestions.Count));
 
             // Fill each field that is empty (not auto-filled)
             var filledCount = 0;
@@ -358,7 +472,11 @@ public class AshbyJobApplicationHandler(
         }
         catch (Exception ex)
         {
-            logger.LogErrorEvent(ex, "ashby", "application_error");
+            logger.LogErrorEvent(ex, "ashby", ">>> EXCEPTION_IN_APPLY_ASYNC <<<",
+                ("ExceptionType", ex.GetType().Name),
+                ("Message", ex.Message),
+                ("StackTrace", ex.StackTrace ?? "N/A"),
+                ("InnerException", ex.InnerException?.Message ?? "N/A"));
             return new ExternalApplicationResult(false, Error: ex.Message);
         }
     }
@@ -520,196 +638,139 @@ public class AshbyJobApplicationHandler(
 
     private async Task FillRadioOrYesNoAsync(BrowserPage page, string fieldSelector, int fieldIndex, string value, CancellationToken cancellationToken)
     {
-        var escapedValue = value.Replace("\\", "\\\\").Replace("\"", "\\\"").ToLowerInvariant();
+        try
+        {
+            // Try Yes/No buttons first (using :has-text selector)
+            var yesNoButtonSelector = $"button:has-text('{value}')";
+            var yesNoCount = await page.CountNthAsync(fieldSelector, fieldIndex, "._yesno_17tft_149", cancellationToken);
 
-        await page.EvaluateAsync(
-            $@"(() => {{
-                const field = document.querySelectorAll(""{fieldSelector}"")[{fieldIndex}];
-                if (!field) return;
+            if (yesNoCount > 0)
+            {
+                await page.ClickInsideNthAsync(fieldSelector, fieldIndex, yesNoButtonSelector, cancellationToken);
+            }
+            else
+            {
+                // Standard radio - click on label that contains the value text
+                var labelSelector = $"label:has-text('{value}')";
+                await page.ClickInsideNthAsync(fieldSelector, fieldIndex, labelSelector, cancellationToken);
+            }
 
-                // Check for Yes/No buttons first
-                const yesNoContainer = field.querySelector(""._yesno_17tft_149"");
-                if (yesNoContainer) {{
-                    const buttons = field.querySelectorAll(""._option_y2cw4_33"");
-                    const targetValue = ""{escapedValue}"";
-                    for (const btn of buttons) {{
-                        const btnText = btn.innerText?.trim()?.toLowerCase() || '';
-                        if (btnText === targetValue || btnText.includes(targetValue) || targetValue.includes(btnText)) {{
-                            btn.click();
-                            return;
-                        }}
-                    }}
-                    return;
-                }}
-
-                // Standard radio buttons
-                const radios = field.querySelectorAll(""input[type='radio']"");
-                const targetValue = ""{escapedValue}"";
-                for (const radio of radios) {{
-                    const label = document.querySelector(""label[for='"" + radio.id + ""']"");
-                    const labelText = label?.innerText?.trim()?.toLowerCase() || '';
-                    const radioValue = radio.value?.toLowerCase() || '';
-                    if (labelText === targetValue || radioValue === targetValue || labelText.includes(targetValue) || targetValue.includes(labelText)) {{
-                        radio.click();
-                        return;
-                    }}
-                }}
-            }})()", cancellationToken);
-
-        logger.LogInformationEvent("ashby", "radio_or_yesno_filled",
-            ("FieldIndex", fieldIndex),
-            ("Value", value));
+            logger.LogInformationEvent("ashby", "radio_or_yesno_filled",
+                ("FieldIndex", fieldIndex),
+                ("Value", value));
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarningEvent("ashby", "radio_fill_error",
+                ("FieldIndex", fieldIndex),
+                ("Value", value),
+                ("Error", ex.Message));
+        }
     }
 
     private async Task FillCheckboxAsync(BrowserPage page, string fieldSelector, int fieldIndex, string value, CancellationToken cancellationToken)
     {
-        // Handle both single checkbox (yes/no/I agree) and multiple checkbox (LinkedIn, Google)
         var lowerValue = value.ToLowerInvariant().Trim();
-
-        // Check if it's a simple yes/no/agree type
         var isSimpleAffirmative = lowerValue is "yes" or "true" or "checked" or "1" or "si" or "sí" or "i agree" or "agree";
 
-        if (isSimpleAffirmative)
+        try
         {
-            // Single checkbox - just check the first one
-            await page.EvaluateAsync(
-                $@"(() => {{
-                    const field = document.querySelectorAll(""{fieldSelector}"")[{fieldIndex}];
-                    const checkbox = field?.querySelector(""input[type='checkbox']"");
-                    if (checkbox && !checkbox.checked) checkbox.click();
-                }})()", cancellationToken);
+            if (isSimpleAffirmative)
+            {
+                // Single checkbox - click the first one
+                await page.ClickInsideNthAsync(fieldSelector, fieldIndex, "input[type='checkbox']", cancellationToken);
+            }
+            else
+            {
+                // Multiple checkboxes - click each label that matches
+                var valuesToSelect = value.Split(',').Select(v => v.Trim()).ToList();
+
+                foreach (var optionValue in valuesToSelect)
+                {
+                    try
+                    {
+                        var labelSelector = $"label:has-text('{optionValue}')";
+                        await page.ClickInsideNthAsync(fieldSelector, fieldIndex, labelSelector, cancellationToken);
+                    }
+                    catch
+                    {
+                        // Option not found, continue with others
+                    }
+                }
+            }
+
+            logger.LogInformationEvent("ashby", "checkbox_filled",
+                ("FieldIndex", fieldIndex),
+                ("Value", value));
         }
-        else
+        catch (Exception ex)
         {
-            // Multiple checkboxes - value is comma-separated list of options to select
-            // e.g., "LinkedIn, Google" or "he/him/his, they/them/theirs"
-            var escapedValue = value.Replace("\\", "\\\\").Replace("\"", "\\\"");
-
-            await page.EvaluateAsync(
-                $@"(() => {{
-                    const field = document.querySelectorAll(""{fieldSelector}"")[{fieldIndex}];
-                    if (!field) return;
-
-                    const valuesToSelect = ""{escapedValue}"".split(',').map(v => v.trim().toLowerCase());
-                    const checkboxes = field.querySelectorAll(""input[type='checkbox']"");
-
-                    for (const checkbox of checkboxes) {{
-                        const label = document.querySelector(""label[for='"" + checkbox.id + ""']"");
-                        const labelText = label?.innerText?.trim()?.toLowerCase() || '';
-                        const checkboxName = checkbox.name?.toLowerCase() || '';
-
-                        // Check if this checkbox should be selected
-                        for (const targetValue of valuesToSelect) {{
-                            if (labelText === targetValue ||
-                                checkboxName === targetValue ||
-                                labelText.includes(targetValue) ||
-                                targetValue.includes(labelText)) {{
-                                if (!checkbox.checked) checkbox.click();
-                                break;
-                            }}
-                        }}
-                    }}
-                }})()", cancellationToken);
+            logger.LogWarningEvent("ashby", "checkbox_fill_error",
+                ("FieldIndex", fieldIndex),
+                ("Value", value),
+                ("Error", ex.Message));
         }
-
-        logger.LogInformationEvent("ashby", "checkbox_filled",
-            ("FieldIndex", fieldIndex),
-            ("Value", value));
     }
 
     private async Task FillAutocompleteAsync(BrowserPage page, string fieldSelector, int fieldIndex, string value, CancellationToken cancellationToken)
     {
-        var escapedValue = value.Replace("\\", "\\\\").Replace("\"", "\\\"");
-        var lowerValue = escapedValue.ToLowerInvariant();
+        var comboboxSelector = "input[role='combobox'], input[aria-autocomplete='list']";
+        var escapedValue = value.Replace("'", "\\'");
 
-        // Step 1: Click on the input to focus and potentially open dropdown
-        await page.EvaluateAsync(
-            $@"(() => {{
-                const field = document.querySelectorAll(""{fieldSelector}"")[{fieldIndex}];
-                const input = field?.querySelector(""input[role='combobox'], input[aria-autocomplete='list']"");
-                if (input) {{
-                    input.click();
-                    input.focus();
-                }}
-            }})()", cancellationToken);
-
-        await page.WaitAsync(200, cancellationToken);
-
-        // Step 2: Type the value to trigger search/filter (for dynamic autocompletes like Location)
-        await page.EvaluateAsync(
-            $@"(() => {{
-                const field = document.querySelectorAll(""{fieldSelector}"")[{fieldIndex}];
-                const input = field?.querySelector(""input[role='combobox'], input[aria-autocomplete='list']"");
-                if (input) {{
-                    input.value = ""{escapedValue}"";
-                    input.dispatchEvent(new Event('input', {{ bubbles: true }}));
-                    input.dispatchEvent(new Event('change', {{ bubbles: true }}));
-                }}
-            }})()", cancellationToken);
-
-        // Wait for API response / dropdown to populate
-        await page.WaitAsync(800, cancellationToken);
-
-        // Step 3: Try to find and click matching option in the listbox
-        var clicked = await page.EvaluateAsync<bool>(
-            $@"(() => {{
-                const field = document.querySelectorAll(""{fieldSelector}"")[{fieldIndex}];
-                const input = field?.querySelector(""input[role='combobox'], input[aria-autocomplete='list']"");
-                if (!input) return false;
-
-                const ariaControls = input.getAttribute('aria-controls');
-                if (!ariaControls) return false;
-
-                const listbox = document.getElementById(ariaControls);
-                if (!listbox) return false;
-
-                const options = listbox.querySelectorAll(""[role='option']"");
-                const targetValue = ""{lowerValue}"";
-
-                // First try exact match
-                for (const option of options) {{
-                    const optionText = option.innerText?.trim()?.toLowerCase() || '';
-                    if (optionText === targetValue) {{
-                        option.click();
-                        return true;
-                    }}
-                }}
-
-                // Then try partial match
-                for (const option of options) {{
-                    const optionText = option.innerText?.trim()?.toLowerCase() || '';
-                    if (optionText.includes(targetValue) || targetValue.includes(optionText)) {{
-                        option.click();
-                        return true;
-                    }}
-                }}
-
-                // Click first option if available (common for location searches)
-                if (options.length > 0) {{
-                    const firstOption = options[0];
-                    const firstText = firstOption.innerText?.trim() || '';
-                    if (firstText.length > 0) {{
-                        firstOption.click();
-                        return true;
-                    }}
-                }}
-
-                return false;
-            }})()", cancellationToken);
-
-        if (clicked)
+        try
         {
-            logger.LogInformationEvent("ashby", "autocomplete_filled",
-                ("FieldIndex", fieldIndex),
-                ("Value", value));
+            // Step 1: Click on the input to focus and potentially open dropdown
+            await page.ClickInsideNthAsync(fieldSelector, fieldIndex, comboboxSelector, cancellationToken);
+            await page.WaitAsync(200, cancellationToken);
+
+            // Step 2: Fill the value to trigger search/filter
+            await page.FillInsideNthAsync(fieldSelector, fieldIndex, comboboxSelector, value, cancellationToken);
+
+            // Wait for API response / dropdown to populate
+            await page.WaitAsync(800, cancellationToken);
+
+            // Step 3: Try to click matching option in the listbox (listbox is outside field element)
+            var optionSelector = $"[role='listbox'] [role='option']:has-text('{escapedValue}')";
+            var optionCount = await page.CountAsync(optionSelector, cancellationToken);
+
+            if (optionCount > 0)
+            {
+                await page.ClickAsync(optionSelector, cancellationToken);
+                logger.LogInformationEvent("ashby", "autocomplete_filled",
+                    ("FieldIndex", fieldIndex),
+                    ("Value", value),
+                    ("MatchType", "exact"));
+            }
+            else
+            {
+                // No exact match, try first option (common for location searches)
+                var firstOptionSelector = "[role='listbox'] [role='option']";
+                var firstOptionCount = await page.CountAsync(firstOptionSelector, cancellationToken);
+
+                if (firstOptionCount > 0)
+                {
+                    await page.ClickNthAsync(firstOptionSelector, 0, cancellationToken);
+                    logger.LogInformationEvent("ashby", "autocomplete_filled",
+                        ("FieldIndex", fieldIndex),
+                        ("Value", value),
+                        ("MatchType", "first_option"));
+                }
+                else
+                {
+                    // Leave the typed value - user can verify manually
+                    logger.LogWarningEvent("ashby", "autocomplete_no_option_selected",
+                        ("FieldIndex", fieldIndex),
+                        ("Value", value),
+                        ("Reason", "No options in dropdown"));
+                }
+            }
         }
-        else
+        catch (Exception ex)
         {
-            // Leave the typed value - user can verify manually
-            logger.LogWarningEvent("ashby", "autocomplete_no_option_selected",
+            logger.LogWarningEvent("ashby", "autocomplete_fill_error",
                 ("FieldIndex", fieldIndex),
                 ("Value", value),
-                ("Reason", "No matching option found in dropdown"));
+                ("Error", ex.Message));
         }
     }
 }
