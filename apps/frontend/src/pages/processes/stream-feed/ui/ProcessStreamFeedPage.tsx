@@ -24,17 +24,19 @@ import {
   TableRow,
 } from "@/shared/ui";
 import {
-  useProcessStream,
-  JobProcessingEventType,
-  AppliedJobEvent,
+  useFeedProcessStream,
+  FeedProcessingEventType,
+  FeedPostEvent,
+  LinkedInFeedActionType,
+  LinkedInProcessedFeedPostStatus,
 } from "@/shared/hooks";
 
 export function ProcessStreamFeedPage() {
   const navigate = useNavigate();
   const { processId } = useParams<{ processId: string }>();
 
-  const { appliedJobs, isConnected, isCompleted, error, stats, events } =
-    useProcessStream(processId);
+  const { feedPosts, isConnected, isCompleted, error, stats, events } =
+    useFeedProcessStream(processId);
 
   const getLastEventMessage = () => {
     if (events.length === 0) return "Esperando eventos...";
@@ -42,65 +44,86 @@ export function ProcessStreamFeedPage() {
     return lastEvent.message || getEventTypeMessage(lastEvent.type);
   };
 
-  const getEventTypeMessage = (type: JobProcessingEventType) => {
+  const getEventTypeMessage = (type: FeedProcessingEventType) => {
     switch (type) {
-      case JobProcessingEventType.ProcessStarted:
+      case FeedProcessingEventType.ProcessStarted:
         return "Proceso iniciado";
-      case JobProcessingEventType.JobApplied:
+      case FeedProcessingEventType.PostExecuted:
         return "Accion ejecutada";
-      case JobProcessingEventType.JobNeedsAnswers:
+      case FeedProcessingEventType.PostPendingApproval:
         return "Pendiente de aprobacion";
-      case JobProcessingEventType.JobAlreadyApplied:
-        return "Ya procesado anteriormente";
-      case JobProcessingEventType.JobSkipped:
+      case FeedProcessingEventType.PostSkipped:
         return "Post omitido";
-      case JobProcessingEventType.JobError:
+      case FeedProcessingEventType.PostError:
         return "Error en la accion";
-      case JobProcessingEventType.PageChanged:
+      case FeedProcessingEventType.Scrolling:
         return "Haciendo scroll...";
-      case JobProcessingEventType.ProcessCompleted:
+      case FeedProcessingEventType.PostProcessing:
+        return "Procesando post...";
+      case FeedProcessingEventType.ProcessCompleted:
         return "Proceso completado";
       default:
         return "Procesando feed...";
     }
   };
 
-  const getActionIcon = (actionType: string | undefined) => {
-    if (!actionType) return null;
-    if (actionType.includes("Like")) return <Heart className="h-3 w-3" />;
-    if (actionType.includes("Comment")) return <MessageCircle className="h-3 w-3" />;
-    if (actionType.includes("Repost") || actionType.includes("Share")) return <Share2 className="h-3 w-3" />;
-    return null;
+  const getActionIcon = (actionType: LinkedInFeedActionType) => {
+    switch (actionType) {
+      case LinkedInFeedActionType.Like:
+        return <Heart className="h-3 w-3" />;
+      case LinkedInFeedActionType.Comment:
+        return <MessageCircle className="h-3 w-3" />;
+      case LinkedInFeedActionType.Repost:
+      case LinkedInFeedActionType.RepostWithComment:
+        return <Share2 className="h-3 w-3" />;
+      default:
+        return null;
+    }
   };
 
-  const getStatusBadge = (status: string) => {
+  const getActionLabel = (actionType: LinkedInFeedActionType) => {
+    switch (actionType) {
+      case LinkedInFeedActionType.Like:
+        return "Like";
+      case LinkedInFeedActionType.Comment:
+        return "Comment";
+      case LinkedInFeedActionType.Repost:
+        return "Repost";
+      case LinkedInFeedActionType.RepostWithComment:
+        return "Repost con comentario";
+      default:
+        return actionType;
+    }
+  };
+
+  const getStatusBadge = (status: LinkedInProcessedFeedPostStatus) => {
     switch (status) {
-      case "Applied":
+      case LinkedInProcessedFeedPostStatus.Executed:
         return (
           <span className="inline-flex items-center gap-1 rounded-full bg-green-500/10 px-2.5 py-0.5 text-xs font-medium text-green-500">
             <CheckCircle className="h-3 w-3" />
             Ejecutado
           </span>
         );
-      case "NeedsAnswers":
+      case LinkedInProcessedFeedPostStatus.PendingApproval:
         return (
           <span className="inline-flex items-center gap-1 rounded-full bg-orange-500/10 px-2.5 py-0.5 text-xs font-medium text-orange-500">
             <AlertTriangle className="h-3 w-3" />
             Pendiente Aprobacion
           </span>
         );
-      case "AlreadyApplied":
+      case LinkedInProcessedFeedPostStatus.Approved:
         return (
-          <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/10 px-2.5 py-0.5 text-xs font-medium text-blue-500">
+          <span className="inline-flex items-center gap-1 rounded-full bg-green-500/10 px-2.5 py-0.5 text-xs font-medium text-green-500">
             <CheckCircle className="h-3 w-3" />
-            Ya Procesado
+            Aprobado
           </span>
         );
-      case "Error":
+      case LinkedInProcessedFeedPostStatus.Rejected:
         return (
           <span className="inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2.5 py-0.5 text-xs font-medium text-red-500">
             <XCircle className="h-3 w-3" />
-            Error
+            Rechazado
           </span>
         );
       default:
@@ -119,6 +142,11 @@ export function ProcessStreamFeedPage() {
   const truncateText = (text: string | undefined, maxLength: number) => {
     if (!text) return "Sin contenido";
     return text.length > maxLength ? text.substring(0, maxLength) + "..." : text;
+  };
+
+  const getPostUrl = (postUrn: string) => {
+    if (!postUrn) return "https://www.linkedin.com/feed/";
+    return `https://www.linkedin.com/feed/update/${postUrn}/`;
   };
 
   return (
@@ -173,7 +201,7 @@ export function ProcessStreamFeedPage() {
             <span className="text-sm">Ejecutados</span>
           </div>
           <p className="text-2xl font-bold text-green-500">
-            {stats.appliedCount}
+            {stats.executedCount}
           </p>
         </div>
         <div className="rounded-xl border bg-card p-4">
@@ -182,7 +210,7 @@ export function ProcessStreamFeedPage() {
             <span className="text-sm">Pendientes Aprobacion</span>
           </div>
           <p className="text-2xl font-bold text-orange-500">
-            {stats.needsAnswersCount}
+            {stats.pendingApprovalCount}
           </p>
         </div>
         <div className="rounded-xl border bg-card p-4">
@@ -197,7 +225,7 @@ export function ProcessStreamFeedPage() {
             <Rss className="h-4 w-4" />
             <span className="text-sm">Scroll</span>
           </div>
-          <p className="text-2xl font-bold">{stats.currentPage}</p>
+          <p className="text-2xl font-bold">{stats.currentScroll}</p>
         </div>
       </div>
 
@@ -208,7 +236,7 @@ export function ProcessStreamFeedPage() {
       )}
 
       {/* Loading state when no posts yet */}
-      {!isCompleted && appliedJobs.length === 0 && (
+      {!isCompleted && feedPosts.length === 0 && (
         <div className="flex flex-col items-center justify-center py-12 gap-4">
           <Loader2 className="h-8 w-8 animate-spin text-orange-500" />
           <p className="text-muted-foreground">
@@ -218,7 +246,7 @@ export function ProcessStreamFeedPage() {
       )}
 
       {/* Posts Table */}
-      {appliedJobs.length > 0 && (
+      {feedPosts.length > 0 && (
         <div className="rounded-xl border bg-card">
           <Table>
             <TableHeader>
@@ -231,30 +259,30 @@ export function ProcessStreamFeedPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {[...appliedJobs].reverse().map((post: AppliedJobEvent) => (
+              {[...feedPosts].reverse().map((post: FeedPostEvent) => (
                 <TableRow key={post.id} className="animate-in fade-in duration-300">
                   <TableCell className="font-medium">
                     <span className="line-clamp-2">
-                      {truncateText(post.jobTitle, 100)}
+                      {truncateText(post.postTextPreview, 100)}
                     </span>
                   </TableCell>
                   <TableCell>
                     <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-                      {getActionIcon(post.company)}
+                      {getActionIcon(post.actionType)}
                       <span className="text-sm">
-                        {post.company?.replace("Feed Action: ", "") || "Accion"}
+                        {getActionLabel(post.actionType)}
                       </span>
                     </span>
                   </TableCell>
                   <TableCell>{getStatusBadge(post.status)}</TableCell>
                   <TableCell className="text-muted-foreground">
-                    {formatDate(post.appliedAt)}
+                    {formatDate(post.processedAt)}
                   </TableCell>
                   <TableCell>
                     <Button
                       variant="ghost"
                       size="icon"
-                      onClick={() => window.open(post.url, "_blank")}
+                      onClick={() => window.open(getPostUrl(post.postUrn), "_blank")}
                       title="Abrir post en LinkedIn"
                     >
                       <ExternalLink className="h-4 w-4" />
@@ -268,7 +296,7 @@ export function ProcessStreamFeedPage() {
       )}
 
       {/* Completed state */}
-      {isCompleted && appliedJobs.length === 0 && (
+      {isCompleted && feedPosts.length === 0 && (
         <div className="rounded-xl border bg-card p-6 text-center">
           <CheckCircle className="h-12 w-12 text-green-500 mx-auto mb-4" />
           <p className="text-lg font-medium">Proceso completado</p>

@@ -7,7 +7,8 @@ public record GetProcessesByConfigurationResponse(
     string ConfigurationName,
     ProviderType ProviderType,
     List<ProcessSummaryDto> Processes,
-    ProcessesPaginationInfo Pagination);
+    ProcessesPaginationInfo Pagination,
+    int PendingApprovedCount = 0);
 
 public record ProcessSummaryDto(
     Guid Id,

@@ -28,6 +28,10 @@ export interface IJobSearchApiClient {
 
     updateLinkedInFeedConfiguration(id: string, command: UpdateLinkedInFeedConfigurationCommand): Promise<UpdateLinkedInFeedConfigurationResponse>;
 
+    getApprovedCount(configurationId: string): Promise<GetApprovedCountResponse>;
+
+    executeApproved(configurationId: string): Promise<ExecuteApprovedResponse>;
+
     getPendingFormQuestions(): Promise<GetPendingFormQuestionsResponse>;
 
     answerFormQuestion(id: string, request: AnswerFormQuestionRequest): Promise<AnswerFormQuestionResponse>;
@@ -433,6 +437,90 @@ export class JobSearchApiClient implements IJobSearchApiClient {
             });
         }
         return Promise.resolve<UpdateLinkedInFeedConfigurationResponse>(null as any);
+    }
+
+    getApprovedCount(configurationId: string, signal?: AbortSignal): Promise<GetApprovedCountResponse> {
+        let url_ = this.baseUrl + "/api/configurations/linkedin-feed/{configurationId}/approved-count";
+        if (configurationId === undefined || configurationId === null)
+            throw new Error("The parameter 'configurationId' must be defined.");
+        url_ = url_.replace("{configurationId}", encodeURIComponent("" + configurationId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            signal,
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processGetApprovedCount(_response);
+        });
+    }
+
+    protected processGetApprovedCount(response: Response): Promise<GetApprovedCountResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = GetApprovedCountResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<GetApprovedCountResponse>(null as any);
+    }
+
+    executeApproved(configurationId: string, signal?: AbortSignal): Promise<ExecuteApprovedResponse> {
+        let url_ = this.baseUrl + "/api/configurations/linkedin-feed/{configurationId}/execute-approved";
+        if (configurationId === undefined || configurationId === null)
+            throw new Error("The parameter 'configurationId' must be defined.");
+        url_ = url_.replace("{configurationId}", encodeURIComponent("" + configurationId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "POST",
+            signal,
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processExecuteApproved(_response);
+        });
+    }
+
+    protected processExecuteApproved(response: Response): Promise<ExecuteApprovedResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = ExecuteApprovedResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<ExecuteApprovedResponse>(null as any);
     }
 
     getPendingFormQuestions(signal?: AbortSignal): Promise<GetPendingFormQuestionsResponse> {
@@ -2189,6 +2277,82 @@ export interface IUpdateLinkedInFeedConfigurationCommand {
     shareWithCommentTemplates?: string[];
 }
 
+export class GetApprovedCountResponse implements IGetApprovedCountResponse {
+    approvedCount?: number;
+
+    constructor(data?: IGetApprovedCountResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.approvedCount = _data["approvedCount"];
+        }
+    }
+
+    static fromJS(data: any): GetApprovedCountResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new GetApprovedCountResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["approvedCount"] = this.approvedCount;
+        return data;
+    }
+}
+
+export interface IGetApprovedCountResponse {
+    approvedCount?: number;
+}
+
+export class ExecuteApprovedResponse implements IExecuteApprovedResponse {
+    processId?: string;
+    message?: string;
+
+    constructor(data?: IExecuteApprovedResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.processId = _data["processId"];
+            this.message = _data["message"];
+        }
+    }
+
+    static fromJS(data: any): ExecuteApprovedResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new ExecuteApprovedResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["processId"] = this.processId;
+        data["message"] = this.message;
+        return data;
+    }
+}
+
+export interface IExecuteApprovedResponse {
+    processId?: string;
+    message?: string;
+}
+
 export class GetPendingFormQuestionsResponse implements IGetPendingFormQuestionsResponse {
     questions?: FormQuestionDto[];
 
@@ -2569,6 +2733,7 @@ export class GetProcessesByConfigurationResponse implements IGetProcessesByConfi
     providerType?: ProviderType;
     processes?: ProcessSummaryDto[];
     pagination?: ProcessesPaginationInfo;
+    pendingApprovedCount?: number;
 
     constructor(data?: IGetProcessesByConfigurationResponse) {
         if (data) {
@@ -2590,6 +2755,7 @@ export class GetProcessesByConfigurationResponse implements IGetProcessesByConfi
                     this.processes!.push(ProcessSummaryDto.fromJS(item));
             }
             this.pagination = _data["pagination"] ? ProcessesPaginationInfo.fromJS(_data["pagination"]) : <any>undefined;
+            this.pendingApprovedCount = _data["pendingApprovedCount"];
         }
     }
 
@@ -2611,6 +2777,7 @@ export class GetProcessesByConfigurationResponse implements IGetProcessesByConfi
                 data["processes"].push(item ? item.toJSON() : <any>undefined);
         }
         data["pagination"] = this.pagination ? this.pagination.toJSON() : <any>undefined;
+        data["pendingApprovedCount"] = this.pendingApprovedCount;
         return data;
     }
 }
@@ -2621,6 +2788,7 @@ export interface IGetProcessesByConfigurationResponse {
     providerType?: ProviderType;
     processes?: ProcessSummaryDto[];
     pagination?: ProcessesPaginationInfo;
+    pendingApprovedCount?: number;
 }
 
 export class ProcessSummaryDto implements IProcessSummaryDto {

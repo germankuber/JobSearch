@@ -10,6 +10,7 @@ import {
   AlertTriangle,
   ChevronLeft,
   ChevronRight,
+  Play,
 } from "lucide-react";
 import {
   Button,
@@ -30,6 +31,8 @@ export function ConfigurationFeedProcessesPage() {
   const [processes, setProcesses] = useState<ProcessSummaryDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [pendingApprovedCount, setPendingApprovedCount] = useState(0);
+  const [executing, setExecuting] = useState(false);
 
   // Pagination
   const [pageNumber, setPageNumber] = useState(1);
@@ -58,6 +61,7 @@ export function ConfigurationFeedProcessesPage() {
       setProcesses(response.processes || []);
       setTotalCount(response.pagination?.totalCount ?? 0);
       setTotalPages(response.pagination?.totalPages ?? 0);
+      setPendingApprovedCount(response.pendingApprovedCount ?? 0);
     } catch (err) {
       setError("Error al cargar los procesos");
       console.error(err);
@@ -69,6 +73,21 @@ export function ConfigurationFeedProcessesPage() {
   useEffect(() => {
     fetchProcesses();
   }, [configurationId, pageNumber, statusFilter]);
+
+  const handleExecuteApproved = async () => {
+    if (!configurationId) return;
+    setExecuting(true);
+    try {
+      const response = await apiClient.executeApproved(configurationId);
+      // Navigate to stream page to see progress
+      if (response.processId) {
+        navigate(`/processes/${response.processId}/stream-feed`);
+      }
+    } catch (err) {
+      console.error("Error al ejecutar aprobados:", err);
+      setExecuting(false);
+    }
+  };
 
   const formatDate = (date: Date | undefined) => {
     if (!date) return "-";
@@ -108,25 +127,50 @@ export function ConfigurationFeedProcessesPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center gap-4">
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={() => navigate("/configurations")}
-        >
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-orange-500/20">
-            <Rss className="h-5 w-5 text-orange-500" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold">Procesos de {configurationName}</h1>
-            <p className="text-sm text-muted-foreground">
-              Historial de ejecuciones del feed
-            </p>
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-4">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => navigate("/configurations")}
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </Button>
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-orange-500/20">
+              <Rss className="h-5 w-5 text-orange-500" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-bold">Procesos de {configurationName}</h1>
+              <p className="text-sm text-muted-foreground">
+                Historial de ejecuciones del feed
+              </p>
+            </div>
           </div>
         </div>
+
+        {/* Execute Approved Button */}
+        <Button
+          onClick={handleExecuteApproved}
+          disabled={pendingApprovedCount === 0 || executing}
+          className={
+            pendingApprovedCount > 0
+              ? "bg-green-600 hover:bg-green-700"
+              : "bg-muted text-muted-foreground"
+          }
+        >
+          {executing ? (
+            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+          ) : (
+            <Play className="h-4 w-4 mr-2" />
+          )}
+          Ejecutar Aprobados
+          {pendingApprovedCount > 0 && (
+            <span className="ml-2 rounded-full bg-white/20 px-2 py-0.5 text-xs">
+              {pendingApprovedCount}
+            </span>
+          )}
+        </Button>
       </div>
 
       {loading && (

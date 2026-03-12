@@ -17,7 +17,7 @@ namespace JobSearch.Api.Services.Executors;
 public class LinkedInFeedConfigurationExecutor(
     IBrowserAutomation browser,
     ApplicationDbContext dbContext,
-    IJobProcessingEventService eventService,
+    IFeedProcessingEventService eventService,
     IFeedActionHandler actionHandler,
     IStructuredLogger<LinkedInFeedConfigurationExecutor> logger) : IConfigurationExecutor
 {
@@ -83,8 +83,8 @@ public class LinkedInFeedConfigurationExecutor(
             ("ExcludeKeywords", string.Join(", ", feedConfig.ExcludeKeywords)));
 
     private async Task PublishProcessStartedAsync(Process process, ConfigurationEntity configuration) =>
-        await eventService.PublishAsync(new JobProcessingEvent(
-            JobProcessingEventType.ProcessStarted,
+        await eventService.PublishAsync(new FeedProcessingEvent(
+            FeedProcessingEventType.ProcessStarted,
             process.Id,
             Message: $"Starting feed navigation for {configuration.Name}"));
 
@@ -96,9 +96,10 @@ public class LinkedInFeedConfigurationExecutor(
         await page.NavigateAsync(LinkedInFeedUrl, cancellationToken);
         await page.WaitAsync(3000, cancellationToken);
 
-        await eventService.PublishAsync(new JobProcessingEvent(
-            JobProcessingEventType.PageChanged,
+        await eventService.PublishAsync(new FeedProcessingEvent(
+            FeedProcessingEventType.Scrolling,
             process.Id,
+            CurrentScroll: 0,
             Message: "Navigated to LinkedIn feed"));
     }
 
@@ -204,7 +205,7 @@ public class LinkedInFeedConfigurationExecutor(
                 ("MatchedIncludeKeyword", matchResult.MatchedKeyword ?? "any"));
 
             stats.PostsMatched++;
-            await PublishPostFoundAsync(process, stats, postText);
+            await PublishPostProcessingAsync(process, stats, postText);
 
             var context = new FeedActionContext(page, i, postUrn, postText, process.Id, feedConfig);
             var results = await actionHandler.ExecuteActionsAsync(context, cancellationToken);
@@ -288,12 +289,12 @@ public class LinkedInFeedConfigurationExecutor(
         return new KeywordMatchResult(true, "matched", matchedIncludeKeyword);
     }
 
-    private async Task PublishPostFoundAsync(Process process, FeedProcessingStats stats, string postText)
+    private async Task PublishPostProcessingAsync(Process process, FeedProcessingStats stats, string postText)
     {
         var postPreview = TruncateText(postText, 80);
 
-        await eventService.PublishAsync(new JobProcessingEvent(
-            JobProcessingEventType.JobProcessing,
+        await eventService.PublishAsync(new FeedProcessingEvent(
+            FeedProcessingEventType.PostProcessing,
             process.Id,
             Message: $"Post {stats.PostsMatched}: {postPreview}...",
             TotalProcessed: stats.PostsProcessed));
@@ -315,57 +316,58 @@ public class LinkedInFeedConfigurationExecutor(
     {
         foreach (var result in results.Results.Where(r => r.Success && !r.RequiresApproval))
         {
-            await eventService.PublishAsync(new JobProcessingEvent(
-                JobProcessingEventType.JobApplied,
+            var feedPostEvent = CreateFeedPostEvent(context, result.ActionName, LinkedInProcessedFeedPostStatus.Executed);
+
+            await eventService.PublishAsync(new FeedProcessingEvent(
+                FeedProcessingEventType.PostExecuted,
                 process.Id,
-                AppliedJob: CreateFeedPostEvent(context, result.ActionName),
+                FeedPost: feedPostEvent,
                 Message: result.Message,
-                AppliedCount: stats.LikesCount + stats.SharesCount,
+                ExecutedCount: stats.LikesCount + stats.SharesCount,
                 TotalProcessed: stats.PostsProcessed));
         }
 
         foreach (var result in results.Results.Where(r => r.RequiresApproval))
         {
-            await eventService.PublishAsync(new JobProcessingEvent(
-                JobProcessingEventType.JobNeedsAnswers,
+            var feedPostEvent = CreateFeedPostEvent(context, result.ActionName, LinkedInProcessedFeedPostStatus.PendingApproval);
+
+            await eventService.PublishAsync(new FeedProcessingEvent(
+                FeedProcessingEventType.PostPendingApproval,
                 process.Id,
-                AppliedJob: CreateFeedPostEvent(context, result.ActionName),
-                NeedsAnswersCount: stats.ApprovalsCount,
+                FeedPost: feedPostEvent,
+                PendingApprovalCount: stats.ApprovalsCount,
                 TotalProcessed: stats.PostsProcessed,
                 Message: result.Message));
         }
 
         foreach (var result in results.Results.Where(r => !r.Success))
         {
-            await eventService.PublishAsync(new JobProcessingEvent(
-                JobProcessingEventType.JobError,
+            await eventService.PublishAsync(new FeedProcessingEvent(
+                FeedProcessingEventType.PostError,
                 process.Id,
                 Error: $"{result.ActionName} failed: {result.Error}"));
         }
     }
 
-    private static AppliedJobEvent CreateFeedPostEvent(FeedActionContext context, string actionName)
+    private static FeedPostEvent CreateFeedPostEvent(FeedActionContext context, string actionName, LinkedInProcessedFeedPostStatus status)
     {
-        var postUrl = ConvertUrnToUrl(context.PostUrn);
         var postPreview = TruncateText(context.PostText ?? "", 100);
+        var actionType = actionName switch
+        {
+            "Like" => LinkedInFeedActionType.Like,
+            "Comment" => LinkedInFeedActionType.Comment,
+            "Repost" => LinkedInFeedActionType.Repost,
+            "RepostWithComment" => LinkedInFeedActionType.RepostWithComment,
+            _ => LinkedInFeedActionType.Like
+        };
 
-        return new AppliedJobEvent(
+        return new FeedPostEvent(
             Id: Guid.NewGuid(),
-            Url: postUrl,
-            JobTitle: postPreview,
-            Company: $"Feed Action: {actionName}",
-            Status: "NeedsAnswers",
-            AppliedAt: DateTime.UtcNow);
-    }
-
-    private static string ConvertUrnToUrl(string? urn)
-    {
-        if (string.IsNullOrEmpty(urn))
-            return "https://www.linkedin.com/feed/";
-
-        // URN format: urn:li:activity:7123456789012345678
-        // URL format: https://www.linkedin.com/feed/update/urn:li:activity:7123456789012345678/
-        return $"https://www.linkedin.com/feed/update/{urn}/";
+            PostUrn: context.PostUrn ?? "",
+            PostTextPreview: postPreview,
+            ActionType: actionType,
+            Status: status,
+            ProcessedAt: DateTime.UtcNow);
     }
 
     private async Task ScrollForMorePostsAsync(
@@ -383,12 +385,12 @@ public class LinkedInFeedConfigurationExecutor(
         await page.EvaluateAsync("window.scrollBy(0, window.innerHeight)", cancellationToken);
         await page.WaitAsync(ScrollPauseMs, cancellationToken);
 
-        await eventService.PublishAsync(new JobProcessingEvent(
-            JobProcessingEventType.PageChanged,
+        await eventService.PublishAsync(new FeedProcessingEvent(
+            FeedProcessingEventType.Scrolling,
             process.Id,
-            CurrentPage: scrollIteration + 2,
+            CurrentScroll: scrollIteration + 2,
             TotalProcessed: stats.PostsProcessed,
-            AppliedCount: stats.LikesCount,
+            ExecutedCount: stats.LikesCount,
             SkippedCount: stats.PostsSkipped,
             Message: $"Scrolling... ({stats.PostsProcessed} posts processed, {stats.LikesCount} likes)"));
     }
@@ -410,11 +412,11 @@ public class LinkedInFeedConfigurationExecutor(
             ("MaxLikesPerSession", feedConfig.MaxLikesPerSession));
 
     private async Task PublishProcessCompletedAsync(Process process, FeedProcessingStats stats, string summary) =>
-        await eventService.PublishAsync(new JobProcessingEvent(
-            JobProcessingEventType.ProcessCompleted,
+        await eventService.PublishAsync(new FeedProcessingEvent(
+            FeedProcessingEventType.ProcessCompleted,
             process.Id,
             TotalProcessed: stats.PostsProcessed,
-            AppliedCount: stats.LikesCount + stats.SharesCount,
+            ExecutedCount: stats.LikesCount + stats.SharesCount,
             SkippedCount: stats.PostsSkipped,
             Message: summary));
 
@@ -427,8 +429,8 @@ public class LinkedInFeedConfigurationExecutor(
             ("ConfigurationName", configuration.Name),
             ("Error", ex.Message));
 
-        await eventService.PublishAsync(new JobProcessingEvent(
-            JobProcessingEventType.ProcessCompleted,
+        await eventService.PublishAsync(new FeedProcessingEvent(
+            FeedProcessingEventType.ProcessCompleted,
             process.Id,
             Error: ex.Message));
 

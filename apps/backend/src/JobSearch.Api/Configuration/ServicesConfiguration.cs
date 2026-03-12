@@ -19,8 +19,9 @@ public static class ServicesConfiguration
         // Register StructuredLogger
         services.AddSingleton(typeof(IStructuredLogger<>), typeof(StructuredLogger<>));
 
-        // Register Event Service for SSE
+        // Register Event Services for SSE
         services.AddSingleton<IJobProcessingEventService, JobProcessingEventService>();
+        services.AddSingleton<IFeedProcessingEventService, FeedProcessingEventService>();
 
         // Register Browser Automation
         services.AddSingleton<IBrowserAutomation, PlaywrightBrowserAutomation>();
@@ -53,6 +54,7 @@ public static class ServicesConfiguration
         // Register Configuration Executors
         services.AddScoped<LinkedinConfigurationExecutor>();
         services.AddScoped<LinkedInFeedConfigurationExecutor>();
+        services.AddScoped<ApprovedPostsExecutor>();
         services.AddScoped<IConfigurationExecutorFactory, ConfigurationExecutorFactory>();
 
         // Register Background Job Services

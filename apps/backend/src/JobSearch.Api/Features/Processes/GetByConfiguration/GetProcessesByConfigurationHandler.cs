@@ -86,11 +86,22 @@ public class GetProcessesByConfigurationHandler(ApplicationDbContext dbContext)
             totalCount,
             totalPages);
 
+        // Get count of approved posts pending execution (only for LinkedInFeed)
+        var pendingApprovedCount = 0;
+        if (isLinkedInFeed)
+        {
+            pendingApprovedCount = await dbContext.LinkedInProcessedFeedPosts
+                .CountAsync(p => p.ConfigurationId == request.ConfigurationId
+                              && p.Status == LinkedInProcessedFeedPostStatus.Approved,
+                          cancellationToken);
+        }
+
         return Results.Ok(new GetProcessesByConfigurationResponse(
             configuration.Id,
             configuration.Name,
             configuration.Provider?.Name ?? ProviderType.LinkedIn,
             processDtos,
-            pagination));
+            pagination,
+            pendingApprovedCount));
     }
 }

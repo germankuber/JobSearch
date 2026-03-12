@@ -4,6 +4,7 @@ using JobSearch.Api.Features.Processes.GetFeedPosts;
 using JobSearch.Api.Features.Processes.ApproveFeedPost;
 using JobSearch.Api.Features.Processes.RejectFeedPost;
 using JobSearch.Api.Features.Processes.Stream;
+using JobSearch.Api.Features.Processes.StreamFeed;
 
 namespace JobSearch.Api.Features.Processes;
 
@@ -14,7 +15,8 @@ public enum ProcessesEndpointNames
     GetFeedPosts,
     ApproveFeedPost,
     RejectFeedPost,
-    StreamProcessEvents
+    StreamProcessEvents,
+    StreamFeedProcessEvents
 }
 
 public enum ProcessesTags
@@ -32,6 +34,7 @@ public static class ProcessesFeatureExtensions
         app.MapApproveFeedPostEndpoint();
         app.MapRejectFeedPostEndpoint();
         app.MapProcessStreamEndpoint();
+        app.MapFeedStreamEndpoint();
         return app;
     }
 }
