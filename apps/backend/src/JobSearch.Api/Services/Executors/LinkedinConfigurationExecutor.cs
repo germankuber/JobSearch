@@ -97,60 +97,149 @@ public class LinkedinConfigurationExecutor(
             await page.NavigateAsync(url, cancellationToken);
             await page.WaitAsync(3000, cancellationToken);
 
-            // Get all job URLs from search results
-            var jobUrls = await GetUnprocessedJobUrlsAsync(page, cancellationToken);
+            // Process jobs with pagination
+            var processedCount = 0;
+            var skippedCount = 0;
+            var currentPage = 1;
+            const int maxPages = 10;
 
-            logger.LogInformationEvent("linkedin", "unprocessed_jobs_found",
-                ("Count", jobUrls.Count));
-
-            if (jobUrls.Count == 0)
+            while (needsAnswersCount < maxNeedsAnswers && currentPage <= maxPages)
             {
-                return new ExecutionResult(
-                    appliedCount > 0,
-                    Message: appliedCount > 0
-                        ? $"Applied to {appliedCount} pending jobs. No new jobs found."
-                        : null,
-                    Error: appliedCount == 0 ? "No jobs found for this search" : null);
-            }
+                // Get unprocessed jobs from current page
+                var unprocessedJobs = await GetUnprocessedJobsAsync(page, cancellationToken);
 
-            // Process each job by navigating directly to its URL
-            foreach (var jobUrl in jobUrls)
-            {
-                if (needsAnswersCount >= maxNeedsAnswers)
+                logger.LogInformationEvent("linkedin", "page_jobs_found",
+                    ("Page", currentPage),
+                    ("UnprocessedCount", unprocessedJobs.Count));
+
+                if (unprocessedJobs.Count == 0 && currentPage == 1 && processedCount == 0)
                 {
-                    logger.LogInformationEvent("linkedin", "stopping_max_needs_answers_reached",
-                        ("NeedsAnswersCount", needsAnswersCount),
-                        ("MaxNeedsAnswers", maxNeedsAnswers),
-                        ("AppliedCount", appliedCount));
+                    return new ExecutionResult(
+                        appliedCount > 0,
+                        Message: appliedCount > 0
+                            ? $"Applied to {appliedCount} pending jobs. No new jobs found."
+                            : null,
+                        Error: appliedCount == 0 ? "No jobs found for this search" : null);
+                }
+
+                // Process each job by clicking on the card
+                foreach (var job in unprocessedJobs)
+                {
+                    if (needsAnswersCount >= maxNeedsAnswers)
+                    {
+                        logger.LogInformationEvent("linkedin", "stopping_max_needs_answers_reached",
+                            ("NeedsAnswersCount", needsAnswersCount),
+                            ("MaxNeedsAnswers", maxNeedsAnswers),
+                            ("AppliedCount", appliedCount));
+                        break;
+                    }
+
+                    processedCount++;
+                    logger.LogInformationEvent("linkedin", "clicking_job_card",
+                        ("JobNumber", processedCount),
+                        ("Index", job.Index),
+                        ("JobId", job.JobId));
+
+                    // Click on job card to load details in side panel
+                    try
+                    {
+                        await page.ClickNthAsync(LinkedinSelectors.JobCardClickable, job.Index, cancellationToken);
+                        await page.WaitAsync(1500, cancellationToken);
+
+                        // Wait for detail panel to load
+                        await page.WaitForSelectorAsync(LinkedinSelectors.JobDetailPanel, cancellationToken);
+                    }
+                    catch (Exception ex)
+                    {
+                        logger.LogWarningEvent("linkedin", "job_card_click_failed",
+                            ("Index", job.Index),
+                            ("Error", ex.Message));
+
+                        // Try to recover by re-navigating to search
+                        logger.LogInformationEvent("linkedin", "recovering_search_page");
+                        await page.NavigateAsync(url, cancellationToken);
+                        await page.WaitAsync(3000, cancellationToken);
+                        break; // Re-scan jobs on this page
+                    }
+
+                    // Get current URL after clicking (should have currentJobId)
+                    var currentJobUrl = await page.GetUrlAsync(cancellationToken);
+
+                    var jobResult = await ProcessCurrentJobAsync(page, process, currentJobUrl, cancellationToken);
+
+                    switch (jobResult.Status)
+                    {
+                        case JobProcessStatus.Applied:
+                            appliedCount++;
+                            logger.LogInformationEvent("linkedin", "job_result_applied",
+                                ("AppliedCount", appliedCount));
+                            break;
+                        case JobProcessStatus.NeedsAnswers:
+                            needsAnswersCount++;
+                            logger.LogInformationEvent("linkedin", "job_result_needs_answers",
+                                ("NeedsAnswersCount", needsAnswersCount),
+                                ("MaxNeedsAnswers", maxNeedsAnswers));
+                            break;
+                        case JobProcessStatus.AlreadyApplied:
+                            skippedCount++;
+                            logger.LogInformationEvent("linkedin", "job_result_already_applied");
+                            break;
+                        case JobProcessStatus.Skipped:
+                            skippedCount++;
+                            logger.LogInformationEvent("linkedin", "job_result_skipped",
+                                ("Reason", jobResult.Message ?? "Unknown"));
+                            break;
+                        case JobProcessStatus.Error:
+                            logger.LogWarningEvent("linkedin", "job_result_error",
+                                ("Error", jobResult.Message ?? "Unknown"));
+                            break;
+                    }
+
+                    // Check if job list is still visible (modal might have broken the page)
+                    var jobListVisible = await page.CountAsync(LinkedinSelectors.JobListItem, cancellationToken) > 0;
+                    if (!jobListVisible)
+                    {
+                        logger.LogInformationEvent("linkedin", "job_list_lost_recovering");
+                        await page.NavigateAsync(url, cancellationToken);
+                        await page.WaitAsync(3000, cancellationToken);
+                        break; // Re-scan jobs on this page
+                    }
+
+                    // Small wait between jobs
+                    await page.WaitAsync(500, cancellationToken);
+                }
+
+                // Check if we should stop
+                if (needsAnswersCount >= maxNeedsAnswers)
+                    break;
+
+                // Try to go to next page
+                var nextButtonCount = await page.CountAsync(".jobs-search-pagination__button--next", cancellationToken);
+                if (nextButtonCount == 0)
+                {
+                    logger.LogInformationEvent("linkedin", "no_more_pages",
+                        ("CurrentPage", currentPage));
                     break;
                 }
 
-                logger.LogInformationEvent("linkedin", "navigating_to_job",
-                    ("Url", jobUrl));
+                logger.LogInformationEvent("linkedin", "going_to_next_page",
+                    ("CurrentPage", currentPage),
+                    ("NextPage", currentPage + 1));
 
-                await page.NavigateAsync(jobUrl, cancellationToken);
-                await page.WaitAsync(2000, cancellationToken);
-
-                var jobResult = await ProcessCurrentJobAsync(page, process, jobUrl, cancellationToken);
-
-                switch (jobResult.Status)
-                {
-                    case JobProcessStatus.Applied:
-                        appliedCount++;
-                        break;
-                    case JobProcessStatus.NeedsAnswers:
-                        needsAnswersCount++;
-                        break;
-                    case JobProcessStatus.AlreadyApplied:
-                    case JobProcessStatus.Skipped:
-                    case JobProcessStatus.Error:
-                        // Continue to next job
-                        break;
-                }
-
-                // Wait between jobs
-                await page.WaitAsync(1000, cancellationToken);
+                await page.ClickAsync(".jobs-search-pagination__button--next", cancellationToken);
+                await page.WaitAsync(3000, cancellationToken);
+                currentPage++;
             }
+
+            // Log final summary
+            logger.LogInformationEvent("linkedin", "processing_complete",
+                ("PagesProcessed", currentPage),
+                ("ProcessedCount", processedCount),
+                ("AppliedCount", appliedCount),
+                ("NeedsAnswersCount", needsAnswersCount),
+                ("SkippedCount", skippedCount),
+                ("MaxNeedsAnswers", maxNeedsAnswers),
+                ("StoppedDueToMaxNeedsAnswers", needsAnswersCount >= maxNeedsAnswers));
 
             if (needsAnswersCount >= maxNeedsAnswers)
             {
@@ -162,7 +251,7 @@ public class LinkedinConfigurationExecutor(
 
             return new ExecutionResult(
                 true,
-                Message: $"Process completed. Applied to {appliedCount} jobs.");
+                Message: $"Process completed. Applied to {appliedCount} jobs across {currentPage} page(s).");
         }
         catch (Exception ex)
         {
@@ -184,10 +273,12 @@ public class LinkedinConfigurationExecutor(
 
     private record PendingJobsResult(int AppliedCount, int StillNeedsAnswersCount);
 
+    private record UnprocessedJob(int Index, string JobId, string Url);
+
     /// <summary>
-    /// Gets all unprocessed job URLs from the search results page.
+    /// Gets all unprocessed jobs from the search results page with their indices.
     /// </summary>
-    private async Task<List<string>> GetUnprocessedJobUrlsAsync(
+    private async Task<List<UnprocessedJob>> GetUnprocessedJobsAsync(
         BrowserPage page,
         CancellationToken cancellationToken)
     {
@@ -228,22 +319,22 @@ public class LinkedinConfigurationExecutor(
             .Select(aj => aj.UrlHash)
             .ToHashSetAsync(cancellationToken);
 
-        // Filter to unprocessed jobs only
-        var unprocessedUrls = new List<string>();
+        // Filter to unprocessed jobs only, keeping index
+        var unprocessedJobs = new List<UnprocessedJob>();
         for (var i = 0; i < jobUrls.Count; i++)
         {
             if (!processedHashes.Contains(jobUrlHashes[i]))
             {
-                unprocessedUrls.Add(jobUrls[i]);
+                unprocessedJobs.Add(new UnprocessedJob(i, jobIds[i], jobUrls[i]));
             }
         }
 
         logger.LogInformationEvent("linkedin", "unprocessed_jobs_filtered",
             ("TotalJobs", jobIds.Count),
             ("ProcessedCount", processedHashes.Count),
-            ("UnprocessedCount", unprocessedUrls.Count));
+            ("UnprocessedCount", unprocessedJobs.Count));
 
-        return unprocessedUrls;
+        return unprocessedJobs;
     }
 
     private async Task<PendingJobsResult> ProcessPendingJobsAsync(
