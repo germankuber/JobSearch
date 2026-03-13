@@ -1,42 +1,48 @@
 @import "tailwindcss";
 
 @theme {
-  /* Base colors */
-  --color-background: hsl(222.2 84% 4.9%);
-  --color-foreground: hsl(210 40% 98%);
+  /*
+   * Design System: Clean Slate + Cyan
+   * Based on Tailwind Slate palette with professional cyan accent
+   * High contrast, accessible, easy on eyes
+   */
 
-  /* Card - slightly lighter than background for contrast */
-  --color-card: hsl(222.2 47% 11%);
-  --color-card-foreground: hsl(210 40% 98%);
+  /* Base - Slate 950/900 */
+  --color-background: hsl(222 47% 6%);
+  --color-foreground: hsl(210 40% 96%);
 
-  /* Popover */
-  --color-popover: hsl(222.2 47% 11%);
-  --color-popover-foreground: hsl(210 40% 98%);
+  /* Card - Slate 900 */
+  --color-card: hsl(222 47% 9%);
+  --color-card-foreground: hsl(210 40% 96%);
 
-  /* Primary */
-  --color-primary: hsl(263 70% 50%);
-  --color-primary-foreground: hsl(210 40% 98%);
+  /* Popover - same as card */
+  --color-popover: hsl(222 47% 9%);
+  --color-popover-foreground: hsl(210 40% 96%);
 
-  /* Secondary */
-  --color-secondary: hsl(217.2 32.6% 17.5%);
-  --color-secondary-foreground: hsl(210 40% 98%);
+  /* Primary - Cyan 500 */
+  --color-primary: hsl(190 90% 50%);
+  --color-primary-foreground: hsl(222 47% 6%);
 
-  /* Muted */
-  --color-muted: hsl(217.2 32.6% 17.5%);
-  --color-muted-foreground: hsl(215 20.2% 65.1%);
+  /* Secondary - Slate 800 */
+  --color-secondary: hsl(217 33% 14%);
+  --color-secondary-foreground: hsl(210 40% 96%);
 
-  /* Accent */
-  --color-accent: hsl(217.2 32.6% 17.5%);
-  --color-accent-foreground: hsl(210 40% 98%);
+  /* Muted - Slate 800/400 */
+  --color-muted: hsl(217 33% 14%);
+  --color-muted-foreground: hsl(215 20% 55%);
 
-  /* Destructive */
-  --color-destructive: hsl(0 62.8% 30.6%);
+  /* Accent - Slate 700 */
+  --color-accent: hsl(217 33% 20%);
+  --color-accent-foreground: hsl(210 40% 96%);
+
+  /* Destructive - Red 600 */
+  --color-destructive: hsl(0 72% 51%);
   --color-destructive-foreground: hsl(210 40% 98%);
 
-  /* Border - more visible */
-  --color-border: hsl(217.2 32.6% 25%);
-  --color-input: hsl(217.2 32.6% 14%);
-  --color-ring: hsl(263 70% 50%);
+  /* Border & Input - Slate 700/800 */
+  --color-border: hsl(217 33% 20%);
+  --color-input: hsl(217 33% 12%);
+  --color-ring: hsl(190 90% 50%);
 
   /* Radius */
   --radius: 0.5rem;
@@ -45,15 +51,15 @@
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
 
-  /* Sidebar */
-  --color-sidebar: hsl(222.2 47% 8%);
-  --color-sidebar-foreground: hsl(210 40% 98%);
-  --color-sidebar-primary: hsl(263 70% 50%);
-  --color-sidebar-primary-foreground: hsl(210 40% 98%);
-  --color-sidebar-accent: hsl(217.2 32.6% 17.5%);
-  --color-sidebar-accent-foreground: hsl(210 40% 98%);
-  --color-sidebar-border: hsl(217.2 32.6% 25%);
-  --color-sidebar-ring: hsl(263 70% 50%);
+  /* Sidebar - slightly darker */
+  --color-sidebar: hsl(222 47% 5%);
+  --color-sidebar-foreground: hsl(210 40% 96%);
+  --color-sidebar-primary: hsl(190 90% 50%);
+  --color-sidebar-primary-foreground: hsl(222 47% 6%);
+  --color-sidebar-accent: hsl(217 33% 14%);
+  --color-sidebar-accent-foreground: hsl(210 40% 96%);
+  --color-sidebar-border: hsl(217 33% 18%);
+  --color-sidebar-ring: hsl(190 90% 50%);
 }
 
 @layer base {
@@ -81,30 +87,25 @@
   /* Custom Scrollbar Styles */
   * {
     scrollbar-width: thin;
-    scrollbar-color: hsl(217.2 32.6% 25%) transparent;
+    scrollbar-color: hsl(217 33% 25%) transparent;
   }
 
   *::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+    width: 6px;
+    height: 6px;
   }
 
   *::-webkit-scrollbar-track {
     background: transparent;
-    border-radius: 4px;
   }
 
   *::-webkit-scrollbar-thumb {
-    background: hsl(217.2 32.6% 25%);
-    border-radius: 4px;
-    border: 2px solid transparent;
-    background-clip: content-box;
+    background: hsl(217 33% 25%);
+    border-radius: 3px;
   }
 
   *::-webkit-scrollbar-thumb:hover {
-    background: hsl(263 70% 50%);
-    border: 2px solid transparent;
-    background-clip: content-box;
+    background: hsl(190 90% 50%);
   }
 
   *::-webkit-scrollbar-corner {
