@@ -55,3 +55,4 @@ export {
   SidebarTrigger,
   useSidebar,
 } from "./sidebar";
+export { ThemeToggle } from "./theme-toggle";
