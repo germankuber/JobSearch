@@ -46,6 +46,12 @@ export interface IJobSearchApiClient {
 
     deleteFormQuestion(id: string): Promise<void>;
 
+    getSimilarQuestions(questionId: string, threshold?: number | null | undefined): Promise<GetSimilarQuestionsResponse>;
+
+    bulkAnswerQuestions(command: BulkAnswerQuestionsCommand): Promise<BulkAnswerQuestionsResponse>;
+
+    searchByKeywords(command: SearchByKeywordsCommand): Promise<SearchByKeywordsResponse>;
+
     getProcessesByConfiguration(configurationId: string, status?: ProcessStatus | null | undefined, pageNumber?: number | null | undefined, pageSize?: number | null | undefined): Promise<GetProcessesByConfigurationResponse>;
 
     getAppliedJobsByProcess(processId: string, pageNumber?: number | null | undefined, pageSize?: number | null | undefined, status?: AppliedJobStatus | null | undefined, jobTitle?: string | null | undefined, company?: string | null | undefined): Promise<GetAppliedJobsResponse>;
@@ -89,6 +95,10 @@ export interface IJobSearchApiClient {
     rewriteText(command: RewriteTextCommand): Promise<RewriteTextResponse>;
 
     answerQuestion(command: AnswerQuestionCommand): Promise<AnswerQuestionResponse>;
+
+    testFuzzyMatching(inputText: string, threshold?: number | null | undefined): Promise<TestFuzzyMatchingResponse>;
+
+    extractKeywords(query: ExtractKeywordsQuery): Promise<ExtractKeywordsResponse>;
 
     testAshby(request: TestAshbyRequest): Promise<TestAshbyResponse>;
 
@@ -857,6 +867,136 @@ export class JobSearchApiClient implements IJobSearchApiClient {
             });
         }
         return Promise.resolve<void>(null as any);
+    }
+
+    getSimilarQuestions(questionId: string, threshold?: number | null | undefined, signal?: AbortSignal): Promise<GetSimilarQuestionsResponse> {
+        let url_ = this.baseUrl + "/api/form-questions/{questionId}/similar?";
+        if (questionId === undefined || questionId === null)
+            throw new Error("The parameter 'questionId' must be defined.");
+        url_ = url_.replace("{questionId}", encodeURIComponent("" + questionId));
+        if (threshold !== undefined && threshold !== null)
+            url_ += "threshold=" + encodeURIComponent("" + threshold) + "&";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            signal,
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processGetSimilarQuestions(_response);
+        });
+    }
+
+    protected processGetSimilarQuestions(response: Response): Promise<GetSimilarQuestionsResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = GetSimilarQuestionsResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<GetSimilarQuestionsResponse>(null as any);
+    }
+
+    bulkAnswerQuestions(command: BulkAnswerQuestionsCommand, signal?: AbortSignal): Promise<BulkAnswerQuestionsResponse> {
+        let url_ = this.baseUrl + "/api/form-questions/bulk-answer";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(command);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            signal,
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processBulkAnswerQuestions(_response);
+        });
+    }
+
+    protected processBulkAnswerQuestions(response: Response): Promise<BulkAnswerQuestionsResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = BulkAnswerQuestionsResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<BulkAnswerQuestionsResponse>(null as any);
+    }
+
+    searchByKeywords(command: SearchByKeywordsCommand, signal?: AbortSignal): Promise<SearchByKeywordsResponse> {
+        let url_ = this.baseUrl + "/api/form-questions/search-by-keywords";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(command);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            signal,
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processSearchByKeywords(_response);
+        });
+    }
+
+    protected processSearchByKeywords(response: Response): Promise<SearchByKeywordsResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = SearchByKeywordsResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<SearchByKeywordsResponse>(null as any);
     }
 
     getProcessesByConfiguration(configurationId: string, status?: ProcessStatus | null | undefined, pageNumber?: number | null | undefined, pageSize?: number | null | undefined, signal?: AbortSignal): Promise<GetProcessesByConfigurationResponse> {
@@ -1785,6 +1925,86 @@ export class JobSearchApiClient implements IJobSearchApiClient {
             });
         }
         return Promise.resolve<AnswerQuestionResponse>(null as any);
+    }
+
+    testFuzzyMatching(inputText: string, threshold?: number | null | undefined, signal?: AbortSignal): Promise<TestFuzzyMatchingResponse> {
+        let url_ = this.baseUrl + "/api/fuzzy-matching/test?";
+        if (inputText === undefined || inputText === null)
+            throw new Error("The parameter 'inputText' must be defined and cannot be null.");
+        else
+            url_ += "inputText=" + encodeURIComponent("" + inputText) + "&";
+        if (threshold !== undefined && threshold !== null)
+            url_ += "threshold=" + encodeURIComponent("" + threshold) + "&";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            signal,
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processTestFuzzyMatching(_response);
+        });
+    }
+
+    protected processTestFuzzyMatching(response: Response): Promise<TestFuzzyMatchingResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = TestFuzzyMatchingResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<TestFuzzyMatchingResponse>(null as any);
+    }
+
+    extractKeywords(query: ExtractKeywordsQuery, signal?: AbortSignal): Promise<ExtractKeywordsResponse> {
+        let url_ = this.baseUrl + "/api/fuzzy-matching/extract-keywords";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(query);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            signal,
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processExtractKeywords(_response);
+        });
+    }
+
+    protected processExtractKeywords(response: Response): Promise<ExtractKeywordsResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = ExtractKeywordsResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<ExtractKeywordsResponse>(null as any);
     }
 
     testAshby(request: TestAshbyRequest, signal?: AbortSignal): Promise<TestAshbyResponse> {
@@ -3989,6 +4209,394 @@ export enum AppliedJobStatus {
     Cancelled = "Cancelled",
 }
 
+export class GetSimilarQuestionsResponse implements IGetSimilarQuestionsResponse {
+    sourceQuestionId?: string;
+    sourceQuestionText?: string;
+    sourceAnswer?: string | undefined;
+    threshold?: number;
+    similarQuestions?: SimilarQuestionDto[];
+
+    constructor(data?: IGetSimilarQuestionsResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.sourceQuestionId = _data["sourceQuestionId"];
+            this.sourceQuestionText = _data["sourceQuestionText"];
+            this.sourceAnswer = _data["sourceAnswer"];
+            this.threshold = _data["threshold"];
+            if (Array.isArray(_data["similarQuestions"])) {
+                this.similarQuestions = [] as any;
+                for (let item of _data["similarQuestions"])
+                    this.similarQuestions!.push(SimilarQuestionDto.fromJS(item));
+            }
+        }
+    }
+
+    static fromJS(data: any): GetSimilarQuestionsResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new GetSimilarQuestionsResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["sourceQuestionId"] = this.sourceQuestionId;
+        data["sourceQuestionText"] = this.sourceQuestionText;
+        data["sourceAnswer"] = this.sourceAnswer;
+        data["threshold"] = this.threshold;
+        if (Array.isArray(this.similarQuestions)) {
+            data["similarQuestions"] = [];
+            for (let item of this.similarQuestions)
+                data["similarQuestions"].push(item ? item.toJSON() : <any>undefined);
+        }
+        return data;
+    }
+}
+
+export interface IGetSimilarQuestionsResponse {
+    sourceQuestionId?: string;
+    sourceQuestionText?: string;
+    sourceAnswer?: string | undefined;
+    threshold?: number;
+    similarQuestions?: SimilarQuestionDto[];
+}
+
+export class SimilarQuestionDto implements ISimilarQuestionDto {
+    id?: string;
+    questionText?: string;
+    currentAnswer?: string | undefined;
+    status?: string;
+    similarityScore?: number;
+    isRecommended?: boolean;
+
+    constructor(data?: ISimilarQuestionDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.questionText = _data["questionText"];
+            this.currentAnswer = _data["currentAnswer"];
+            this.status = _data["status"];
+            this.similarityScore = _data["similarityScore"];
+            this.isRecommended = _data["isRecommended"];
+        }
+    }
+
+    static fromJS(data: any): SimilarQuestionDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new SimilarQuestionDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["questionText"] = this.questionText;
+        data["currentAnswer"] = this.currentAnswer;
+        data["status"] = this.status;
+        data["similarityScore"] = this.similarityScore;
+        data["isRecommended"] = this.isRecommended;
+        return data;
+    }
+}
+
+export interface ISimilarQuestionDto {
+    id?: string;
+    questionText?: string;
+    currentAnswer?: string | undefined;
+    status?: string;
+    similarityScore?: number;
+    isRecommended?: boolean;
+}
+
+export class BulkAnswerQuestionsResponse implements IBulkAnswerQuestionsResponse {
+    totalRequested?: number;
+    totalUpdated?: number;
+    updatedQuestionIds?: string[];
+
+    constructor(data?: IBulkAnswerQuestionsResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.totalRequested = _data["totalRequested"];
+            this.totalUpdated = _data["totalUpdated"];
+            if (Array.isArray(_data["updatedQuestionIds"])) {
+                this.updatedQuestionIds = [] as any;
+                for (let item of _data["updatedQuestionIds"])
+                    this.updatedQuestionIds!.push(item);
+            }
+        }
+    }
+
+    static fromJS(data: any): BulkAnswerQuestionsResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new BulkAnswerQuestionsResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["totalRequested"] = this.totalRequested;
+        data["totalUpdated"] = this.totalUpdated;
+        if (Array.isArray(this.updatedQuestionIds)) {
+            data["updatedQuestionIds"] = [];
+            for (let item of this.updatedQuestionIds)
+                data["updatedQuestionIds"].push(item);
+        }
+        return data;
+    }
+}
+
+export interface IBulkAnswerQuestionsResponse {
+    totalRequested?: number;
+    totalUpdated?: number;
+    updatedQuestionIds?: string[];
+}
+
+export class BulkAnswerQuestionsCommand implements IBulkAnswerQuestionsCommand {
+    questionIds?: string[];
+    answer?: string;
+    scope?: FormQuestionScope;
+    providerId?: string | undefined;
+    configurationId?: string | undefined;
+
+    constructor(data?: IBulkAnswerQuestionsCommand) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            if (Array.isArray(_data["questionIds"])) {
+                this.questionIds = [] as any;
+                for (let item of _data["questionIds"])
+                    this.questionIds!.push(item);
+            }
+            this.answer = _data["answer"];
+            this.scope = _data["scope"];
+            this.providerId = _data["providerId"];
+            this.configurationId = _data["configurationId"];
+        }
+    }
+
+    static fromJS(data: any): BulkAnswerQuestionsCommand {
+        data = typeof data === 'object' ? data : {};
+        let result = new BulkAnswerQuestionsCommand();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        if (Array.isArray(this.questionIds)) {
+            data["questionIds"] = [];
+            for (let item of this.questionIds)
+                data["questionIds"].push(item);
+        }
+        data["answer"] = this.answer;
+        data["scope"] = this.scope;
+        data["providerId"] = this.providerId;
+        data["configurationId"] = this.configurationId;
+        return data;
+    }
+}
+
+export interface IBulkAnswerQuestionsCommand {
+    questionIds?: string[];
+    answer?: string;
+    scope?: FormQuestionScope;
+    providerId?: string | undefined;
+    configurationId?: string | undefined;
+}
+
+export class SearchByKeywordsResponse implements ISearchByKeywordsResponse {
+    searchKeywords?: string;
+    threshold?: number;
+    similarQuestions?: SimilarQuestionByKeywordsDto[];
+
+    constructor(data?: ISearchByKeywordsResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.searchKeywords = _data["searchKeywords"];
+            this.threshold = _data["threshold"];
+            if (Array.isArray(_data["similarQuestions"])) {
+                this.similarQuestions = [] as any;
+                for (let item of _data["similarQuestions"])
+                    this.similarQuestions!.push(SimilarQuestionByKeywordsDto.fromJS(item));
+            }
+        }
+    }
+
+    static fromJS(data: any): SearchByKeywordsResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new SearchByKeywordsResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["searchKeywords"] = this.searchKeywords;
+        data["threshold"] = this.threshold;
+        if (Array.isArray(this.similarQuestions)) {
+            data["similarQuestions"] = [];
+            for (let item of this.similarQuestions)
+                data["similarQuestions"].push(item ? item.toJSON() : <any>undefined);
+        }
+        return data;
+    }
+}
+
+export interface ISearchByKeywordsResponse {
+    searchKeywords?: string;
+    threshold?: number;
+    similarQuestions?: SimilarQuestionByKeywordsDto[];
+}
+
+export class SimilarQuestionByKeywordsDto implements ISimilarQuestionByKeywordsDto {
+    id?: string;
+    questionText?: string;
+    currentAnswer?: string | undefined;
+    status?: string;
+    similarityScore?: number;
+    isRecommended?: boolean;
+
+    constructor(data?: ISimilarQuestionByKeywordsDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.questionText = _data["questionText"];
+            this.currentAnswer = _data["currentAnswer"];
+            this.status = _data["status"];
+            this.similarityScore = _data["similarityScore"];
+            this.isRecommended = _data["isRecommended"];
+        }
+    }
+
+    static fromJS(data: any): SimilarQuestionByKeywordsDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new SimilarQuestionByKeywordsDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["questionText"] = this.questionText;
+        data["currentAnswer"] = this.currentAnswer;
+        data["status"] = this.status;
+        data["similarityScore"] = this.similarityScore;
+        data["isRecommended"] = this.isRecommended;
+        return data;
+    }
+}
+
+export interface ISimilarQuestionByKeywordsDto {
+    id?: string;
+    questionText?: string;
+    currentAnswer?: string | undefined;
+    status?: string;
+    similarityScore?: number;
+    isRecommended?: boolean;
+}
+
+export class SearchByKeywordsCommand implements ISearchByKeywordsCommand {
+    keywords?: string[];
+    excludeQuestionId?: string | undefined;
+    threshold?: number;
+
+    constructor(data?: ISearchByKeywordsCommand) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            if (Array.isArray(_data["keywords"])) {
+                this.keywords = [] as any;
+                for (let item of _data["keywords"])
+                    this.keywords!.push(item);
+            }
+            this.excludeQuestionId = _data["excludeQuestionId"];
+            this.threshold = _data["threshold"];
+        }
+    }
+
+    static fromJS(data: any): SearchByKeywordsCommand {
+        data = typeof data === 'object' ? data : {};
+        let result = new SearchByKeywordsCommand();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        if (Array.isArray(this.keywords)) {
+            data["keywords"] = [];
+            for (let item of this.keywords)
+                data["keywords"].push(item);
+        }
+        data["excludeQuestionId"] = this.excludeQuestionId;
+        data["threshold"] = this.threshold;
+        return data;
+    }
+}
+
+export interface ISearchByKeywordsCommand {
+    keywords?: string[];
+    excludeQuestionId?: string | undefined;
+    threshold?: number;
+}
+
 export class GetProcessesByConfigurationResponse implements IGetProcessesByConfigurationResponse {
     configurationId?: string;
     configurationName?: string;
@@ -4611,6 +5219,7 @@ export class UploadResumeResponse implements IUploadResumeResponse {
     contentType?: string;
     fileSize?: number;
     uploadedAt?: Date;
+    textExtracted?: boolean;
 
     constructor(data?: IUploadResumeResponse) {
         if (data) {
@@ -4628,6 +5237,7 @@ export class UploadResumeResponse implements IUploadResumeResponse {
             this.contentType = _data["contentType"];
             this.fileSize = _data["fileSize"];
             this.uploadedAt = _data["uploadedAt"] ? new Date(_data["uploadedAt"].toString()) : <any>undefined;
+            this.textExtracted = _data["textExtracted"];
         }
     }
 
@@ -4645,6 +5255,7 @@ export class UploadResumeResponse implements IUploadResumeResponse {
         data["contentType"] = this.contentType;
         data["fileSize"] = this.fileSize;
         data["uploadedAt"] = this.uploadedAt ? this.uploadedAt.toISOString() : <any>undefined;
+        data["textExtracted"] = this.textExtracted;
         return data;
     }
 }
@@ -4655,6 +5266,7 @@ export interface IUploadResumeResponse {
     contentType?: string;
     fileSize?: number;
     uploadedAt?: Date;
+    textExtracted?: boolean;
 }
 
 export class GetResumeResponse implements IGetResumeResponse {
@@ -5479,6 +6091,7 @@ export interface IStandardizeTextResponse {
 
 export class StandardizeTextCommand implements IStandardizeTextCommand {
     text?: string;
+    targetLanguage?: string | undefined;
 
     constructor(data?: IStandardizeTextCommand) {
         if (data) {
@@ -5492,6 +6105,7 @@ export class StandardizeTextCommand implements IStandardizeTextCommand {
     init(_data?: any) {
         if (_data) {
             this.text = _data["text"];
+            this.targetLanguage = _data["targetLanguage"];
         }
     }
 
@@ -5505,12 +6119,14 @@ export class StandardizeTextCommand implements IStandardizeTextCommand {
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
         data["text"] = this.text;
+        data["targetLanguage"] = this.targetLanguage;
         return data;
     }
 }
 
 export interface IStandardizeTextCommand {
     text?: string;
+    targetLanguage?: string | undefined;
 }
 
 export class RewriteTextResponse implements IRewriteTextResponse {
@@ -5655,7 +6271,7 @@ export interface IAnswerQuestionResponse {
 
 export class AnswerQuestionCommand implements IAnswerQuestionCommand {
     configurationId?: string;
-    question?: string;
+    questionId?: string;
     targetLanguage?: string;
 
     constructor(data?: IAnswerQuestionCommand) {
@@ -5670,7 +6286,7 @@ export class AnswerQuestionCommand implements IAnswerQuestionCommand {
     init(_data?: any) {
         if (_data) {
             this.configurationId = _data["configurationId"];
-            this.question = _data["question"];
+            this.questionId = _data["questionId"];
             this.targetLanguage = _data["targetLanguage"];
         }
     }
@@ -5685,7 +6301,7 @@ export class AnswerQuestionCommand implements IAnswerQuestionCommand {
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
         data["configurationId"] = this.configurationId;
-        data["question"] = this.question;
+        data["questionId"] = this.questionId;
         data["targetLanguage"] = this.targetLanguage;
         return data;
     }
@@ -5693,8 +6309,208 @@ export class AnswerQuestionCommand implements IAnswerQuestionCommand {
 
 export interface IAnswerQuestionCommand {
     configurationId?: string;
-    question?: string;
+    questionId?: string;
     targetLanguage?: string;
+}
+
+export class TestFuzzyMatchingResponse implements ITestFuzzyMatchingResponse {
+    inputText?: string;
+    threshold?: number;
+    matches?: FuzzyMatchResult[];
+
+    constructor(data?: ITestFuzzyMatchingResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.inputText = _data["inputText"];
+            this.threshold = _data["threshold"];
+            if (Array.isArray(_data["matches"])) {
+                this.matches = [] as any;
+                for (let item of _data["matches"])
+                    this.matches!.push(FuzzyMatchResult.fromJS(item));
+            }
+        }
+    }
+
+    static fromJS(data: any): TestFuzzyMatchingResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new TestFuzzyMatchingResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["inputText"] = this.inputText;
+        data["threshold"] = this.threshold;
+        if (Array.isArray(this.matches)) {
+            data["matches"] = [];
+            for (let item of this.matches)
+                data["matches"].push(item ? item.toJSON() : <any>undefined);
+        }
+        return data;
+    }
+}
+
+export interface ITestFuzzyMatchingResponse {
+    inputText?: string;
+    threshold?: number;
+    matches?: FuzzyMatchResult[];
+}
+
+export class FuzzyMatchResult implements IFuzzyMatchResult {
+    questionId?: string;
+    questionText?: string;
+    answer?: string | undefined;
+    status?: string;
+    score?: number;
+    tokenSetScore?: number;
+    tokenSortScore?: number;
+    partialScore?: number;
+
+    constructor(data?: IFuzzyMatchResult) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.questionId = _data["questionId"];
+            this.questionText = _data["questionText"];
+            this.answer = _data["answer"];
+            this.status = _data["status"];
+            this.score = _data["score"];
+            this.tokenSetScore = _data["tokenSetScore"];
+            this.tokenSortScore = _data["tokenSortScore"];
+            this.partialScore = _data["partialScore"];
+        }
+    }
+
+    static fromJS(data: any): FuzzyMatchResult {
+        data = typeof data === 'object' ? data : {};
+        let result = new FuzzyMatchResult();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["questionId"] = this.questionId;
+        data["questionText"] = this.questionText;
+        data["answer"] = this.answer;
+        data["status"] = this.status;
+        data["score"] = this.score;
+        data["tokenSetScore"] = this.tokenSetScore;
+        data["tokenSortScore"] = this.tokenSortScore;
+        data["partialScore"] = this.partialScore;
+        return data;
+    }
+}
+
+export interface IFuzzyMatchResult {
+    questionId?: string;
+    questionText?: string;
+    answer?: string | undefined;
+    status?: string;
+    score?: number;
+    tokenSetScore?: number;
+    tokenSortScore?: number;
+    partialScore?: number;
+}
+
+export class ExtractKeywordsResponse implements IExtractKeywordsResponse {
+    originalText?: string;
+    keywords?: string;
+    language?: string;
+
+    constructor(data?: IExtractKeywordsResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.originalText = _data["originalText"];
+            this.keywords = _data["keywords"];
+            this.language = _data["language"];
+        }
+    }
+
+    static fromJS(data: any): ExtractKeywordsResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new ExtractKeywordsResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["originalText"] = this.originalText;
+        data["keywords"] = this.keywords;
+        data["language"] = this.language;
+        return data;
+    }
+}
+
+export interface IExtractKeywordsResponse {
+    originalText?: string;
+    keywords?: string;
+    language?: string;
+}
+
+export class ExtractKeywordsQuery implements IExtractKeywordsQuery {
+    text?: string;
+    language?: string;
+
+    constructor(data?: IExtractKeywordsQuery) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.text = _data["text"];
+            this.language = _data["language"];
+        }
+    }
+
+    static fromJS(data: any): ExtractKeywordsQuery {
+        data = typeof data === 'object' ? data : {};
+        let result = new ExtractKeywordsQuery();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["text"] = this.text;
+        data["language"] = this.language;
+        return data;
+    }
+}
+
+export interface IExtractKeywordsQuery {
+    text?: string;
+    language?: string;
 }
 
 export class TestAshbyResponse implements ITestAshbyResponse {

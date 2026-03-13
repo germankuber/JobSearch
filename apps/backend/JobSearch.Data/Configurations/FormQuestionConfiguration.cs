@@ -28,7 +28,7 @@ public class FormQuestionConfiguration : IEntityTypeConfiguration<FormQuestion>
             .HasColumnType("text");
 
         builder.Property(fq => fq.Answer)
-            .HasMaxLength(2000);
+            .HasMaxLength(5000);
 
         builder.Property(fq => fq.Status)
             .HasConversion<string>()

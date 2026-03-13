@@ -8,17 +8,22 @@ import {
   Loader2,
   X,
   Keyboard,
+  Search,
 } from "lucide-react";
-import { Button, RadioGroup, SimpleSelect } from "@/shared/ui";
+import { Button, RadioGroup, SimpleSelect, Switch } from "@/shared/ui";
 import {
   apiClient,
   ConfigurationFormQuestionDto,
   FormQuestionScope,
   FormQuestionStatus,
   AnswerFormQuestionRequest,
+  SearchByKeywordsCommand,
+  SimilarQuestionByKeywordsDto,
 } from "@/shared/api";
 import { AnswerToolbar } from "./AnswerToolbar";
 import { AppliedJobsPopup } from "./AppliedJobsPopup";
+import { KeywordSelectorPopup } from "./KeywordSelectorPopup";
+import { SimilarQuestionsPopup } from "./SimilarQuestionsPopup";
 
 interface CardModeQuestionsProps {
   questions: ConfigurationFormQuestionDto[];
@@ -58,18 +63,50 @@ export function CardModeQuestions({
   const [answeredCount, setAnsweredCount] = useState(0);
   const [skippedCount, setSkippedCount] = useState(0);
 
+  // Search similar questions checkbox
+  const [searchSimilar, setSearchSimilar] = useState(true);
+
+  // Keyword selector popup state
+  const [keywordPopupOpen, setKeywordPopupOpen] = useState(false);
+  const [searchingKeywords, setSearchingKeywords] = useState(false);
+
+  // Similar questions popup state
+  const [similarPopupOpen, setSimilarPopupOpen] = useState(false);
+  const [similarResults, setSimilarResults] = useState<SimilarQuestionByKeywordsDto[]>([]);
+  const [savedAnswer, setSavedAnswer] = useState<string>("");
+
+  // Checkbox multi-select state
+  const [selectedOptions, setSelectedOptions] = useState<Set<string>>(new Set());
+
   const currentQuestion = questions[currentIndex];
   const isLastQuestion = currentIndex === questions.length - 1;
   const isLastPage = currentPage >= totalPages;
   const isReallyLast = isLastQuestion && isLastPage;
   const progress = ((currentIndex + 1) / questions.length) * 100;
+  const isCheckbox = currentQuestion?.fieldType === "Checkbox";
 
-  // Initialize answer from current question - always default to Global (Provider) scope
+  // Initialize answer from current question
   useEffect(() => {
     if (currentQuestion) {
-      setAnswer(currentQuestion.answer || "");
-      // Always default to Global scope for faster filling
+      const existingAnswer = currentQuestion.answer || "";
+      setAnswer(existingAnswer);
       setScope(FormQuestionScope.Provider);
+
+      // For checkbox, parse JSON array if exists
+      if (currentQuestion.fieldType === "Checkbox" && existingAnswer) {
+        try {
+          const parsed = JSON.parse(existingAnswer);
+          if (Array.isArray(parsed)) {
+            setSelectedOptions(new Set(parsed));
+          } else {
+            setSelectedOptions(new Set());
+          }
+        } catch {
+          setSelectedOptions(new Set());
+        }
+      } else {
+        setSelectedOptions(new Set());
+      }
     }
   }, [currentQuestion]);
 
@@ -89,13 +126,30 @@ export function CardModeQuestions({
     }
   }, [currentIndex]);
 
+  const toggleCheckboxOption = (option: string) => {
+    setSelectedOptions((prev) => {
+      const next = new Set(prev);
+      if (next.has(option)) {
+        next.delete(option);
+      } else {
+        next.add(option);
+      }
+      return next;
+    });
+  };
+
   const saveAndNext = async () => {
-    if (!currentQuestion?.id || !answer.trim()) return;
+    // For checkbox, check if any option is selected
+    const finalAnswer = isCheckbox
+      ? JSON.stringify(Array.from(selectedOptions))
+      : answer.trim();
+
+    if (!currentQuestion?.id || (isCheckbox ? selectedOptions.size === 0 : !answer.trim())) return;
 
     setSaving(true);
     try {
       const request = new AnswerFormQuestionRequest({
-        answer: answer.trim(),
+        answer: finalAnswer,
         scope,
         providerId: scope === FormQuestionScope.Provider ? "11111111-1111-1111-1111-111111111111" : undefined,
         configurationId: scope === FormQuestionScope.Configuration ? configurationId : undefined,
@@ -103,12 +157,63 @@ export function CardModeQuestions({
 
       await apiClient.answerFormQuestion(currentQuestion.id, request);
       setAnsweredCount((prev) => prev + 1);
-      goToNext();
+      setSavedAnswer(finalAnswer);
+
+      // If search similar is checked, show keyword selector
+      if (searchSimilar) {
+        setKeywordPopupOpen(true);
+      } else {
+        goToNext();
+      }
     } catch (err) {
       console.error("Error saving answer:", err);
+      goToNext();
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleKeywordSearch = async (keywords: string[]) => {
+    setSearchingKeywords(true);
+    try {
+      const command = new SearchByKeywordsCommand({
+        keywords,
+        excludeQuestionId: currentQuestion?.id,
+        threshold: 70,
+      });
+      const response = await apiClient.searchByKeywords(command);
+
+      if (response.similarQuestions && response.similarQuestions.length > 0) {
+        setSimilarResults(response.similarQuestions);
+        setKeywordPopupOpen(false);
+        setSimilarPopupOpen(true);
+      } else {
+        // No results, close and continue
+        setKeywordPopupOpen(false);
+        goToNext();
+      }
+    } catch (err) {
+      console.error("Error searching by keywords:", err);
+      setKeywordPopupOpen(false);
+      goToNext();
+    } finally {
+      setSearchingKeywords(false);
+    }
+  };
+
+  const handleKeywordPopupClose = () => {
+    setKeywordPopupOpen(false);
+    goToNext();
+  };
+
+  const handleSimilarPopupClose = () => {
+    setSimilarPopupOpen(false);
+    setSimilarResults([]);
+    goToNext();
+  };
+
+  const handleSimilarApplied = (count: number) => {
+    setAnsweredCount((prev) => prev + count);
   };
 
   const skipQuestion = () => {
@@ -214,7 +319,7 @@ export function CardModeQuestions({
         />
       </div>
 
-      {/* Card - no absolute positioning, flows naturally */}
+      {/* Card */}
       <AnimatePresence mode="wait" custom={direction}>
         <motion.div
           key={currentQuestion.id}
@@ -256,7 +361,7 @@ export function CardModeQuestions({
               {currentQuestion.questionText}
             </h2>
 
-            {/* Applied Jobs related to this question */}
+            {/* Applied Jobs */}
             <AppliedJobsPopup
               appliedJobs={(currentQuestion as { appliedJobs?: { id: string; jobTitle?: string; company?: string }[] }).appliedJobs || []}
               maxVisible={3}
@@ -264,7 +369,43 @@ export function CardModeQuestions({
 
             {/* Answer input */}
             <div className="space-y-4">
-              {currentQuestion.options && currentQuestion.options.length > 0 ? (
+              {isCheckbox && currentQuestion.options && currentQuestion.options.length > 0 ? (
+                // Checkbox multi-select
+                <div className="space-y-2">
+                  <p className="text-sm text-muted-foreground mb-2">
+                    Selecciona todas las opciones que apliquen:
+                  </p>
+                  <div className="grid gap-2">
+                    {currentQuestion.options.map((option) => (
+                      <div
+                        key={option}
+                        className={`
+                          flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-all
+                          ${selectedOptions.has(option)
+                            ? "border-primary bg-primary/10"
+                            : "border-border bg-card hover:border-primary/50"
+                          }
+                        `}
+                        onClick={() => toggleCheckboxOption(option)}
+                      >
+                        <div onClick={(e) => e.stopPropagation()}>
+                          <Switch
+                            checked={selectedOptions.has(option)}
+                            onChange={() => toggleCheckboxOption(option)}
+                          />
+                        </div>
+                        <span className="text-foreground">{option}</span>
+                      </div>
+                    ))}
+                  </div>
+                  {selectedOptions.size > 0 && (
+                    <p className="text-sm text-primary mt-2">
+                      {selectedOptions.size} opcion{selectedOptions.size !== 1 ? "es" : ""} seleccionada{selectedOptions.size !== 1 ? "s" : ""}
+                    </p>
+                  )}
+                </div>
+              ) : currentQuestion.options && currentQuestion.options.length > 0 ? (
+                // Single select (Radio/Select)
                 <SimpleSelect
                   options={currentQuestion.options.map((opt) => ({
                     value: opt,
@@ -275,6 +416,7 @@ export function CardModeQuestions({
                   placeholder="Seleccionar respuesta..."
                 />
               ) : (
+                // Text input
                 <div className="space-y-3">
                   <textarea
                     rows={3}
@@ -284,7 +426,6 @@ export function CardModeQuestions({
                     placeholder="Escribe tu respuesta..."
                     autoFocus
                   />
-                  {/* AI Answer Toolbar */}
                   <AnswerToolbar
                     answerText={answer}
                     questionId={currentQuestion.id || ""}
@@ -306,6 +447,18 @@ export function CardModeQuestions({
                   direction="horizontal"
                   size="sm"
                 />
+              </div>
+
+              {/* Search similar toggle */}
+              <div className="flex items-center gap-2">
+                <Switch
+                  checked={searchSimilar}
+                  onChange={setSearchSimilar}
+                />
+                <Search className="h-4 w-4 text-muted-foreground" />
+                <span className="text-sm text-muted-foreground">
+                  Buscar preguntas similares al guardar
+                </span>
               </div>
             </div>
           </div>
@@ -338,7 +491,7 @@ export function CardModeQuestions({
         <Button
           size="lg"
           onClick={saveAndNext}
-          disabled={saving || !answer.trim()}
+          disabled={saving || (isCheckbox ? selectedOptions.size === 0 : !answer.trim())}
           className="w-48"
         >
           {saving ? (
@@ -351,7 +504,7 @@ export function CardModeQuestions({
         </Button>
       </div>
 
-      {/* Keyboard shortcuts hint */}
+      {/* Keyboard shortcuts */}
       <div className="flex items-center gap-6 text-xs text-muted-foreground">
         <div className="flex items-center gap-1">
           <Keyboard className="h-3 w-3" />
@@ -367,6 +520,26 @@ export function CardModeQuestions({
           <span>Navegar</span>
         </div>
       </div>
+
+      {/* Keyword Selector Popup */}
+      <KeywordSelectorPopup
+        open={keywordPopupOpen}
+        onClose={handleKeywordPopupClose}
+        questionText={currentQuestion.questionText || ""}
+        onSearch={handleKeywordSearch}
+        searching={searchingKeywords}
+      />
+
+      {/* Similar Questions Popup */}
+      <SimilarQuestionsPopup
+        open={similarPopupOpen}
+        onClose={handleSimilarPopupClose}
+        similarQuestions={similarResults}
+        answer={savedAnswer}
+        scope={scope}
+        configurationId={configurationId}
+        onApplied={handleSimilarApplied}
+      />
     </div>
   );
 }

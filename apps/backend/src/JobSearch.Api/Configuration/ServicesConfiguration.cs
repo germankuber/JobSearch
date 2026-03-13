@@ -15,6 +15,7 @@ using JobSearch.Api.Services.Startup;
 using JobSearch.Api.Services.Storage;
 using JobSearch.Api.Services.AI;
 using JobSearch.Api.Services.TextExtraction;
+using JobSearch.Api.Services.TextProcessing;
 
 namespace JobSearch.Api.Configuration;
 
@@ -94,6 +95,9 @@ public static class ServicesConfiguration
 
         // Register Resume Text Extraction Service
         services.AddScoped<IResumeTextExtractorService, ResumeTextExtractorService>();
+
+        // Register Keyword Extractor Service
+        services.AddSingleton<IKeywordExtractor, KeywordExtractor>();
 
         return services;
     }

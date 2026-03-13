@@ -20,6 +20,7 @@ import { ProcessFeedActionsPage } from "@/pages/processes/feed-actions";
 import { ProcessStreamPage } from "@/pages/processes/stream";
 import { ProcessStreamFeedPage } from "@/pages/processes/stream-feed";
 import { SettingsPage } from "@/pages/settings";
+import { FuzzyTestPage } from "@/pages/fuzzy-test";
 
 export const router = createBrowserRouter([
   {
@@ -109,6 +110,10 @@ export const router = createBrowserRouter([
       {
         path: "applied-jobs/:appliedJobId",
         element: <AppliedJobDetailPage />,
+      },
+      {
+        path: "fuzzy-test",
+        element: <FuzzyTestPage />,
       },
     ],
   },

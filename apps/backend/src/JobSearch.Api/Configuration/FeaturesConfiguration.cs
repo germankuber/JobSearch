@@ -2,6 +2,8 @@ using JobSearch.Api.Features.Configurations;
 using JobSearch.Api.Features.Debug.TestAshby;
 using JobSearch.Api.Features.Debug.TestRemoteYeah;
 using JobSearch.Api.Features.FormQuestions;
+using JobSearch.Api.Features.FuzzyMatching.Test;
+using JobSearch.Api.Features.FuzzyMatching.ExtractKeywords;
 using JobSearch.Api.Features.LinkedinConfigurations;
 using JobSearch.Api.Features.LinkedInFeedConfigurations;
 using JobSearch.Api.Features.Processes;
@@ -28,7 +30,15 @@ public static class FeaturesConfiguration
            .MapGlobalConfigurationFeature()
            .MapAppliedJobsFeature()
            .MapRewriteConfigurationsFeature()
+           .MapFuzzyMatchingFeature()
            .MapDebugFeature();
+
+    private static IEndpointRouteBuilder MapFuzzyMatchingFeature(this IEndpointRouteBuilder app)
+    {
+        app.MapTestFuzzyMatchingEndpoint();
+        app.MapExtractKeywordsEndpoint();
+        return app;
+    }
 
     private static IEndpointRouteBuilder MapDebugFeature(this IEndpointRouteBuilder app)
     {
