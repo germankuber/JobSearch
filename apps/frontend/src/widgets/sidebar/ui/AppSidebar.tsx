@@ -23,7 +23,8 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   { to: "/", icon: Home, label: "Dashboard" },
-  { to: "/configurations", icon: Settings, label: "Configuraciones", requiresResume: true },
+  { to: "/configurations", icon: Briefcase, label: "Configuraciones", requiresResume: true },
+  { to: "/settings", icon: Settings, label: "Settings" },
 ];
 
 export function AppSidebar() {

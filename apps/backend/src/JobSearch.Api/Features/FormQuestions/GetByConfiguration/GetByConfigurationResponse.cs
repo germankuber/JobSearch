@@ -5,7 +5,11 @@ namespace JobSearch.Api.Features.FormQuestions.GetByConfiguration;
 public record GetByConfigurationResponse(
     Guid ConfigurationId,
     string ConfigurationName,
-    List<ConfigurationFormQuestionDto> Questions);
+    List<ConfigurationFormQuestionDto> Questions,
+    int Page,
+    int PageSize,
+    int TotalCount,
+    int TotalPages);
 
 public record ConfigurationFormQuestionDto(
     Guid Id,
@@ -16,4 +20,11 @@ public record ConfigurationFormQuestionDto(
     FormQuestionStatus Status,
     FormQuestionScope Scope,
     DateTime FirstSeenAt,
-    string? ValidationError);
+    string? ValidationError,
+    List<AppliedJobSummaryDto> AppliedJobs);
+
+public record AppliedJobSummaryDto(
+    Guid Id,
+    string? JobTitle,
+    string? Company,
+    AppliedJobStatus Status);

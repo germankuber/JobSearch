@@ -198,6 +198,27 @@ namespace JobSearch.Data.Migrations
                     b.ToTable("FormQuestions", (string)null);
                 });
 
+            modelBuilder.Entity("JobSearch.Data.Models.GlobalConfiguration", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("OpenAiApiKey")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("GlobalConfigurations");
+                });
+
             modelBuilder.Entity("JobSearch.Data.Models.LinkedInFeedConfiguration", b =>
                 {
                     b.Property<Guid>("Id")

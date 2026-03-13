@@ -12,6 +12,7 @@ import {
   ChevronRight,
   Search,
   Ban,
+  Eye,
 } from "lucide-react";
 import {
   Button,
@@ -122,6 +123,15 @@ export function ProcessAppliedJobsPage() {
           </span>
         );
       default:
+        // Handle Cancelled status (value 5) - will be available after proxy regeneration
+        if ((status as unknown as number) === 5) {
+          return (
+            <span className="inline-flex items-center gap-1 rounded-full bg-gray-500/10 px-2.5 py-0.5 text-xs font-medium text-gray-500">
+              <Ban className="h-3 w-3" />
+              Cancelado
+            </span>
+          );
+        }
         return null;
     }
   };
@@ -133,6 +143,7 @@ export function ProcessAppliedJobsPage() {
     { value: String(AppliedJobStatus.AlreadyApplied), label: "Ya Aplicado" },
     { value: String(AppliedJobStatus.Error), label: "Error" },
     { value: String(AppliedJobStatus.NotSupported), label: "No Soportado" },
+    { value: "5", label: "Cancelado" },
   ];
 
   return (
@@ -272,14 +283,24 @@ export function ProcessAppliedJobsPage() {
                       )}
                     </TableCell>
                     <TableCell>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => window.open(job.url, "_blank")}
-                        title="Abrir en LinkedIn"
-                      >
-                        <ExternalLink className="h-4 w-4" />
-                      </Button>
+                      <div className="flex gap-1">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => navigate(`/applied-jobs/${job.id}`)}
+                          title="Ver detalle"
+                        >
+                          <Eye className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => window.open(job.url, "_blank")}
+                          title="Abrir en sitio"
+                        >
+                          <ExternalLink className="h-4 w-4" />
+                        </Button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}

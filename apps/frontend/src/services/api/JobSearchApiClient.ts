@@ -65,6 +65,16 @@ export interface IJobSearchApiClient {
     getResume(): Promise<GetResumeResponse>;
 
     deleteResume(): Promise<DeleteResumeResponse>;
+
+    getGlobalConfiguration(): Promise<GetGlobalConfigurationResponse>;
+
+    createGlobalConfiguration(command: CreateGlobalConfigurationCommand): Promise<CreateGlobalConfigurationResponse>;
+
+    updateGlobalConfiguration(command: UpdateGlobalConfigurationCommand): Promise<UpdateGlobalConfigurationResponse>;
+
+    testAshby(request: TestAshbyRequest): Promise<TestAshbyResponse>;
+
+    testRemoteYeah(request: TestRemoteYeahRequest): Promise<TestRemoteYeahResponse>;
 }
 
 export class JobSearchApiClient implements IJobSearchApiClient {
@@ -1245,6 +1255,209 @@ export class JobSearchApiClient implements IJobSearchApiClient {
             });
         }
         return Promise.resolve<DeleteResumeResponse>(null as any);
+    }
+
+    getGlobalConfiguration(signal?: AbortSignal): Promise<GetGlobalConfigurationResponse> {
+        let url_ = this.baseUrl + "/api/global-configuration";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            signal,
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processGetGlobalConfiguration(_response);
+        });
+    }
+
+    protected processGetGlobalConfiguration(response: Response): Promise<GetGlobalConfigurationResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = GetGlobalConfigurationResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<GetGlobalConfigurationResponse>(null as any);
+    }
+
+    createGlobalConfiguration(command: CreateGlobalConfigurationCommand, signal?: AbortSignal): Promise<CreateGlobalConfigurationResponse> {
+        let url_ = this.baseUrl + "/api/global-configuration";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(command);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            signal,
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processCreateGlobalConfiguration(_response);
+        });
+    }
+
+    protected processCreateGlobalConfiguration(response: Response): Promise<CreateGlobalConfigurationResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 201) {
+            return response.text().then((_responseText) => {
+            let result201: any = null;
+            let resultData201 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result201 = CreateGlobalConfigurationResponse.fromJS(resultData201);
+            return result201;
+            });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<CreateGlobalConfigurationResponse>(null as any);
+    }
+
+    updateGlobalConfiguration(command: UpdateGlobalConfigurationCommand, signal?: AbortSignal): Promise<UpdateGlobalConfigurationResponse> {
+        let url_ = this.baseUrl + "/api/global-configuration";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(command);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "PUT",
+            signal,
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processUpdateGlobalConfiguration(_response);
+        });
+    }
+
+    protected processUpdateGlobalConfiguration(response: Response): Promise<UpdateGlobalConfigurationResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = UpdateGlobalConfigurationResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<UpdateGlobalConfigurationResponse>(null as any);
+    }
+
+    testAshby(request: TestAshbyRequest, signal?: AbortSignal): Promise<TestAshbyResponse> {
+        let url_ = this.baseUrl + "/api/debug/test-ashby";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(request);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            signal,
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processTestAshby(_response);
+        });
+    }
+
+    protected processTestAshby(response: Response): Promise<TestAshbyResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = TestAshbyResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<TestAshbyResponse>(null as any);
+    }
+
+    testRemoteYeah(request: TestRemoteYeahRequest, signal?: AbortSignal): Promise<TestRemoteYeahResponse> {
+        let url_ = this.baseUrl + "/api/debug/test-remoteyeah";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(request);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            signal,
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processTestRemoteYeah(_response);
+        });
+    }
+
+    protected processTestRemoteYeah(response: Response): Promise<TestRemoteYeahResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = TestRemoteYeahResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<TestRemoteYeahResponse>(null as any);
     }
 }
 
@@ -3033,6 +3246,7 @@ export enum FormFieldType {
     Radio = "Radio",
     Checkbox = "Checkbox",
     TextArea = "TextArea",
+    Autocomplete = "Autocomplete",
     Unknown = "Unknown",
 }
 
@@ -3612,6 +3826,7 @@ export enum AppliedJobStatus {
     Error = "Error",
     AlreadyApplied = "AlreadyApplied",
     NeedsAnswers = "NeedsAnswers",
+    NotSupported = "NotSupported",
 }
 
 export class PaginationInfo implements IPaginationInfo {
@@ -4042,6 +4257,530 @@ export class DeleteResumeResponse implements IDeleteResumeResponse {
 export interface IDeleteResumeResponse {
     deleted?: boolean;
     message?: string;
+}
+
+export class GetGlobalConfigurationResponse implements IGetGlobalConfigurationResponse {
+    id?: string;
+    openAiApiKey?: string | undefined;
+    createdAt?: Date;
+    updatedAt?: Date | undefined;
+
+    constructor(data?: IGetGlobalConfigurationResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.openAiApiKey = _data["openAiApiKey"];
+            this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : <any>undefined;
+            this.updatedAt = _data["updatedAt"] ? new Date(_data["updatedAt"].toString()) : <any>undefined;
+        }
+    }
+
+    static fromJS(data: any): GetGlobalConfigurationResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new GetGlobalConfigurationResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["openAiApiKey"] = this.openAiApiKey;
+        data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : <any>undefined;
+        data["updatedAt"] = this.updatedAt ? this.updatedAt.toISOString() : <any>undefined;
+        return data;
+    }
+}
+
+export interface IGetGlobalConfigurationResponse {
+    id?: string;
+    openAiApiKey?: string | undefined;
+    createdAt?: Date;
+    updatedAt?: Date | undefined;
+}
+
+export class CreateGlobalConfigurationResponse implements ICreateGlobalConfigurationResponse {
+    id?: string;
+    openAiApiKey?: string | undefined;
+    createdAt?: Date;
+
+    constructor(data?: ICreateGlobalConfigurationResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.openAiApiKey = _data["openAiApiKey"];
+            this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : <any>undefined;
+        }
+    }
+
+    static fromJS(data: any): CreateGlobalConfigurationResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new CreateGlobalConfigurationResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["openAiApiKey"] = this.openAiApiKey;
+        data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : <any>undefined;
+        return data;
+    }
+}
+
+export interface ICreateGlobalConfigurationResponse {
+    id?: string;
+    openAiApiKey?: string | undefined;
+    createdAt?: Date;
+}
+
+export class CreateGlobalConfigurationCommand implements ICreateGlobalConfigurationCommand {
+    openAiApiKey?: string | undefined;
+
+    constructor(data?: ICreateGlobalConfigurationCommand) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.openAiApiKey = _data["openAiApiKey"];
+        }
+    }
+
+    static fromJS(data: any): CreateGlobalConfigurationCommand {
+        data = typeof data === 'object' ? data : {};
+        let result = new CreateGlobalConfigurationCommand();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["openAiApiKey"] = this.openAiApiKey;
+        return data;
+    }
+}
+
+export interface ICreateGlobalConfigurationCommand {
+    openAiApiKey?: string | undefined;
+}
+
+export class UpdateGlobalConfigurationResponse implements IUpdateGlobalConfigurationResponse {
+    id?: string;
+    openAiApiKey?: string | undefined;
+    createdAt?: Date;
+    updatedAt?: Date | undefined;
+
+    constructor(data?: IUpdateGlobalConfigurationResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.openAiApiKey = _data["openAiApiKey"];
+            this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : <any>undefined;
+            this.updatedAt = _data["updatedAt"] ? new Date(_data["updatedAt"].toString()) : <any>undefined;
+        }
+    }
+
+    static fromJS(data: any): UpdateGlobalConfigurationResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new UpdateGlobalConfigurationResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["openAiApiKey"] = this.openAiApiKey;
+        data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : <any>undefined;
+        data["updatedAt"] = this.updatedAt ? this.updatedAt.toISOString() : <any>undefined;
+        return data;
+    }
+}
+
+export interface IUpdateGlobalConfigurationResponse {
+    id?: string;
+    openAiApiKey?: string | undefined;
+    createdAt?: Date;
+    updatedAt?: Date | undefined;
+}
+
+export class UpdateGlobalConfigurationCommand implements IUpdateGlobalConfigurationCommand {
+    openAiApiKey?: string | undefined;
+
+    constructor(data?: IUpdateGlobalConfigurationCommand) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.openAiApiKey = _data["openAiApiKey"];
+        }
+    }
+
+    static fromJS(data: any): UpdateGlobalConfigurationCommand {
+        data = typeof data === 'object' ? data : {};
+        let result = new UpdateGlobalConfigurationCommand();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["openAiApiKey"] = this.openAiApiKey;
+        return data;
+    }
+}
+
+export interface IUpdateGlobalConfigurationCommand {
+    openAiApiKey?: string | undefined;
+}
+
+export class TestAshbyResponse implements ITestAshbyResponse {
+    success?: boolean;
+    message?: string;
+    logs?: string[];
+    questions?: ExtractedQuestionDetail[];
+
+    constructor(data?: ITestAshbyResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.success = _data["success"];
+            this.message = _data["message"];
+            if (Array.isArray(_data["logs"])) {
+                this.logs = [] as any;
+                for (let item of _data["logs"])
+                    this.logs!.push(item);
+            }
+            if (Array.isArray(_data["questions"])) {
+                this.questions = [] as any;
+                for (let item of _data["questions"])
+                    this.questions!.push(ExtractedQuestionDetail.fromJS(item));
+            }
+        }
+    }
+
+    static fromJS(data: any): TestAshbyResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new TestAshbyResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["success"] = this.success;
+        data["message"] = this.message;
+        if (Array.isArray(this.logs)) {
+            data["logs"] = [];
+            for (let item of this.logs)
+                data["logs"].push(item);
+        }
+        if (Array.isArray(this.questions)) {
+            data["questions"] = [];
+            for (let item of this.questions)
+                data["questions"].push(item ? item.toJSON() : <any>undefined);
+        }
+        return data;
+    }
+}
+
+export interface ITestAshbyResponse {
+    success?: boolean;
+    message?: string;
+    logs?: string[];
+    questions?: ExtractedQuestionDetail[];
+}
+
+export class ExtractedQuestionDetail implements IExtractedQuestionDetail {
+    fieldIndex?: number;
+    questionText?: string;
+    fieldType?: string;
+    isRequired?: boolean;
+    options?: string | undefined;
+
+    constructor(data?: IExtractedQuestionDetail) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.fieldIndex = _data["fieldIndex"];
+            this.questionText = _data["questionText"];
+            this.fieldType = _data["fieldType"];
+            this.isRequired = _data["isRequired"];
+            this.options = _data["options"];
+        }
+    }
+
+    static fromJS(data: any): ExtractedQuestionDetail {
+        data = typeof data === 'object' ? data : {};
+        let result = new ExtractedQuestionDetail();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["fieldIndex"] = this.fieldIndex;
+        data["questionText"] = this.questionText;
+        data["fieldType"] = this.fieldType;
+        data["isRequired"] = this.isRequired;
+        data["options"] = this.options;
+        return data;
+    }
+}
+
+export interface IExtractedQuestionDetail {
+    fieldIndex?: number;
+    questionText?: string;
+    fieldType?: string;
+    isRequired?: boolean;
+    options?: string | undefined;
+}
+
+export class TestAshbyRequest implements ITestAshbyRequest {
+    url?: string;
+
+    constructor(data?: ITestAshbyRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.url = _data["url"];
+        }
+    }
+
+    static fromJS(data: any): TestAshbyRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new TestAshbyRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["url"] = this.url;
+        return data;
+    }
+}
+
+export interface ITestAshbyRequest {
+    url?: string;
+}
+
+export class TestRemoteYeahResponse implements ITestRemoteYeahResponse {
+    success?: boolean;
+    message?: string;
+    logs?: string[];
+    applyResult?: ApplyResultDetail | undefined;
+
+    constructor(data?: ITestRemoteYeahResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.success = _data["success"];
+            this.message = _data["message"];
+            if (Array.isArray(_data["logs"])) {
+                this.logs = [] as any;
+                for (let item of _data["logs"])
+                    this.logs!.push(item);
+            }
+            this.applyResult = _data["applyResult"] ? ApplyResultDetail.fromJS(_data["applyResult"]) : <any>undefined;
+        }
+    }
+
+    static fromJS(data: any): TestRemoteYeahResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new TestRemoteYeahResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["success"] = this.success;
+        data["message"] = this.message;
+        if (Array.isArray(this.logs)) {
+            data["logs"] = [];
+            for (let item of this.logs)
+                data["logs"].push(item);
+        }
+        data["applyResult"] = this.applyResult ? this.applyResult.toJSON() : <any>undefined;
+        return data;
+    }
+}
+
+export interface ITestRemoteYeahResponse {
+    success?: boolean;
+    message?: string;
+    logs?: string[];
+    applyResult?: ApplyResultDetail | undefined;
+}
+
+export class ApplyResultDetail implements IApplyResultDetail {
+    success?: boolean;
+    message?: string | undefined;
+    error?: string | undefined;
+    needsAnswers?: boolean;
+    applied?: boolean;
+    alreadyApplied?: boolean;
+    appliedJobId?: string | undefined;
+    appliedJobStatus?: string | undefined;
+
+    constructor(data?: IApplyResultDetail) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.success = _data["success"];
+            this.message = _data["message"];
+            this.error = _data["error"];
+            this.needsAnswers = _data["needsAnswers"];
+            this.applied = _data["applied"];
+            this.alreadyApplied = _data["alreadyApplied"];
+            this.appliedJobId = _data["appliedJobId"];
+            this.appliedJobStatus = _data["appliedJobStatus"];
+        }
+    }
+
+    static fromJS(data: any): ApplyResultDetail {
+        data = typeof data === 'object' ? data : {};
+        let result = new ApplyResultDetail();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["success"] = this.success;
+        data["message"] = this.message;
+        data["error"] = this.error;
+        data["needsAnswers"] = this.needsAnswers;
+        data["applied"] = this.applied;
+        data["alreadyApplied"] = this.alreadyApplied;
+        data["appliedJobId"] = this.appliedJobId;
+        data["appliedJobStatus"] = this.appliedJobStatus;
+        return data;
+    }
+}
+
+export interface IApplyResultDetail {
+    success?: boolean;
+    message?: string | undefined;
+    error?: string | undefined;
+    needsAnswers?: boolean;
+    applied?: boolean;
+    alreadyApplied?: boolean;
+    appliedJobId?: string | undefined;
+    appliedJobStatus?: string | undefined;
+}
+
+export class TestRemoteYeahRequest implements ITestRemoteYeahRequest {
+    url?: string;
+    configurationId?: string;
+
+    constructor(data?: ITestRemoteYeahRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.url = _data["url"];
+            this.configurationId = _data["configurationId"];
+        }
+    }
+
+    static fromJS(data: any): TestRemoteYeahRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new TestRemoteYeahRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["url"] = this.url;
+        data["configurationId"] = this.configurationId;
+        return data;
+    }
+}
+
+export interface ITestRemoteYeahRequest {
+    url?: string;
+    configurationId?: string;
 }
 
 export interface FileParameter {

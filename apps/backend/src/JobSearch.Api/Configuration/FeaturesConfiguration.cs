@@ -1,6 +1,6 @@
 using JobSearch.Api.Features.Configurations;
 using JobSearch.Api.Features.Debug.TestAshby;
-using JobSearch.Api.Features.Debug.TestGreenhouse;
+using JobSearch.Api.Features.Debug.TestRemoteYeah;
 using JobSearch.Api.Features.FormQuestions;
 using JobSearch.Api.Features.LinkedinConfigurations;
 using JobSearch.Api.Features.LinkedInFeedConfigurations;
@@ -8,6 +8,8 @@ using JobSearch.Api.Features.Processes;
 using JobSearch.Api.Features.Providers;
 using JobSearch.Api.Features.RemoteYeahConfigurations;
 using JobSearch.Api.Features.Resume;
+using JobSearch.Api.Features.GlobalConfiguration;
+using JobSearch.Api.Features.AppliedJobs;
 
 namespace JobSearch.Api.Configuration;
 
@@ -22,12 +24,14 @@ public static class FeaturesConfiguration
            .MapFormQuestionsFeature()
            .MapProcessesFeature()
            .MapResumeFeature()
+           .MapGlobalConfigurationFeature()
+           .MapAppliedJobsFeature()
            .MapDebugFeature();
 
     private static IEndpointRouteBuilder MapDebugFeature(this IEndpointRouteBuilder app)
     {
         app.MapTestAshbyEndpoint();
-        app.MapTestGreenhouseEndpoint();
+        app.MapTestRemoteYeahEndpoint();
         return app;
     }
 }

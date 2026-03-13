@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Loader2, HelpCircle, Check, X, Trash2, Edit3, Save, LayoutGrid, List } from "lucide-react";
+import { ArrowLeft, Loader2, HelpCircle, Check, X, Trash2, Edit3, Save, LayoutGrid, List, ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
 import {
   Button,
   RadioGroup,
@@ -15,6 +15,18 @@ import {
   AnswerFormQuestionRequest,
 } from "@/shared/api";
 import { CardModeQuestions } from "./CardModeQuestions";
+import { AppliedJobStatus } from "@/shared/api";
+
+interface AppliedJobSummaryDto {
+  id: string;
+  jobTitle?: string;
+  company?: string;
+  status: AppliedJobStatus;
+}
+
+interface QuestionWithAppliedJobs extends ConfigurationFormQuestionDto {
+  appliedJobs?: AppliedJobSummaryDto[];
+}
 
 interface BulkEditForm {
   answer: string;
@@ -25,7 +37,7 @@ export function ConfigurationQuestionsPage() {
   const navigate = useNavigate();
   const { configurationId } = useParams<{ configurationId: string }>();
   const [configurationName, setConfigurationName] = useState("");
-  const [questions, setQuestions] = useState<ConfigurationFormQuestionDto[]>([]);
+  const [questions, setQuestions] = useState<QuestionWithAppliedJobs[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -38,6 +50,12 @@ export function ConfigurationQuestionsPage() {
   const [showOnlyPending, setShowOnlyPending] = useState(true);
   const [cardMode, setCardMode] = useState(false);
 
+  // Pagination
+  const [page, setPage] = useState(1);
+  const [pageSize] = useState(10);
+  const [totalCount, setTotalCount] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
+
   // Bulk edit mode
   const [bulkEditMode, setBulkEditMode] = useState(false);
   const [bulkEditForms, setBulkEditForms] = useState<Record<string, BulkEditForm>>({});
@@ -49,9 +67,20 @@ export function ConfigurationQuestionsPage() {
     setLoading(true);
 
     try {
-      const response = await apiClient.getQuestionsByConfiguration(configurationId, showOnlyPending);
-      setConfigurationName(response.configurationName || "");
-      setQuestions(response.questions || []);
+      // Use direct fetch with pagination params - will work once backend is running
+      const params = new URLSearchParams();
+      params.append("onlyPending", String(showOnlyPending));
+      params.append("page", String(page));
+      params.append("pageSize", String(pageSize));
+
+      const response = await fetch(`/api/configurations/${configurationId}/questions?${params.toString()}`);
+      if (!response.ok) throw new Error("Error fetching questions");
+
+      const data = await response.json();
+      setConfigurationName(data.configurationName || "");
+      setQuestions(data.questions || []);
+      setTotalCount(data.totalCount || 0);
+      setTotalPages(data.totalPages || 0);
     } catch (err) {
       setError("Error al cargar las preguntas");
       console.error(err);
@@ -62,7 +91,7 @@ export function ConfigurationQuestionsPage() {
 
   useEffect(() => {
     fetchQuestions();
-  }, [configurationId, showOnlyPending]);
+  }, [configurationId, showOnlyPending, page]);
 
   // Initialize bulk edit forms when entering bulk mode or when questions change
   const enterBulkEditMode = () => {
@@ -164,9 +193,8 @@ export function ConfigurationQuestionsPage() {
 
       await apiClient.answerFormQuestion(questionId, request);
 
-      // Refresh questions
-      const response = await apiClient.getQuestionsByConfiguration(configurationId!);
-      setQuestions(response.questions || []);
+      // Refresh questions with pagination
+      await fetchQuestions();
       setEditingId(null);
     } catch (err) {
       setError("Error al guardar la respuesta");
@@ -415,6 +443,32 @@ export function ConfigurationQuestionsPage() {
                     </div>
                   )}
 
+                  {/* Applied Jobs related to this question */}
+                  {question.appliedJobs && question.appliedJobs.length > 0 && (
+                    <div className="mb-4">
+                      <p className="text-xs text-muted-foreground mb-2">
+                        Relacionada con {question.appliedJobs.length} aplicacion{question.appliedJobs.length !== 1 ? "es" : ""}:
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        {question.appliedJobs.slice(0, 5).map((job) => (
+                          <button
+                            key={job.id}
+                            onClick={() => navigate(`/applied-jobs/${job.id}`)}
+                            className="inline-flex items-center gap-1 rounded-lg bg-muted px-2 py-1 text-xs hover:bg-muted/80 transition-colors"
+                          >
+                            <ExternalLink className="h-3 w-3" />
+                            {job.jobTitle || job.company || "Sin titulo"}
+                          </button>
+                        ))}
+                        {question.appliedJobs.length > 5 && (
+                          <span className="inline-flex items-center rounded-lg bg-muted px-2 py-1 text-xs text-muted-foreground">
+                            +{question.appliedJobs.length - 5} mas
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
                   {/* Bulk Edit Mode */}
                   {bulkEditMode && question.id && (
                     <div className="space-y-4">
@@ -602,6 +656,35 @@ export function ConfigurationQuestionsPage() {
                       Guardar todas ({changedCount})
                     </>
                   )}
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {/* Pagination */}
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between pt-4">
+              <p className="text-sm text-muted-foreground">
+                Pagina {page} de {totalPages} ({totalCount} preguntas)
+              </p>
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  disabled={page === 1}
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                  Anterior
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  disabled={page === totalPages}
+                >
+                  Siguiente
+                  <ChevronRight className="h-4 w-4" />
                 </Button>
               </div>
             </div>

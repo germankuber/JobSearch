@@ -1,0 +1,1 @@
+export { AppliedJobDetailPage } from "./detail";

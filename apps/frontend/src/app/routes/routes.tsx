@@ -15,9 +15,11 @@ import { ConfigurationProcessesRedirect } from "@/pages/configurations/processes
 import { ConfigurationProcessesPage } from "@/pages/configurations/processes";
 import { ConfigurationFeedProcessesPage } from "@/pages/configurations/feed-processes";
 import { ProcessAppliedJobsPage } from "@/pages/processes/applied-jobs";
+import { AppliedJobDetailPage } from "@/pages/applied-jobs";
 import { ProcessFeedActionsPage } from "@/pages/processes/feed-actions";
 import { ProcessStreamPage } from "@/pages/processes/stream";
 import { ProcessStreamFeedPage } from "@/pages/processes/stream-feed";
+import { SettingsPage } from "@/pages/settings";
 
 export const router = createBrowserRouter([
   {
@@ -99,6 +101,14 @@ export const router = createBrowserRouter([
       {
         path: "processes/:processId/stream-feed",
         element: <ProcessStreamFeedPage />,
+      },
+      {
+        path: "settings",
+        element: <SettingsPage />,
+      },
+      {
+        path: "applied-jobs/:appliedJobId",
+        element: <AppliedJobDetailPage />,
       },
     ],
   },
