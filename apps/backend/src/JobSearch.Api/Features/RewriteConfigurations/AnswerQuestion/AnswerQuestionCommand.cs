@@ -4,5 +4,5 @@ namespace JobSearch.Api.Features.RewriteConfigurations.AnswerQuestion;
 
 public record AnswerQuestionCommand(
     Guid ConfigurationId,
-    string Question,
+    Guid QuestionId,
     string TargetLanguage) : IRequest<IResult>;

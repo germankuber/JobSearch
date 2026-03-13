@@ -277,7 +277,7 @@ export function CardModeQuestions({
                     {/* AI Answer Toolbar */}
                     <AnswerToolbar
                       answerText={answer}
-                      questionText={currentQuestion.questionText || ""}
+                      questionId={currentQuestion.id || ""}
                       onAnswerChange={setAnswer}
                       disabled={saving}
                     />

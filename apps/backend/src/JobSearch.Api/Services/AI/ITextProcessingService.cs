@@ -10,6 +10,7 @@ public interface ITextProcessingService
 
     Task<string> StandardizeTextAsync(
         string text,
+        string? targetLanguage = null,
         CancellationToken cancellationToken = default);
 
     Task<string> RewriteTextAsync(
@@ -24,5 +25,6 @@ public interface ITextProcessingService
         string patterns,
         string description,
         string targetLanguage,
+        string? jobDescription = null,
         CancellationToken cancellationToken = default);
 }

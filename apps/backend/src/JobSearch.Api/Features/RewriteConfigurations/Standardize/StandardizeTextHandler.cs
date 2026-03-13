@@ -12,6 +12,7 @@ public class StandardizeTextHandler(ITextProcessingService textProcessingService
         {
             var standardizedText = await textProcessingService.StandardizeTextAsync(
                 request.Text,
+                request.TargetLanguage,
                 cancellationToken);
 
             return Results.Ok(new StandardizeTextResponse(request.Text, standardizedText));

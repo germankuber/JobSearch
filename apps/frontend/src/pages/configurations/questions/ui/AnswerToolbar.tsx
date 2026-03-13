@@ -27,14 +27,14 @@ interface RewriteConfig {
 
 interface AnswerToolbarProps {
   answerText: string;
-  questionText: string;
+  questionId: string;
   onAnswerChange: (answer: string) => void;
   disabled?: boolean;
 }
 
 export function AnswerToolbar({
   answerText,
-  questionText,
+  questionId,
   onAnswerChange,
   disabled = false,
 }: AnswerToolbarProps) {
@@ -93,7 +93,7 @@ export function AnswerToolbar({
     setSuccess(null);
   };
 
-  // Improve (Standardize) - fix grammar without rewriting
+  // Improve (Standardize) - fix grammar and optionally translate
   const handleImprove = async () => {
     if (!answerText.trim()) return;
 
@@ -104,7 +104,10 @@ export function AnswerToolbar({
       const response = await fetch("/api/rewrite-configurations/standardize", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: answerText }),
+        body: JSON.stringify({
+          text: answerText,
+          targetLanguage: language,
+        }),
       });
 
       if (!response.ok) {
@@ -164,7 +167,7 @@ export function AnswerToolbar({
 
   // Generate answer with AI
   const handleGenerate = async () => {
-    if (!questionText.trim() || !selectedConfigId) return;
+    if (!questionId || !selectedConfigId) return;
 
     if (!selectedConfig?.hasPatterns) {
       setError("La configuracion no tiene patrones. Agrega uno primero.");
@@ -180,7 +183,7 @@ export function AnswerToolbar({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           configurationId: selectedConfigId,
-          question: questionText,
+          questionId: questionId,
           targetLanguage: language,
         }),
       });

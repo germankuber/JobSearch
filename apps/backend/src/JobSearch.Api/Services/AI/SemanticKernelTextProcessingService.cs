@@ -83,31 +83,37 @@ public class SemanticKernelTextProcessingService(
 
     public async Task<string> StandardizeTextAsync(
         string text,
+        string? targetLanguage = null,
         CancellationToken cancellationToken = default)
     {
         logger.LogInformationEvent(ModuleName, "StandardizeText_Started",
-            ("TextLength", text?.Length ?? 0));
+            ("TextLength", text?.Length ?? 0),
+            ("TargetLanguage", targetLanguage ?? "same"));
 
         var kernel = await CreateKernelAsync(cancellationToken);
 
+        var languageInstruction = string.IsNullOrWhiteSpace(targetLanguage)
+            ? "1. Maintain the EXACT same language as the input (do not translate)"
+            : $"1. Translate the text to {targetLanguage} while maintaining the meaning";
+
         var prompt = """
-            You are a precise text editor. Your task is to standardize text by correcting only errors.
+            You are a precise text editor. Your task is to standardize text by correcting errors and optionally translating.
 
             ## Input Text
             {{$text}}
 
             ## Your Task
-            1. Maintain the EXACT same language as the input (do not translate)
+            """ + languageInstruction + """
+
             2. Maintain the EXACT same writing style and tone
-            3. ONLY correct:
+            3. Correct:
                - Spelling errors
                - Grammar mistakes
                - Syntax errors
                - Punctuation errors
 
             ## Important Rules
-            - DO NOT rewrite or rephrase any content
-            - DO NOT change the vocabulary or word choices
+            - DO NOT rewrite or rephrase any content beyond what's needed
             - DO NOT add or remove information
             - DO NOT change the structure or organization
             - ONLY fix clear errors, not stylistic choices
@@ -125,7 +131,8 @@ public class SemanticKernelTextProcessingService(
 
         logger.LogInformationEvent(ModuleName, "StandardizeText_Completed",
             ("OriginalLength", text?.Length ?? 0),
-            ("ResultLength", standardizedText.Length));
+            ("ResultLength", standardizedText.Length),
+            ("TargetLanguage", targetLanguage ?? "same"));
 
         return standardizedText;
     }
@@ -193,14 +200,24 @@ public class SemanticKernelTextProcessingService(
         string patterns,
         string description,
         string targetLanguage,
+        string? jobDescription = null,
         CancellationToken cancellationToken = default)
     {
         logger.LogInformationEvent(ModuleName, "AnswerQuestion_Started",
             ("QuestionLength", question?.Length ?? 0),
             ("TargetLanguage", targetLanguage),
-            ("HasPatterns", !string.IsNullOrEmpty(patterns)));
+            ("HasPatterns", !string.IsNullOrEmpty(patterns)),
+            ("HasJobDescription", !string.IsNullOrEmpty(jobDescription)));
 
         var kernel = await CreateKernelAsync(cancellationToken);
+
+        var jobContextSection = string.IsNullOrWhiteSpace(jobDescription)
+            ? ""
+            : """
+
+            ## Job Context (Use this information to provide a relevant answer)
+            {{$jobDescription}}
+            """;
 
         var prompt = """
             You are an expert writer who answers questions following specific writing patterns and styles.
@@ -210,6 +227,7 @@ public class SemanticKernelTextProcessingService(
 
             ## Writing Patterns to Follow
             {{$patterns}}
+            """ + jobContextSection + """
 
             ## Question to Answer
             {{$question}}
@@ -221,8 +239,9 @@ public class SemanticKernelTextProcessingService(
             1. Generate an answer to the question following ALL the writing patterns specified above
             2. The answer MUST be in {{$targetLanguage}}
             3. Apply the tone, style, and patterns from the configuration
-            4. Make the answer sound natural and authentic to the specified style
-            5. Be concise but complete
+            4. If job context is provided, use it to make the answer more relevant and specific
+            5. Make the answer sound natural and authentic to the specified style
+            6. Be concise but complete
 
             Output only the answer, nothing else.
             """;
@@ -233,7 +252,8 @@ public class SemanticKernelTextProcessingService(
             ["description"] = description ?? "General question answering",
             ["patterns"] = patterns ?? "No specific patterns. Use clear, professional writing.",
             ["question"] = question,
-            ["targetLanguage"] = targetLanguage
+            ["targetLanguage"] = targetLanguage,
+            ["jobDescription"] = jobDescription ?? ""
         }, cancellationToken);
 
         var answer = result.GetValue<string>() ?? string.Empty;
@@ -241,7 +261,8 @@ public class SemanticKernelTextProcessingService(
         logger.LogInformationEvent(ModuleName, "AnswerQuestion_Completed",
             ("QuestionLength", question?.Length ?? 0),
             ("AnswerLength", answer.Length),
-            ("TargetLanguage", targetLanguage));
+            ("TargetLanguage", targetLanguage),
+            ("UsedJobDescription", !string.IsNullOrEmpty(jobDescription)));
 
         return answer;
     }

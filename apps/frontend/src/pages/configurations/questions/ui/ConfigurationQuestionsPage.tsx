@@ -562,7 +562,7 @@ export function ConfigurationQuestionsPage() {
                       {!(question.options && question.options.length > 0) && (
                         <AnswerToolbar
                           answerText={editForm.answer}
-                          questionText={question.questionText || ""}
+                          questionId={question.id || ""}
                           onAnswerChange={(answer) =>
                             setEditForm({ ...editForm, answer })
                           }
