@@ -42,7 +42,7 @@ export interface IJobSearchApiClient {
 
     answerFormQuestion(id: string, request: AnswerFormQuestionRequest): Promise<AnswerFormQuestionResponse>;
 
-    getQuestionsByConfiguration(configurationId: string, onlyPending?: boolean | null | undefined): Promise<GetByConfigurationResponse>;
+    getQuestionsByConfiguration(configurationId: string, onlyPending?: boolean | null | undefined, page?: number | null | undefined, pageSize?: number | null | undefined): Promise<GetByConfigurationResponse>;
 
     deleteFormQuestion(id: string): Promise<void>;
 
@@ -71,6 +71,24 @@ export interface IJobSearchApiClient {
     createGlobalConfiguration(command: CreateGlobalConfigurationCommand): Promise<CreateGlobalConfigurationResponse>;
 
     updateGlobalConfiguration(command: UpdateGlobalConfigurationCommand): Promise<UpdateGlobalConfigurationResponse>;
+
+    getAppliedJobById(id: string): Promise<GetAppliedJobByIdResponse>;
+
+    cancelAppliedJob(id: string): Promise<void>;
+
+    createRewriteConfiguration(command: CreateRewriteConfigurationCommand): Promise<CreateRewriteConfigurationResponse>;
+
+    getAllRewriteConfigurations(): Promise<GetAllRewriteConfigurationsResponse>;
+
+    getRewriteConfigurationById(id: string): Promise<GetRewriteConfigurationByIdResponse>;
+
+    updateRewriteConfigurationPatterns(id: string, request: UpdatePatternsRequest): Promise<UpdateRewriteConfigurationPatternsResponse>;
+
+    standardizeText(command: StandardizeTextCommand): Promise<StandardizeTextResponse>;
+
+    rewriteText(command: RewriteTextCommand): Promise<RewriteTextResponse>;
+
+    answerQuestion(command: AnswerQuestionCommand): Promise<AnswerQuestionResponse>;
 
     testAshby(request: TestAshbyRequest): Promise<TestAshbyResponse>;
 
@@ -755,13 +773,17 @@ export class JobSearchApiClient implements IJobSearchApiClient {
         return Promise.resolve<AnswerFormQuestionResponse>(null as any);
     }
 
-    getQuestionsByConfiguration(configurationId: string, onlyPending?: boolean | null | undefined, signal?: AbortSignal): Promise<GetByConfigurationResponse> {
+    getQuestionsByConfiguration(configurationId: string, onlyPending?: boolean | null | undefined, page?: number | null | undefined, pageSize?: number | null | undefined, signal?: AbortSignal): Promise<GetByConfigurationResponse> {
         let url_ = this.baseUrl + "/api/configurations/{configurationId}/questions?";
         if (configurationId === undefined || configurationId === null)
             throw new Error("The parameter 'configurationId' must be defined.");
         url_ = url_.replace("{configurationId}", encodeURIComponent("" + configurationId));
         if (onlyPending !== undefined && onlyPending !== null)
             url_ += "onlyPending=" + encodeURIComponent("" + onlyPending) + "&";
+        if (page !== undefined && page !== null)
+            url_ += "page=" + encodeURIComponent("" + page) + "&";
+        if (pageSize !== undefined && pageSize !== null)
+            url_ += "pageSize=" + encodeURIComponent("" + pageSize) + "&";
         url_ = url_.replace(/[?&]$/, "");
 
         let options_: RequestInit = {
@@ -1380,6 +1402,389 @@ export class JobSearchApiClient implements IJobSearchApiClient {
             });
         }
         return Promise.resolve<UpdateGlobalConfigurationResponse>(null as any);
+    }
+
+    getAppliedJobById(id: string, signal?: AbortSignal): Promise<GetAppliedJobByIdResponse> {
+        let url_ = this.baseUrl + "/api/applied-jobs/{id}";
+        if (id === undefined || id === null)
+            throw new Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            signal,
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processGetAppliedJobById(_response);
+        });
+    }
+
+    protected processGetAppliedJobById(response: Response): Promise<GetAppliedJobByIdResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = GetAppliedJobByIdResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<GetAppliedJobByIdResponse>(null as any);
+    }
+
+    cancelAppliedJob(id: string, signal?: AbortSignal): Promise<void> {
+        let url_ = this.baseUrl + "/api/applied-jobs/{id}/cancel";
+        if (id === undefined || id === null)
+            throw new Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "POST",
+            signal,
+            headers: {
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processCancelAppliedJob(_response);
+        });
+    }
+
+    protected processCancelAppliedJob(response: Response): Promise<void> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            return;
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<void>(null as any);
+    }
+
+    createRewriteConfiguration(command: CreateRewriteConfigurationCommand, signal?: AbortSignal): Promise<CreateRewriteConfigurationResponse> {
+        let url_ = this.baseUrl + "/api/rewrite-configurations";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(command);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            signal,
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processCreateRewriteConfiguration(_response);
+        });
+    }
+
+    protected processCreateRewriteConfiguration(response: Response): Promise<CreateRewriteConfigurationResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 201) {
+            return response.text().then((_responseText) => {
+            let result201: any = null;
+            let resultData201 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result201 = CreateRewriteConfigurationResponse.fromJS(resultData201);
+            return result201;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<CreateRewriteConfigurationResponse>(null as any);
+    }
+
+    getAllRewriteConfigurations(signal?: AbortSignal): Promise<GetAllRewriteConfigurationsResponse> {
+        let url_ = this.baseUrl + "/api/rewrite-configurations";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            signal,
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processGetAllRewriteConfigurations(_response);
+        });
+    }
+
+    protected processGetAllRewriteConfigurations(response: Response): Promise<GetAllRewriteConfigurationsResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = GetAllRewriteConfigurationsResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<GetAllRewriteConfigurationsResponse>(null as any);
+    }
+
+    getRewriteConfigurationById(id: string, signal?: AbortSignal): Promise<GetRewriteConfigurationByIdResponse> {
+        let url_ = this.baseUrl + "/api/rewrite-configurations/{id}";
+        if (id === undefined || id === null)
+            throw new Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            signal,
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processGetRewriteConfigurationById(_response);
+        });
+    }
+
+    protected processGetRewriteConfigurationById(response: Response): Promise<GetRewriteConfigurationByIdResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = GetRewriteConfigurationByIdResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<GetRewriteConfigurationByIdResponse>(null as any);
+    }
+
+    updateRewriteConfigurationPatterns(id: string, request: UpdatePatternsRequest, signal?: AbortSignal): Promise<UpdateRewriteConfigurationPatternsResponse> {
+        let url_ = this.baseUrl + "/api/rewrite-configurations/{id}/patterns";
+        if (id === undefined || id === null)
+            throw new Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(request);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "PUT",
+            signal,
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processUpdateRewriteConfigurationPatterns(_response);
+        });
+    }
+
+    protected processUpdateRewriteConfigurationPatterns(response: Response): Promise<UpdateRewriteConfigurationPatternsResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = UpdateRewriteConfigurationPatternsResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<UpdateRewriteConfigurationPatternsResponse>(null as any);
+    }
+
+    standardizeText(command: StandardizeTextCommand, signal?: AbortSignal): Promise<StandardizeTextResponse> {
+        let url_ = this.baseUrl + "/api/rewrite-configurations/standardize";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(command);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            signal,
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processStandardizeText(_response);
+        });
+    }
+
+    protected processStandardizeText(response: Response): Promise<StandardizeTextResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = StandardizeTextResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<StandardizeTextResponse>(null as any);
+    }
+
+    rewriteText(command: RewriteTextCommand, signal?: AbortSignal): Promise<RewriteTextResponse> {
+        let url_ = this.baseUrl + "/api/rewrite-configurations/rewrite";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(command);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            signal,
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processRewriteText(_response);
+        });
+    }
+
+    protected processRewriteText(response: Response): Promise<RewriteTextResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = RewriteTextResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<RewriteTextResponse>(null as any);
+    }
+
+    answerQuestion(command: AnswerQuestionCommand, signal?: AbortSignal): Promise<AnswerQuestionResponse> {
+        let url_ = this.baseUrl + "/api/rewrite-configurations/answer-question";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(command);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            signal,
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processAnswerQuestion(_response);
+        });
+    }
+
+    protected processAnswerQuestion(response: Response): Promise<AnswerQuestionResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = AnswerQuestionResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<AnswerQuestionResponse>(null as any);
     }
 
     testAshby(request: TestAshbyRequest, signal?: AbortSignal): Promise<TestAshbyResponse> {
@@ -3375,6 +3780,10 @@ export class GetByConfigurationResponse implements IGetByConfigurationResponse {
     configurationId?: string;
     configurationName?: string;
     questions?: ConfigurationFormQuestionDto[];
+    page?: number;
+    pageSize?: number;
+    totalCount?: number;
+    totalPages?: number;
 
     constructor(data?: IGetByConfigurationResponse) {
         if (data) {
@@ -3394,6 +3803,10 @@ export class GetByConfigurationResponse implements IGetByConfigurationResponse {
                 for (let item of _data["questions"])
                     this.questions!.push(ConfigurationFormQuestionDto.fromJS(item));
             }
+            this.page = _data["page"];
+            this.pageSize = _data["pageSize"];
+            this.totalCount = _data["totalCount"];
+            this.totalPages = _data["totalPages"];
         }
     }
 
@@ -3413,6 +3826,10 @@ export class GetByConfigurationResponse implements IGetByConfigurationResponse {
             for (let item of this.questions)
                 data["questions"].push(item ? item.toJSON() : <any>undefined);
         }
+        data["page"] = this.page;
+        data["pageSize"] = this.pageSize;
+        data["totalCount"] = this.totalCount;
+        data["totalPages"] = this.totalPages;
         return data;
     }
 }
@@ -3421,6 +3838,10 @@ export interface IGetByConfigurationResponse {
     configurationId?: string;
     configurationName?: string;
     questions?: ConfigurationFormQuestionDto[];
+    page?: number;
+    pageSize?: number;
+    totalCount?: number;
+    totalPages?: number;
 }
 
 export class ConfigurationFormQuestionDto implements IConfigurationFormQuestionDto {
@@ -3433,6 +3854,7 @@ export class ConfigurationFormQuestionDto implements IConfigurationFormQuestionD
     scope?: FormQuestionScope;
     firstSeenAt?: Date;
     validationError?: string | undefined;
+    appliedJobs?: AppliedJobSummaryDto[];
 
     constructor(data?: IConfigurationFormQuestionDto) {
         if (data) {
@@ -3458,6 +3880,11 @@ export class ConfigurationFormQuestionDto implements IConfigurationFormQuestionD
             this.scope = _data["scope"];
             this.firstSeenAt = _data["firstSeenAt"] ? new Date(_data["firstSeenAt"].toString()) : <any>undefined;
             this.validationError = _data["validationError"];
+            if (Array.isArray(_data["appliedJobs"])) {
+                this.appliedJobs = [] as any;
+                for (let item of _data["appliedJobs"])
+                    this.appliedJobs!.push(AppliedJobSummaryDto.fromJS(item));
+            }
         }
     }
 
@@ -3483,6 +3910,11 @@ export class ConfigurationFormQuestionDto implements IConfigurationFormQuestionD
         data["scope"] = this.scope;
         data["firstSeenAt"] = this.firstSeenAt ? this.firstSeenAt.toISOString() : <any>undefined;
         data["validationError"] = this.validationError;
+        if (Array.isArray(this.appliedJobs)) {
+            data["appliedJobs"] = [];
+            for (let item of this.appliedJobs)
+                data["appliedJobs"].push(item ? item.toJSON() : <any>undefined);
+        }
         return data;
     }
 }
@@ -3497,6 +3929,64 @@ export interface IConfigurationFormQuestionDto {
     scope?: FormQuestionScope;
     firstSeenAt?: Date;
     validationError?: string | undefined;
+    appliedJobs?: AppliedJobSummaryDto[];
+}
+
+export class AppliedJobSummaryDto implements IAppliedJobSummaryDto {
+    id?: string;
+    jobTitle?: string | undefined;
+    company?: string | undefined;
+    status?: AppliedJobStatus;
+
+    constructor(data?: IAppliedJobSummaryDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.jobTitle = _data["jobTitle"];
+            this.company = _data["company"];
+            this.status = _data["status"];
+        }
+    }
+
+    static fromJS(data: any): AppliedJobSummaryDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new AppliedJobSummaryDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["jobTitle"] = this.jobTitle;
+        data["company"] = this.company;
+        data["status"] = this.status;
+        return data;
+    }
+}
+
+export interface IAppliedJobSummaryDto {
+    id?: string;
+    jobTitle?: string | undefined;
+    company?: string | undefined;
+    status?: AppliedJobStatus;
+}
+
+export enum AppliedJobStatus {
+    Applied = "Applied",
+    Error = "Error",
+    AlreadyApplied = "AlreadyApplied",
+    NeedsAnswers = "NeedsAnswers",
+    NotSupported = "NotSupported",
+    Cancelled = "Cancelled",
 }
 
 export class GetProcessesByConfigurationResponse implements IGetProcessesByConfigurationResponse {
@@ -3819,14 +4309,6 @@ export interface IAppliedJobDto {
     totalQuestionsCount?: number;
     pendingQuestionsCount?: number;
     answeredQuestionsCount?: number;
-}
-
-export enum AppliedJobStatus {
-    Applied = "Applied",
-    Error = "Error",
-    AlreadyApplied = "AlreadyApplied",
-    NeedsAnswers = "NeedsAnswers",
-    NotSupported = "NotSupported",
 }
 
 export class PaginationInfo implements IPaginationInfo {
@@ -4469,6 +4951,746 @@ export class UpdateGlobalConfigurationCommand implements IUpdateGlobalConfigurat
 
 export interface IUpdateGlobalConfigurationCommand {
     openAiApiKey?: string | undefined;
+}
+
+export class GetAppliedJobByIdResponse implements IGetAppliedJobByIdResponse {
+    id?: string;
+    url?: string;
+    jobTitle?: string | undefined;
+    company?: string | undefined;
+    status?: AppliedJobStatus;
+    error?: string | undefined;
+    appliedAt?: Date;
+    processId?: string;
+    configurationId?: string;
+    configurationName?: string;
+    questions?: AppliedJobQuestionDto[];
+
+    constructor(data?: IGetAppliedJobByIdResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.url = _data["url"];
+            this.jobTitle = _data["jobTitle"];
+            this.company = _data["company"];
+            this.status = _data["status"];
+            this.error = _data["error"];
+            this.appliedAt = _data["appliedAt"] ? new Date(_data["appliedAt"].toString()) : <any>undefined;
+            this.processId = _data["processId"];
+            this.configurationId = _data["configurationId"];
+            this.configurationName = _data["configurationName"];
+            if (Array.isArray(_data["questions"])) {
+                this.questions = [] as any;
+                for (let item of _data["questions"])
+                    this.questions!.push(AppliedJobQuestionDto.fromJS(item));
+            }
+        }
+    }
+
+    static fromJS(data: any): GetAppliedJobByIdResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new GetAppliedJobByIdResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["url"] = this.url;
+        data["jobTitle"] = this.jobTitle;
+        data["company"] = this.company;
+        data["status"] = this.status;
+        data["error"] = this.error;
+        data["appliedAt"] = this.appliedAt ? this.appliedAt.toISOString() : <any>undefined;
+        data["processId"] = this.processId;
+        data["configurationId"] = this.configurationId;
+        data["configurationName"] = this.configurationName;
+        if (Array.isArray(this.questions)) {
+            data["questions"] = [];
+            for (let item of this.questions)
+                data["questions"].push(item ? item.toJSON() : <any>undefined);
+        }
+        return data;
+    }
+}
+
+export interface IGetAppliedJobByIdResponse {
+    id?: string;
+    url?: string;
+    jobTitle?: string | undefined;
+    company?: string | undefined;
+    status?: AppliedJobStatus;
+    error?: string | undefined;
+    appliedAt?: Date;
+    processId?: string;
+    configurationId?: string;
+    configurationName?: string;
+    questions?: AppliedJobQuestionDto[];
+}
+
+export class AppliedJobQuestionDto implements IAppliedJobQuestionDto {
+    id?: string;
+    questionText?: string;
+    fieldType?: FormFieldType;
+    options?: string[] | undefined;
+    answer?: string | undefined;
+    status?: FormQuestionStatus;
+
+    constructor(data?: IAppliedJobQuestionDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.questionText = _data["questionText"];
+            this.fieldType = _data["fieldType"];
+            if (Array.isArray(_data["options"])) {
+                this.options = [] as any;
+                for (let item of _data["options"])
+                    this.options!.push(item);
+            }
+            this.answer = _data["answer"];
+            this.status = _data["status"];
+        }
+    }
+
+    static fromJS(data: any): AppliedJobQuestionDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new AppliedJobQuestionDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["questionText"] = this.questionText;
+        data["fieldType"] = this.fieldType;
+        if (Array.isArray(this.options)) {
+            data["options"] = [];
+            for (let item of this.options)
+                data["options"].push(item);
+        }
+        data["answer"] = this.answer;
+        data["status"] = this.status;
+        return data;
+    }
+}
+
+export interface IAppliedJobQuestionDto {
+    id?: string;
+    questionText?: string;
+    fieldType?: FormFieldType;
+    options?: string[] | undefined;
+    answer?: string | undefined;
+    status?: FormQuestionStatus;
+}
+
+export class CreateRewriteConfigurationResponse implements ICreateRewriteConfigurationResponse {
+    id?: string;
+    name?: string;
+    description?: string | undefined;
+    createdAt?: Date;
+
+    constructor(data?: ICreateRewriteConfigurationResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.name = _data["name"];
+            this.description = _data["description"];
+            this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : <any>undefined;
+        }
+    }
+
+    static fromJS(data: any): CreateRewriteConfigurationResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new CreateRewriteConfigurationResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["name"] = this.name;
+        data["description"] = this.description;
+        data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : <any>undefined;
+        return data;
+    }
+}
+
+export interface ICreateRewriteConfigurationResponse {
+    id?: string;
+    name?: string;
+    description?: string | undefined;
+    createdAt?: Date;
+}
+
+export class CreateRewriteConfigurationCommand implements ICreateRewriteConfigurationCommand {
+    name?: string;
+    description?: string | undefined;
+
+    constructor(data?: ICreateRewriteConfigurationCommand) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.name = _data["name"];
+            this.description = _data["description"];
+        }
+    }
+
+    static fromJS(data: any): CreateRewriteConfigurationCommand {
+        data = typeof data === 'object' ? data : {};
+        let result = new CreateRewriteConfigurationCommand();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["name"] = this.name;
+        data["description"] = this.description;
+        return data;
+    }
+}
+
+export interface ICreateRewriteConfigurationCommand {
+    name?: string;
+    description?: string | undefined;
+}
+
+export class GetAllRewriteConfigurationsResponse implements IGetAllRewriteConfigurationsResponse {
+    configurations?: RewriteConfigurationListItem[];
+
+    constructor(data?: IGetAllRewriteConfigurationsResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            if (Array.isArray(_data["configurations"])) {
+                this.configurations = [] as any;
+                for (let item of _data["configurations"])
+                    this.configurations!.push(RewriteConfigurationListItem.fromJS(item));
+            }
+        }
+    }
+
+    static fromJS(data: any): GetAllRewriteConfigurationsResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new GetAllRewriteConfigurationsResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        if (Array.isArray(this.configurations)) {
+            data["configurations"] = [];
+            for (let item of this.configurations)
+                data["configurations"].push(item ? item.toJSON() : <any>undefined);
+        }
+        return data;
+    }
+}
+
+export interface IGetAllRewriteConfigurationsResponse {
+    configurations?: RewriteConfigurationListItem[];
+}
+
+export class RewriteConfigurationListItem implements IRewriteConfigurationListItem {
+    id?: string;
+    name?: string;
+    description?: string | undefined;
+    hasPatterns?: boolean;
+    createdAt?: Date;
+    updatedAt?: Date | undefined;
+
+    constructor(data?: IRewriteConfigurationListItem) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.name = _data["name"];
+            this.description = _data["description"];
+            this.hasPatterns = _data["hasPatterns"];
+            this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : <any>undefined;
+            this.updatedAt = _data["updatedAt"] ? new Date(_data["updatedAt"].toString()) : <any>undefined;
+        }
+    }
+
+    static fromJS(data: any): RewriteConfigurationListItem {
+        data = typeof data === 'object' ? data : {};
+        let result = new RewriteConfigurationListItem();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["name"] = this.name;
+        data["description"] = this.description;
+        data["hasPatterns"] = this.hasPatterns;
+        data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : <any>undefined;
+        data["updatedAt"] = this.updatedAt ? this.updatedAt.toISOString() : <any>undefined;
+        return data;
+    }
+}
+
+export interface IRewriteConfigurationListItem {
+    id?: string;
+    name?: string;
+    description?: string | undefined;
+    hasPatterns?: boolean;
+    createdAt?: Date;
+    updatedAt?: Date | undefined;
+}
+
+export class GetRewriteConfigurationByIdResponse implements IGetRewriteConfigurationByIdResponse {
+    id?: string;
+    name?: string;
+    description?: string | undefined;
+    patternsText?: string | undefined;
+    createdAt?: Date;
+    updatedAt?: Date | undefined;
+
+    constructor(data?: IGetRewriteConfigurationByIdResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.name = _data["name"];
+            this.description = _data["description"];
+            this.patternsText = _data["patternsText"];
+            this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : <any>undefined;
+            this.updatedAt = _data["updatedAt"] ? new Date(_data["updatedAt"].toString()) : <any>undefined;
+        }
+    }
+
+    static fromJS(data: any): GetRewriteConfigurationByIdResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new GetRewriteConfigurationByIdResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["name"] = this.name;
+        data["description"] = this.description;
+        data["patternsText"] = this.patternsText;
+        data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : <any>undefined;
+        data["updatedAt"] = this.updatedAt ? this.updatedAt.toISOString() : <any>undefined;
+        return data;
+    }
+}
+
+export interface IGetRewriteConfigurationByIdResponse {
+    id?: string;
+    name?: string;
+    description?: string | undefined;
+    patternsText?: string | undefined;
+    createdAt?: Date;
+    updatedAt?: Date | undefined;
+}
+
+export class UpdateRewriteConfigurationPatternsResponse implements IUpdateRewriteConfigurationPatternsResponse {
+    id?: string;
+    name?: string;
+    description?: string | undefined;
+    patternsText?: string;
+    updatedAt?: Date;
+
+    constructor(data?: IUpdateRewriteConfigurationPatternsResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.name = _data["name"];
+            this.description = _data["description"];
+            this.patternsText = _data["patternsText"];
+            this.updatedAt = _data["updatedAt"] ? new Date(_data["updatedAt"].toString()) : <any>undefined;
+        }
+    }
+
+    static fromJS(data: any): UpdateRewriteConfigurationPatternsResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new UpdateRewriteConfigurationPatternsResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["name"] = this.name;
+        data["description"] = this.description;
+        data["patternsText"] = this.patternsText;
+        data["updatedAt"] = this.updatedAt ? this.updatedAt.toISOString() : <any>undefined;
+        return data;
+    }
+}
+
+export interface IUpdateRewriteConfigurationPatternsResponse {
+    id?: string;
+    name?: string;
+    description?: string | undefined;
+    patternsText?: string;
+    updatedAt?: Date;
+}
+
+export class UpdatePatternsRequest implements IUpdatePatternsRequest {
+    newContent?: string;
+
+    constructor(data?: IUpdatePatternsRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.newContent = _data["newContent"];
+        }
+    }
+
+    static fromJS(data: any): UpdatePatternsRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new UpdatePatternsRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["newContent"] = this.newContent;
+        return data;
+    }
+}
+
+export interface IUpdatePatternsRequest {
+    newContent?: string;
+}
+
+export class StandardizeTextResponse implements IStandardizeTextResponse {
+    originalText?: string;
+    standardizedText?: string;
+
+    constructor(data?: IStandardizeTextResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.originalText = _data["originalText"];
+            this.standardizedText = _data["standardizedText"];
+        }
+    }
+
+    static fromJS(data: any): StandardizeTextResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new StandardizeTextResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["originalText"] = this.originalText;
+        data["standardizedText"] = this.standardizedText;
+        return data;
+    }
+}
+
+export interface IStandardizeTextResponse {
+    originalText?: string;
+    standardizedText?: string;
+}
+
+export class StandardizeTextCommand implements IStandardizeTextCommand {
+    text?: string;
+
+    constructor(data?: IStandardizeTextCommand) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.text = _data["text"];
+        }
+    }
+
+    static fromJS(data: any): StandardizeTextCommand {
+        data = typeof data === 'object' ? data : {};
+        let result = new StandardizeTextCommand();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["text"] = this.text;
+        return data;
+    }
+}
+
+export interface IStandardizeTextCommand {
+    text?: string;
+}
+
+export class RewriteTextResponse implements IRewriteTextResponse {
+    originalText?: string;
+    rewrittenText?: string;
+    configurationId?: string;
+    configurationName?: string;
+
+    constructor(data?: IRewriteTextResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.originalText = _data["originalText"];
+            this.rewrittenText = _data["rewrittenText"];
+            this.configurationId = _data["configurationId"];
+            this.configurationName = _data["configurationName"];
+        }
+    }
+
+    static fromJS(data: any): RewriteTextResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new RewriteTextResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["originalText"] = this.originalText;
+        data["rewrittenText"] = this.rewrittenText;
+        data["configurationId"] = this.configurationId;
+        data["configurationName"] = this.configurationName;
+        return data;
+    }
+}
+
+export interface IRewriteTextResponse {
+    originalText?: string;
+    rewrittenText?: string;
+    configurationId?: string;
+    configurationName?: string;
+}
+
+export class RewriteTextCommand implements IRewriteTextCommand {
+    configurationId?: string;
+    text?: string;
+    targetLanguage?: string;
+
+    constructor(data?: IRewriteTextCommand) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.configurationId = _data["configurationId"];
+            this.text = _data["text"];
+            this.targetLanguage = _data["targetLanguage"];
+        }
+    }
+
+    static fromJS(data: any): RewriteTextCommand {
+        data = typeof data === 'object' ? data : {};
+        let result = new RewriteTextCommand();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["configurationId"] = this.configurationId;
+        data["text"] = this.text;
+        data["targetLanguage"] = this.targetLanguage;
+        return data;
+    }
+}
+
+export interface IRewriteTextCommand {
+    configurationId?: string;
+    text?: string;
+    targetLanguage?: string;
+}
+
+export class AnswerQuestionResponse implements IAnswerQuestionResponse {
+    question?: string;
+    answer?: string;
+    configurationId?: string;
+    configurationName?: string;
+
+    constructor(data?: IAnswerQuestionResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.question = _data["question"];
+            this.answer = _data["answer"];
+            this.configurationId = _data["configurationId"];
+            this.configurationName = _data["configurationName"];
+        }
+    }
+
+    static fromJS(data: any): AnswerQuestionResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new AnswerQuestionResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["question"] = this.question;
+        data["answer"] = this.answer;
+        data["configurationId"] = this.configurationId;
+        data["configurationName"] = this.configurationName;
+        return data;
+    }
+}
+
+export interface IAnswerQuestionResponse {
+    question?: string;
+    answer?: string;
+    configurationId?: string;
+    configurationName?: string;
+}
+
+export class AnswerQuestionCommand implements IAnswerQuestionCommand {
+    configurationId?: string;
+    question?: string;
+    targetLanguage?: string;
+
+    constructor(data?: IAnswerQuestionCommand) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.configurationId = _data["configurationId"];
+            this.question = _data["question"];
+            this.targetLanguage = _data["targetLanguage"];
+        }
+    }
+
+    static fromJS(data: any): AnswerQuestionCommand {
+        data = typeof data === 'object' ? data : {};
+        let result = new AnswerQuestionCommand();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["configurationId"] = this.configurationId;
+        data["question"] = this.question;
+        data["targetLanguage"] = this.targetLanguage;
+        return data;
+    }
+}
+
+export interface IAnswerQuestionCommand {
+    configurationId?: string;
+    question?: string;
+    targetLanguage?: string;
 }
 
 export class TestAshbyResponse implements ITestAshbyResponse {

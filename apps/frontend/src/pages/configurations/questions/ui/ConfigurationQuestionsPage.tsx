@@ -15,17 +15,28 @@ import {
   AnswerFormQuestionRequest,
 } from "@/shared/api";
 import { CardModeQuestions } from "./CardModeQuestions";
+import { AIAnswerGenerator } from "./AIAnswerGenerator";
 import { AppliedJobStatus } from "@/shared/api";
 
-interface AppliedJobSummaryDto {
+interface AppliedJobInfo {
   id: string;
   jobTitle?: string;
   company?: string;
   status: AppliedJobStatus;
 }
 
-interface QuestionWithAppliedJobs extends ConfigurationFormQuestionDto {
-  appliedJobs?: AppliedJobSummaryDto[];
+interface QuestionWithAppliedJobs {
+  id?: string;
+  questionText?: string;
+  fieldType?: string;
+  options?: string[];
+  answer?: string;
+  status?: FormQuestionStatus;
+  scope?: FormQuestionScope;
+  firstSeenAt?: Date;
+  validationError?: string;
+  isRequired?: boolean;
+  appliedJobs?: AppliedJobInfo[];
 }
 
 interface BulkEditForm {
@@ -168,7 +179,7 @@ export function ConfigurationQuestionsPage() {
     }
   };
 
-  const startEditing = (question: ConfigurationFormQuestionDto) => {
+  const startEditing = (question: QuestionWithAppliedJobs) => {
     setEditingId(question.id || null);
     setEditForm({
       answer: question.answer || "",
@@ -394,7 +405,7 @@ export function ConfigurationQuestionsPage() {
       {/* Card Mode */}
       {!loading && !error && questions.length > 0 && cardMode && (
         <CardModeQuestions
-          questions={questions}
+          questions={questions as unknown as ConfigurationFormQuestionDto[]}
           configurationId={configurationId!}
           onComplete={() => {
             setCardMode(false);
@@ -564,6 +575,16 @@ export function ConfigurationQuestionsPage() {
                           size="sm"
                         />
                       </div>
+
+                      {/* AI Answer Generator - only for text fields (not select) */}
+                      {!(question.options && question.options.length > 0) && (
+                        <AIAnswerGenerator
+                          questionText={question.questionText || ""}
+                          onAnswerGenerated={(answer) =>
+                            setEditForm({ ...editForm, answer })
+                          }
+                        />
+                      )}
 
                       <div className="flex gap-2 pt-2">
                         <Button

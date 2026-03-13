@@ -5,8 +5,7 @@ using Microsoft.SemanticKernel;
 namespace JobSearch.Api.Services.AI;
 
 public class SemanticKernelTextProcessingService(
-    ApplicationDbContext dbContext,
-    ILogger<SemanticKernelTextProcessingService> logger) : ITextProcessingService
+    ApplicationDbContext dbContext) : ITextProcessingService
 {
     private const string ModelId = "gpt-4.1";
 

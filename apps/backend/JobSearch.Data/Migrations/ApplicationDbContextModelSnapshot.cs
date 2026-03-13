@@ -484,6 +484,35 @@ namespace JobSearch.Data.Migrations
                     b.ToTable("RemoteYeahConfigurations", (string)null);
                 });
 
+            modelBuilder.Entity("JobSearch.Data.Models.RewriteConfiguration", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("PatternsText")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("RewriteConfigurations");
+                });
+
             modelBuilder.Entity("JobSearch.Data.Models.AppliedJob", b =>
                 {
                     b.HasOne("JobSearch.Data.Models.Process", "Process")

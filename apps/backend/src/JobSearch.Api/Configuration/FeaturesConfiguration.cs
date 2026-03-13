@@ -10,6 +10,7 @@ using JobSearch.Api.Features.RemoteYeahConfigurations;
 using JobSearch.Api.Features.Resume;
 using JobSearch.Api.Features.GlobalConfiguration;
 using JobSearch.Api.Features.AppliedJobs;
+using JobSearch.Api.Features.RewriteConfigurations;
 
 namespace JobSearch.Api.Configuration;
 
@@ -26,6 +27,7 @@ public static class FeaturesConfiguration
            .MapResumeFeature()
            .MapGlobalConfigurationFeature()
            .MapAppliedJobsFeature()
+           .MapRewriteConfigurationsFeature()
            .MapDebugFeature();
 
     private static IEndpointRouteBuilder MapDebugFeature(this IEndpointRouteBuilder app)

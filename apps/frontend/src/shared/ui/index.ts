@@ -26,6 +26,18 @@ export {
   SimpleSelect,
 } from "./select";
 export {
+  Dialog,
+  DialogPortal,
+  DialogOverlay,
+  DialogClose,
+  DialogTrigger,
+  DialogContent,
+  DialogHeader,
+  DialogFooter,
+  DialogTitle,
+  DialogDescription,
+} from "./dialog";
+export {
   Sidebar,
   SidebarContent,
   SidebarFooter,

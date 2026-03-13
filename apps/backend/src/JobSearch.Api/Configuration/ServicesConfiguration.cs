@@ -13,6 +13,7 @@ using JobSearch.Api.Services.Linkedin.FeedActions;
 using JobSearch.Api.Services.Linkedin.FieldDetectors;
 using JobSearch.Api.Services.Startup;
 using JobSearch.Api.Services.Storage;
+using JobSearch.Api.Services.AI;
 
 namespace JobSearch.Api.Configuration;
 
@@ -86,6 +87,9 @@ public static class ServicesConfiguration
 
         // Register Startup Cleanup Service
         services.AddHostedService<StartupCleanupService>();
+
+        // Register AI Text Processing Service
+        services.AddScoped<ITextProcessingService, SemanticKernelTextProcessingService>();
 
         return services;
     }
