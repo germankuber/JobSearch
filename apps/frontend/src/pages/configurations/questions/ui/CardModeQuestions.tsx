@@ -116,9 +116,6 @@ export function CardModeQuestions({
       if (e.key === "Enter" && !e.shiftKey && answer.trim()) {
         e.preventDefault();
         saveAndNext();
-      } else if (e.key === "Escape") {
-        e.preventDefault();
-        skipQuestion();
       } else if (e.key === "ArrowLeft") {
         e.preventDefault();
         goToPrevious();
@@ -207,7 +204,7 @@ export function CardModeQuestions({
       </div>
 
       {/* Card container */}
-      <div className="w-full relative min-h-[550px]">
+      <div className="w-full relative min-h-[650px]">
         <AnimatePresence mode="wait" custom={direction}>
           <motion.div
             key={currentQuestion.id}
@@ -222,7 +219,7 @@ export function CardModeQuestions({
             }}
             className="absolute w-full"
           >
-            <div className="rounded-2xl border-2 border-primary/20 bg-card p-12 shadow-xl min-h-[500px] flex flex-col">
+            <div className="rounded-2xl border-2 border-primary/20 bg-card p-12 shadow-xl min-h-[600px] flex flex-col">
               {/* Question header */}
               <div className="flex items-center gap-3 mb-4">
                 <span className="inline-flex items-center rounded-full bg-primary/10 px-3 py-1 text-sm font-medium text-primary">
@@ -354,10 +351,6 @@ export function CardModeQuestions({
         <div className="flex items-center gap-1">
           <kbd className="px-1.5 py-0.5 bg-muted rounded text-[10px] font-mono">Enter</kbd>
           <span>Guardar</span>
-        </div>
-        <div className="flex items-center gap-1">
-          <kbd className="px-1.5 py-0.5 bg-muted rounded text-[10px] font-mono">Esc</kbd>
-          <span>Omitir</span>
         </div>
         <div className="flex items-center gap-1">
           <kbd className="px-1.5 py-0.5 bg-muted rounded text-[10px] font-mono">←</kbd>
