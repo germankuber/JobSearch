@@ -408,9 +408,17 @@ export function ConfigurationQuestionsPage() {
         <CardModeQuestions
           questions={questions as unknown as ConfigurationFormQuestionDto[]}
           configurationId={configurationId!}
+          currentPage={page}
+          totalPages={totalPages}
           onComplete={() => {
-            setCardMode(false);
-            fetchQuestions();
+            if (page < totalPages) {
+              // More pages available, load next page and continue in card mode
+              setPage(p => p + 1);
+            } else {
+              // No more pages, exit card mode
+              setCardMode(false);
+              fetchQuestions();
+            }
           }}
           onExit={() => setCardMode(false)}
         />

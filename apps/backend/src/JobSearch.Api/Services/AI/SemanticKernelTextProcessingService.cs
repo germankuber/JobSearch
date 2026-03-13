@@ -157,7 +157,7 @@ public class SemanticKernelTextProcessingService(
             ## Configuration Purpose
             {{$description}}
 
-            ## Writing Patterns to Follow
+            ## Writing Patterns to Follow (CRITICAL - MATCH THESE EXACTLY)
             {{$patterns}}
 
             ## Text to Rewrite
@@ -166,12 +166,13 @@ public class SemanticKernelTextProcessingService(
             ## Target Language
             {{$targetLanguage}}
 
-            ## Your Task
-            1. Rewrite the provided text following ALL the writing patterns specified above
-            2. The output MUST be in {{$targetLanguage}}
-            3. Maintain the same meaning and information
-            4. Apply the tone, style, and patterns from the configuration
-            5. Make it sound natural and authentic to the specified style
+            ## CRITICAL RULES - FOLLOW STRICTLY
+            1. **LENGTH**: Keep the output approximately the SAME length as the input. Do NOT expand or elaborate.
+            2. **STYLE**: Match the EXACT tone, vocabulary, and sentence structure from the patterns
+            3. **NO ELABORATION**: Do NOT add information that wasn't in the original text
+            4. The output MUST be in {{$targetLanguage}}
+            5. Maintain the same meaning - just change the style to match patterns
+            6. Make it sound natural and authentic to the specified style
 
             Output only the rewritten text, nothing else.
             """;
@@ -235,7 +236,7 @@ public class SemanticKernelTextProcessingService(
             ## Configuration Purpose
             {{$description}}
 
-            ## Writing Patterns to Follow
+            ## Writing Patterns to Follow (CRITICAL - YOU MUST MATCH THESE EXACTLY)
             {{$patterns}}
             """ + resumeContextSection + jobContextSection + """
 
@@ -245,16 +246,22 @@ public class SemanticKernelTextProcessingService(
             ## Target Language
             {{$targetLanguage}}
 
-            ## Your Task
-            1. Generate an answer to the question following ALL the writing patterns specified above
-            2. The answer MUST be in {{$targetLanguage}}
-            3. Apply the tone, style, and patterns from the configuration
-            4. If resume/CV context is provided, use it to answer questions about the candidate's experience, skills, education, and background
-            5. If job context is provided, use it to make the answer more relevant and specific to the job
-            6. Make the answer sound natural and authentic to the specified style
-            7. Be concise but complete
+            ## CRITICAL RULES - FOLLOW STRICTLY
+            1. **LENGTH**: Keep answers SHORT - typically 1-3 sentences. Match the length of the patterns provided. NEVER write long paragraphs unless the patterns show that style.
+            2. **STYLE**: Match the EXACT tone, vocabulary, and sentence structure from the patterns. If patterns are casual, be casual. If formal, be formal.
+            3. **NO ELABORATION**: Do NOT add extra context, explanations, or elaborations. Answer ONLY what is asked.
+            4. **PATTERNS FIRST**: The writing patterns are MORE important than adding information. A short answer in the right style is better than a long detailed one.
+            5. The answer MUST be in {{$targetLanguage}}
+            6. If resume/CV context is provided, use it but keep the answer concise
+            7. If job context is provided, use it but keep the answer concise
 
-            Output only the answer, nothing else.
+            ## Examples of what NOT to do
+            - Don't start with "I would like to..." or "I am pleased to..." unless patterns show this
+            - Don't add unnecessary introductions or conclusions
+            - Don't explain your reasoning or thought process
+            - Don't over-elaborate when a simple answer works
+
+            Output ONLY the answer - short, direct, matching the patterns. Nothing else.
             """;
 
         var function = kernel.CreateFunctionFromPrompt(prompt);

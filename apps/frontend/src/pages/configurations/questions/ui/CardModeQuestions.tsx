@@ -23,6 +23,8 @@ import { AppliedJobsPopup } from "./AppliedJobsPopup";
 interface CardModeQuestionsProps {
   questions: ConfigurationFormQuestionDto[];
   configurationId: string;
+  currentPage: number;
+  totalPages: number;
   onComplete: () => void;
   onExit: () => void;
 }
@@ -43,6 +45,8 @@ const scopeOptions = [
 export function CardModeQuestions({
   questions,
   configurationId,
+  currentPage,
+  totalPages,
   onComplete,
   onExit,
 }: CardModeQuestionsProps) {
@@ -56,6 +60,8 @@ export function CardModeQuestions({
 
   const currentQuestion = questions[currentIndex];
   const isLastQuestion = currentIndex === questions.length - 1;
+  const isLastPage = currentPage >= totalPages;
+  const isReallyLast = isLastQuestion && isLastPage;
   const progress = ((currentIndex + 1) / questions.length) * 100;
 
   // Initialize answer from current question - always default to Global (Provider) scope
@@ -185,6 +191,11 @@ export function CardModeQuestions({
         <div className="flex items-center gap-4">
           <span className="text-sm text-muted-foreground">
             {currentIndex + 1} / {questions.length}
+            {totalPages > 1 && (
+              <span className="ml-2 text-primary">
+                (Pag. {currentPage}/{totalPages})
+              </span>
+            )}
           </span>
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <span className="text-green-500">{answeredCount} respondidas</span>
@@ -203,105 +214,103 @@ export function CardModeQuestions({
         />
       </div>
 
-      {/* Card container */}
-      <div className="w-full relative min-h-[650px]">
-        <AnimatePresence mode="wait" custom={direction}>
-          <motion.div
-            key={currentQuestion.id}
-            custom={direction}
-            variants={cardVariants}
-            initial="enter"
-            animate="center"
-            exit="exit"
-            transition={{
-              x: { type: "spring", stiffness: 300, damping: 30 },
-              opacity: { duration: 0.2 },
-            }}
-            className="absolute w-full"
-          >
-            <div className="rounded-2xl border-2 border-primary/20 bg-card p-12 shadow-xl min-h-[600px] flex flex-col">
-              {/* Question header */}
-              <div className="flex items-center gap-3 mb-4">
-                <span className="inline-flex items-center rounded-full bg-primary/10 px-3 py-1 text-sm font-medium text-primary">
-                  {getFieldTypeLabel(currentQuestion.fieldType)}
+      {/* Card - no absolute positioning, flows naturally */}
+      <AnimatePresence mode="wait" custom={direction}>
+        <motion.div
+          key={currentQuestion.id}
+          custom={direction}
+          variants={cardVariants}
+          initial="enter"
+          animate="center"
+          exit="exit"
+          transition={{
+            x: { type: "spring", stiffness: 300, damping: 30 },
+            opacity: { duration: 0.2 },
+          }}
+          className="w-full"
+        >
+          <div className="rounded-2xl border-2 border-primary/20 bg-card p-8 shadow-xl">
+            {/* Question header */}
+            <div className="flex items-center gap-3 mb-4">
+              <span className="inline-flex items-center rounded-full bg-primary/10 px-3 py-1 text-sm font-medium text-primary">
+                {getFieldTypeLabel(currentQuestion.fieldType)}
+              </span>
+              {(currentQuestion as { isRequired?: boolean }).isRequired !== false ? (
+                <span className="inline-flex items-center rounded-full bg-red-500/10 px-2 py-0.5 text-xs font-medium text-red-500">
+                  Requerido
                 </span>
-                {(currentQuestion as { isRequired?: boolean }).isRequired !== false ? (
-                  <span className="inline-flex items-center rounded-full bg-red-500/10 px-2 py-0.5 text-xs font-medium text-red-500">
-                    Requerido
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center rounded-full bg-gray-500/10 px-2 py-0.5 text-xs font-medium text-gray-500">
-                    Opcional
-                  </span>
-                )}
-                {currentQuestion.status === FormQuestionStatus.Answered && (
-                  <span className="inline-flex items-center rounded-full bg-green-500/10 px-2 py-0.5 text-xs font-medium text-green-500">
-                    Ya respondida
-                  </span>
-                )}
-              </div>
+              ) : (
+                <span className="inline-flex items-center rounded-full bg-gray-500/10 px-2 py-0.5 text-xs font-medium text-gray-500">
+                  Opcional
+                </span>
+              )}
+              {currentQuestion.status === FormQuestionStatus.Answered && (
+                <span className="inline-flex items-center rounded-full bg-green-500/10 px-2 py-0.5 text-xs font-medium text-green-500">
+                  Ya respondida
+                </span>
+              )}
+            </div>
 
-              {/* Question text */}
-              <h2 className="text-2xl font-semibold mb-4 text-foreground leading-relaxed">
-                {currentQuestion.questionText}
-              </h2>
+            {/* Question text */}
+            <h2 className="text-xl font-semibold mb-4 text-foreground leading-relaxed">
+              {currentQuestion.questionText}
+            </h2>
 
-              {/* Applied Jobs related to this question */}
-              <AppliedJobsPopup
-                appliedJobs={(currentQuestion as { appliedJobs?: { id: string; jobTitle?: string; company?: string }[] }).appliedJobs || []}
-                maxVisible={3}
-              />
+            {/* Applied Jobs related to this question */}
+            <AppliedJobsPopup
+              appliedJobs={(currentQuestion as { appliedJobs?: { id: string; jobTitle?: string; company?: string }[] }).appliedJobs || []}
+              maxVisible={3}
+            />
 
-              {/* Answer input */}
-              <div className="space-y-6 flex-1 flex flex-col justify-center">
-                {currentQuestion.options && currentQuestion.options.length > 0 ? (
-                  <SimpleSelect
-                    options={currentQuestion.options.map((opt) => ({
-                      value: opt,
-                      label: opt,
-                    }))}
+            {/* Answer input */}
+            <div className="space-y-4">
+              {currentQuestion.options && currentQuestion.options.length > 0 ? (
+                <SimpleSelect
+                  options={currentQuestion.options.map((opt) => ({
+                    value: opt,
+                    label: opt,
+                  }))}
+                  value={answer}
+                  onChange={setAnswer}
+                  placeholder="Seleccionar respuesta..."
+                />
+              ) : (
+                <div className="space-y-3">
+                  <textarea
+                    rows={3}
                     value={answer}
-                    onChange={setAnswer}
-                    placeholder="Seleccionar respuesta..."
+                    onChange={(e) => setAnswer(e.target.value)}
+                    className="w-full rounded-xl border-2 border-border bg-input px-4 py-3 text-lg text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all resize-none"
+                    placeholder="Escribe tu respuesta..."
+                    autoFocus
                   />
-                ) : (
-                  <div className="space-y-3">
-                    <textarea
-                      rows={3}
-                      value={answer}
-                      onChange={(e) => setAnswer(e.target.value)}
-                      className="w-full rounded-xl border-2 border-border bg-input px-5 py-4 text-xl text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all resize-none"
-                      placeholder="Escribe tu respuesta..."
-                      autoFocus
-                    />
-                    {/* AI Answer Toolbar */}
-                    <AnswerToolbar
-                      answerText={answer}
-                      questionId={currentQuestion.id || ""}
-                      onAnswerChange={setAnswer}
-                      disabled={saving}
-                    />
-                  </div>
-                )}
-
-                {/* Scope selector */}
-                <div className="pt-2">
-                  <label className="text-sm font-medium text-muted-foreground mb-2 block">
-                    Alcance de la respuesta
-                  </label>
-                  <RadioGroup
-                    options={scopeOptions}
-                    value={scope}
-                    onChange={setScope}
-                    direction="horizontal"
-                    size="sm"
+                  {/* AI Answer Toolbar */}
+                  <AnswerToolbar
+                    answerText={answer}
+                    questionId={currentQuestion.id || ""}
+                    onAnswerChange={setAnswer}
+                    disabled={saving}
                   />
                 </div>
+              )}
+
+              {/* Scope selector */}
+              <div>
+                <label className="text-sm font-medium text-muted-foreground mb-2 block">
+                  Alcance de la respuesta
+                </label>
+                <RadioGroup
+                  options={scopeOptions}
+                  value={scope}
+                  onChange={setScope}
+                  direction="horizontal"
+                  size="sm"
+                />
               </div>
             </div>
-          </motion.div>
-        </AnimatePresence>
-      </div>
+          </div>
+        </motion.div>
+      </AnimatePresence>
 
       {/* Navigation buttons */}
       <div className="flex items-center justify-center gap-4 w-full">
@@ -330,15 +339,15 @@ export function CardModeQuestions({
           size="lg"
           onClick={saveAndNext}
           disabled={saving || !answer.trim()}
-          className="w-40"
+          className="w-48"
         >
           {saving ? (
             <Loader2 className="h-5 w-5 animate-spin mr-2" />
           ) : (
             <Check className="h-5 w-5 mr-2" />
           )}
-          {isLastQuestion ? "Finalizar" : "Guardar"}
-          {!isLastQuestion && <ChevronRight className="h-5 w-5 ml-1" />}
+          {isReallyLast ? "Finalizar" : isLastQuestion ? "Sig. Pagina" : "Guardar"}
+          {!isReallyLast && <ChevronRight className="h-5 w-5 ml-1" />}
         </Button>
       </div>
 
