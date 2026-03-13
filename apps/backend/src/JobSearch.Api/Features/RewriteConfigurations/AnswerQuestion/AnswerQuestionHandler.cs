@@ -35,6 +35,10 @@ public class AnswerQuestionHandler(
             .Select(ajq => ajq.AppliedJob?.JobDescription)
             .FirstOrDefault(jd => !string.IsNullOrWhiteSpace(jd));
 
+        // Get resume text if available
+        var resume = await dbContext.Resumes.FirstOrDefaultAsync(cancellationToken);
+        var resumeText = resume?.ExtractedText;
+
         try
         {
             var answer = await textProcessingService.AnswerQuestionAsync(
@@ -43,6 +47,7 @@ public class AnswerQuestionHandler(
                 config.Description ?? "General question answering",
                 request.TargetLanguage,
                 jobDescription,
+                resumeText,
                 cancellationToken);
 
             return Results.Ok(new AnswerQuestionResponse(

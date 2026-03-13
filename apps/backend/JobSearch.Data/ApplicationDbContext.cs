@@ -17,6 +17,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<RemoteYeahConfiguration> RemoteYeahConfigurations { get; set; }
     public DbSet<GlobalConfiguration> GlobalConfigurations { get; set; }
     public DbSet<RewriteConfiguration> RewriteConfigurations { get; set; }
+    public DbSet<Resume> Resumes { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

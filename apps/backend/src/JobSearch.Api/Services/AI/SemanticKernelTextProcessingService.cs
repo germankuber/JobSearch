@@ -201,13 +201,15 @@ public class SemanticKernelTextProcessingService(
         string description,
         string targetLanguage,
         string? jobDescription = null,
+        string? resumeText = null,
         CancellationToken cancellationToken = default)
     {
         logger.LogInformationEvent(ModuleName, "AnswerQuestion_Started",
             ("QuestionLength", question?.Length ?? 0),
             ("TargetLanguage", targetLanguage),
             ("HasPatterns", !string.IsNullOrEmpty(patterns)),
-            ("HasJobDescription", !string.IsNullOrEmpty(jobDescription)));
+            ("HasJobDescription", !string.IsNullOrEmpty(jobDescription)),
+            ("HasResumeText", !string.IsNullOrEmpty(resumeText)));
 
         var kernel = await CreateKernelAsync(cancellationToken);
 
@@ -219,6 +221,14 @@ public class SemanticKernelTextProcessingService(
             {{$jobDescription}}
             """;
 
+        var resumeContextSection = string.IsNullOrWhiteSpace(resumeText)
+            ? ""
+            : """
+
+            ## Candidate Resume/CV (Use this information about the candidate to answer questions about their experience, skills, and background)
+            {{$resumeText}}
+            """;
+
         var prompt = """
             You are an expert writer who answers questions following specific writing patterns and styles.
 
@@ -227,7 +237,7 @@ public class SemanticKernelTextProcessingService(
 
             ## Writing Patterns to Follow
             {{$patterns}}
-            """ + jobContextSection + """
+            """ + resumeContextSection + jobContextSection + """
 
             ## Question to Answer
             {{$question}}
@@ -239,9 +249,10 @@ public class SemanticKernelTextProcessingService(
             1. Generate an answer to the question following ALL the writing patterns specified above
             2. The answer MUST be in {{$targetLanguage}}
             3. Apply the tone, style, and patterns from the configuration
-            4. If job context is provided, use it to make the answer more relevant and specific
-            5. Make the answer sound natural and authentic to the specified style
-            6. Be concise but complete
+            4. If resume/CV context is provided, use it to answer questions about the candidate's experience, skills, education, and background
+            5. If job context is provided, use it to make the answer more relevant and specific to the job
+            6. Make the answer sound natural and authentic to the specified style
+            7. Be concise but complete
 
             Output only the answer, nothing else.
             """;
@@ -253,7 +264,8 @@ public class SemanticKernelTextProcessingService(
             ["patterns"] = patterns ?? "No specific patterns. Use clear, professional writing.",
             ["question"] = question,
             ["targetLanguage"] = targetLanguage,
-            ["jobDescription"] = jobDescription ?? ""
+            ["jobDescription"] = jobDescription ?? "",
+            ["resumeText"] = resumeText ?? ""
         }, cancellationToken);
 
         var answer = result.GetValue<string>() ?? string.Empty;
@@ -262,7 +274,8 @@ public class SemanticKernelTextProcessingService(
             ("QuestionLength", question?.Length ?? 0),
             ("AnswerLength", answer.Length),
             ("TargetLanguage", targetLanguage),
-            ("UsedJobDescription", !string.IsNullOrEmpty(jobDescription)));
+            ("UsedJobDescription", !string.IsNullOrEmpty(jobDescription)),
+            ("UsedResumeText", !string.IsNullOrEmpty(resumeText)));
 
         return answer;
     }

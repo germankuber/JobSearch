@@ -26,5 +26,6 @@ public interface ITextProcessingService
         string description,
         string targetLanguage,
         string? jobDescription = null,
+        string? resumeText = null,
         CancellationToken cancellationToken = default);
 }

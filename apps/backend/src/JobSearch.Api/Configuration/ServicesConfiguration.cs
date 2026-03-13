@@ -14,6 +14,7 @@ using JobSearch.Api.Services.Linkedin.FieldDetectors;
 using JobSearch.Api.Services.Startup;
 using JobSearch.Api.Services.Storage;
 using JobSearch.Api.Services.AI;
+using JobSearch.Api.Services.TextExtraction;
 
 namespace JobSearch.Api.Configuration;
 
@@ -90,6 +91,9 @@ public static class ServicesConfiguration
 
         // Register AI Text Processing Service
         services.AddScoped<ITextProcessingService, SemanticKernelTextProcessingService>();
+
+        // Register Resume Text Extraction Service
+        services.AddScoped<IResumeTextExtractorService, ResumeTextExtractorService>();
 
         return services;
     }
