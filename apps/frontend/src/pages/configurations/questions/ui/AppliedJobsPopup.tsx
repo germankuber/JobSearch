@@ -282,7 +282,7 @@ export function AppliedJobsPopup({
                   </div>
                   <p className="font-semibold text-foreground">{formatDate(jobDetail.appliedAt)}</p>
                 </div>
-                <div className="rounded-xl border-2 border-border bg-card p-4">
+                <div className="rounded-xl border-2 border-border bg-card p-4 overflow-hidden">
                   <div className="flex items-center gap-2 text-muted-foreground mb-2">
                     <Link2 className="h-4 w-4" />
                     <span className="text-xs font-medium uppercase tracking-wide">URL</span>
@@ -291,7 +291,8 @@ export function AppliedJobsPopup({
                     href={jobDetail.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-sm text-primary hover:underline break-all inline-flex items-center gap-1 font-medium"
+                    className="text-sm text-primary hover:underline flex items-center gap-1 font-medium max-w-full"
+                    title={jobDetail.url}
                   >
                     <ExternalLink className="h-3.5 w-3.5 flex-shrink-0" />
                     <span className="truncate">{jobDetail.url}</span>

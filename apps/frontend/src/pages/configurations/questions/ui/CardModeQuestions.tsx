@@ -267,7 +267,7 @@ export function CardModeQuestions({
                 ) : (
                   <div className="space-y-3">
                     <textarea
-                      rows={2}
+                      rows={3}
                       value={answer}
                       onChange={(e) => setAnswer(e.target.value)}
                       className="w-full rounded-xl border-2 border-border bg-input px-5 py-4 text-xl text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all resize-none"

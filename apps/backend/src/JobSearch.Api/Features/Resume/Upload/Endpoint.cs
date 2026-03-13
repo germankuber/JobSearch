@@ -7,6 +7,8 @@ using ResumeEntity = JobSearch.Data.Models.Resume;
 
 namespace JobSearch.Api.Features.Resume.Upload;
 
+public class ResumeUploadLogger;
+
 public static class Endpoint
 {
     private const string ResumeContainerName = "resumes";
@@ -32,7 +34,7 @@ public static class Endpoint
             IBlobStorageService blobStorage,
             IResumeTextExtractorService textExtractor,
             ApplicationDbContext dbContext,
-            IStructuredLogger logger,
+            IStructuredLogger<ResumeUploadLogger> logger,
             CancellationToken cancellationToken) =>
         {
             if (file.Length == 0)

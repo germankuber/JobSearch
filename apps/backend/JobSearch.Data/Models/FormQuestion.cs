@@ -57,7 +57,7 @@ public class FormQuestion
     /// <summary>
     /// User-provided answer for this question (applies globally)
     /// </summary>
-    [MaxLength(500)]
+    [MaxLength(2000)]
     public string? Answer { get; set; }
 
     /// <summary>
