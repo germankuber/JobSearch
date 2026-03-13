@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Loader2, HelpCircle, Check, X, Trash2, Edit3, Save, LayoutGrid, List, ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
+import { ArrowLeft, Loader2, HelpCircle, Check, X, Trash2, Edit3, Save, LayoutGrid, List, ChevronLeft, ChevronRight } from "lucide-react";
 import {
   Button,
   RadioGroup,
@@ -16,6 +16,7 @@ import {
 } from "@/shared/api";
 import { CardModeQuestions } from "./CardModeQuestions";
 import { AnswerToolbar } from "./AnswerToolbar";
+import { AppliedJobsPopup } from "./AppliedJobsPopup";
 import { AppliedJobStatus } from "@/shared/api";
 
 interface AppliedJobInfo {
@@ -455,32 +456,11 @@ export function ConfigurationQuestionsPage() {
                   )}
 
                   {/* Applied Jobs related to this question */}
-                  {question.appliedJobs && question.appliedJobs.length > 0 && (
-                    <div className="mb-4">
-                      <p className="text-xs text-muted-foreground mb-2">
-                        Relacionada con {question.appliedJobs.length} aplicacion{question.appliedJobs.length !== 1 ? "es" : ""}:
-                      </p>
-                      <div className="flex flex-wrap gap-2">
-                        {question.appliedJobs.slice(0, 5).map((job) => (
-                          <a
-                            key={job.id}
-                            href={`/applied-jobs/${job.id}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 rounded-lg bg-muted px-2 py-1 text-xs hover:bg-muted/80 transition-colors"
-                          >
-                            <ExternalLink className="h-3 w-3" />
-                            {job.jobTitle || job.company || "Sin titulo"}
-                          </a>
-                        ))}
-                        {question.appliedJobs.length > 5 && (
-                          <span className="inline-flex items-center rounded-lg bg-muted px-2 py-1 text-xs text-muted-foreground">
-                            +{question.appliedJobs.length - 5} mas
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  )}
+                  <AppliedJobsPopup
+                    appliedJobs={question.appliedJobs || []}
+                    maxVisible={5}
+                    label={`Relacionada con ${question.appliedJobs?.length || 0} aplicacion${(question.appliedJobs?.length || 0) !== 1 ? "es" : ""}:`}
+                  />
 
                   {/* Bulk Edit Mode */}
                   {bulkEditMode && question.id && (
