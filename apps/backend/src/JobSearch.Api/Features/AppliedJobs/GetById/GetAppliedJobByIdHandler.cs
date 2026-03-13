@@ -37,6 +37,7 @@ public class GetAppliedJobByIdHandler(ApplicationDbContext dbContext)
             appliedJob.Company,
             appliedJob.Status,
             appliedJob.Error,
+            appliedJob.JobDescription,
             appliedJob.AppliedAt,
             appliedJob.ProcessId,
             appliedJob.Process.ConfigurationId,

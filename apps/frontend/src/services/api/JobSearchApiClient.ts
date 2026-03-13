@@ -4960,6 +4960,7 @@ export class GetAppliedJobByIdResponse implements IGetAppliedJobByIdResponse {
     company?: string | undefined;
     status?: AppliedJobStatus;
     error?: string | undefined;
+    jobDescription?: string | undefined;
     appliedAt?: Date;
     processId?: string;
     configurationId?: string;
@@ -4983,6 +4984,7 @@ export class GetAppliedJobByIdResponse implements IGetAppliedJobByIdResponse {
             this.company = _data["company"];
             this.status = _data["status"];
             this.error = _data["error"];
+            this.jobDescription = _data["jobDescription"];
             this.appliedAt = _data["appliedAt"] ? new Date(_data["appliedAt"].toString()) : <any>undefined;
             this.processId = _data["processId"];
             this.configurationId = _data["configurationId"];
@@ -5010,6 +5012,7 @@ export class GetAppliedJobByIdResponse implements IGetAppliedJobByIdResponse {
         data["company"] = this.company;
         data["status"] = this.status;
         data["error"] = this.error;
+        data["jobDescription"] = this.jobDescription;
         data["appliedAt"] = this.appliedAt ? this.appliedAt.toISOString() : <any>undefined;
         data["processId"] = this.processId;
         data["configurationId"] = this.configurationId;
@@ -5030,6 +5033,7 @@ export interface IGetAppliedJobByIdResponse {
     company?: string | undefined;
     status?: AppliedJobStatus;
     error?: string | undefined;
+    jobDescription?: string | undefined;
     appliedAt?: Date;
     processId?: string;
     configurationId?: string;

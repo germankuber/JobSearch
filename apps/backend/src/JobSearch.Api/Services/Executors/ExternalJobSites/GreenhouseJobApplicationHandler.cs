@@ -83,6 +83,9 @@ public class GreenhouseJobApplicationHandler(
             logger.LogInformationEvent("greenhouse", "step_4_try_resume_upload");
             await TryUploadResumeAsync(page, cancellationToken);
 
+            logger.LogInformationEvent("greenhouse", "step_4b_extract_job_description");
+            var jobDescription = await ExtractJobDescriptionAsync(page, cancellationToken);
+
             logger.LogInformationEvent("greenhouse", "step_5_extract_questions");
             var extractedQuestions = await formExtractor.ExtractFormQuestionsAsync(page, cancellationToken);
             logger.LogInformationEvent("greenhouse", "questions_extracted",
@@ -142,18 +145,25 @@ public class GreenhouseJobApplicationHandler(
                         JobTitle = context.JobTitle,
                         Company = context.Company,
                         Status = AppliedJobStatus.NeedsAnswers,
-                        ProcessId = context.ProcessId
+                        ProcessId = context.ProcessId,
+                        JobDescription = jobDescription
                     };
                     dbContext.AppliedJobs.Add(appliedJob);
                     await dbContext.SaveChangesAsync(cancellationToken);
 
                     logger.LogInformationEvent("greenhouse", "applied_job_created",
                         ("Id", appliedJob.Id),
-                        ("Status", "NeedsAnswers"));
+                        ("Status", "NeedsAnswers"),
+                        ("HasJobDescription", jobDescription != null));
                 }
                 else
                 {
                     appliedJob.Status = AppliedJobStatus.NeedsAnswers;
+                    // Update job description if we have it and it was missing
+                    if (jobDescription != null && string.IsNullOrEmpty(appliedJob.JobDescription))
+                    {
+                        appliedJob.JobDescription = jobDescription;
+                    }
                     await dbContext.SaveChangesAsync(cancellationToken);
                 }
 
@@ -291,6 +301,11 @@ public class GreenhouseJobApplicationHandler(
             {
                 savedJob.Status = AppliedJobStatus.Applied;
                 savedJob.AppliedAt = DateTime.UtcNow;
+                // Update job description if we have it and it was missing
+                if (jobDescription != null && string.IsNullOrEmpty(savedJob.JobDescription))
+                {
+                    savedJob.JobDescription = jobDescription;
+                }
             }
             else
             {
@@ -302,7 +317,8 @@ public class GreenhouseJobApplicationHandler(
                     Company = context.Company,
                     Status = AppliedJobStatus.Applied,
                     AppliedAt = DateTime.UtcNow,
-                    ProcessId = context.ProcessId
+                    ProcessId = context.ProcessId,
+                    JobDescription = jobDescription
                 };
                 dbContext.AppliedJobs.Add(savedJob);
             }
@@ -384,6 +400,39 @@ public class GreenhouseJobApplicationHandler(
         {
             logger.LogWarningEvent("greenhouse", "resume_upload_error",
                 ("Error", ex.Message));
+        }
+    }
+
+    private async Task<string?> ExtractJobDescriptionAsync(BrowserPage page, CancellationToken cancellationToken)
+    {
+        try
+        {
+            // Greenhouse job description is in div.job__description or div.job__description.body
+            var description = await page.GetInnerTextAsync("div.job__description", cancellationToken);
+            if (!string.IsNullOrWhiteSpace(description))
+            {
+                logger.LogInformationEvent("greenhouse", "job_description_extracted",
+                    ("Length", description.Length));
+                return description;
+            }
+
+            // Fallback: try other common selectors
+            description = await page.GetInnerTextAsync("[data-automation='job-description']", cancellationToken);
+            if (!string.IsNullOrWhiteSpace(description))
+            {
+                logger.LogInformationEvent("greenhouse", "job_description_extracted_fallback",
+                    ("Length", description.Length));
+                return description;
+            }
+
+            logger.LogInformationEvent("greenhouse", "job_description_not_found");
+            return null;
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarningEvent("greenhouse", "job_description_extraction_error",
+                ("Error", ex.Message));
+            return null;
         }
     }
 

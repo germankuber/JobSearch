@@ -1,3 +1,4 @@
+using JobSearch.Api.Interfaces;
 using JobSearch.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.SemanticKernel;
@@ -5,9 +6,11 @@ using Microsoft.SemanticKernel;
 namespace JobSearch.Api.Services.AI;
 
 public class SemanticKernelTextProcessingService(
-    ApplicationDbContext dbContext) : ITextProcessingService
+    ApplicationDbContext dbContext,
+    IStructuredLogger<SemanticKernelTextProcessingService> logger) : ITextProcessingService
 {
     private const string ModelId = "gpt-4.1";
+    private const string ModuleName = "TextProcessing";
 
     public async Task<string> ExtractWritingPatternsAsync(
         string existingPatterns,
@@ -15,6 +18,11 @@ public class SemanticKernelTextProcessingService(
         string description,
         CancellationToken cancellationToken = default)
     {
+        logger.LogInformationEvent(ModuleName, "ExtractingPatterns_Started",
+            ("Description", description ?? "General"),
+            ("NewContentLength", newContent?.Length ?? 0),
+            ("HasExistingPatterns", !string.IsNullOrEmpty(existingPatterns)));
+
         var kernel = await CreateKernelAsync(cancellationToken);
 
         var prompt = """
@@ -64,13 +72,22 @@ public class SemanticKernelTextProcessingService(
             ["newContent"] = newContent
         }, cancellationToken);
 
-        return result.GetValue<string>() ?? string.Empty;
+        var extractedPatterns = result.GetValue<string>() ?? string.Empty;
+
+        logger.LogInformationEvent(ModuleName, "ExtractingPatterns_Completed",
+            ("Description", description ?? "General"),
+            ("ResultLength", extractedPatterns.Length));
+
+        return extractedPatterns;
     }
 
     public async Task<string> StandardizeTextAsync(
         string text,
         CancellationToken cancellationToken = default)
     {
+        logger.LogInformationEvent(ModuleName, "StandardizeText_Started",
+            ("TextLength", text?.Length ?? 0));
+
         var kernel = await CreateKernelAsync(cancellationToken);
 
         var prompt = """
@@ -104,7 +121,13 @@ public class SemanticKernelTextProcessingService(
             ["text"] = text
         }, cancellationToken);
 
-        return result.GetValue<string>() ?? text;
+        var standardizedText = result.GetValue<string>() ?? text ?? string.Empty;
+
+        logger.LogInformationEvent(ModuleName, "StandardizeText_Completed",
+            ("OriginalLength", text?.Length ?? 0),
+            ("ResultLength", standardizedText.Length));
+
+        return standardizedText;
     }
 
     public async Task<string> RewriteTextAsync(
@@ -114,6 +137,11 @@ public class SemanticKernelTextProcessingService(
         string targetLanguage,
         CancellationToken cancellationToken = default)
     {
+        logger.LogInformationEvent(ModuleName, "RewriteText_Started",
+            ("TextLength", text?.Length ?? 0),
+            ("TargetLanguage", targetLanguage),
+            ("HasPatterns", !string.IsNullOrEmpty(patterns)));
+
         var kernel = await CreateKernelAsync(cancellationToken);
 
         var prompt = """
@@ -150,7 +178,14 @@ public class SemanticKernelTextProcessingService(
             ["targetLanguage"] = targetLanguage
         }, cancellationToken);
 
-        return result.GetValue<string>() ?? text;
+        var rewrittenText = result.GetValue<string>() ?? text ?? string.Empty;
+
+        logger.LogInformationEvent(ModuleName, "RewriteText_Completed",
+            ("OriginalLength", text?.Length ?? 0),
+            ("ResultLength", rewrittenText.Length),
+            ("TargetLanguage", targetLanguage));
+
+        return rewrittenText;
     }
 
     public async Task<string> AnswerQuestionAsync(
@@ -160,6 +195,11 @@ public class SemanticKernelTextProcessingService(
         string targetLanguage,
         CancellationToken cancellationToken = default)
     {
+        logger.LogInformationEvent(ModuleName, "AnswerQuestion_Started",
+            ("QuestionLength", question?.Length ?? 0),
+            ("TargetLanguage", targetLanguage),
+            ("HasPatterns", !string.IsNullOrEmpty(patterns)));
+
         var kernel = await CreateKernelAsync(cancellationToken);
 
         var prompt = """
@@ -196,7 +236,14 @@ public class SemanticKernelTextProcessingService(
             ["targetLanguage"] = targetLanguage
         }, cancellationToken);
 
-        return result.GetValue<string>() ?? string.Empty;
+        var answer = result.GetValue<string>() ?? string.Empty;
+
+        logger.LogInformationEvent(ModuleName, "AnswerQuestion_Completed",
+            ("QuestionLength", question?.Length ?? 0),
+            ("AnswerLength", answer.Length),
+            ("TargetLanguage", targetLanguage));
+
+        return answer;
     }
 
     private async Task<Kernel> CreateKernelAsync(CancellationToken cancellationToken)

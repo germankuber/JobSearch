@@ -37,6 +37,11 @@ public class AppliedJob
     [MaxLength(1000)]
     public string? Error { get; set; }
 
+    /// <summary>
+    /// The full job description text (HTML stripped). Useful for answering application questions.
+    /// </summary>
+    public string? JobDescription { get; set; }
+
     public DateTime AppliedAt { get; set; } = DateTime.UtcNow;
 
     // Foreign key to Process

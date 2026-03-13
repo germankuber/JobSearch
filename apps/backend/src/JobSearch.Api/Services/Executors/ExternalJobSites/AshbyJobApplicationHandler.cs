@@ -69,6 +69,10 @@ public class AshbyJobApplicationHandler(
             logger.LogInformationEvent("ashby", "page_loaded",
                 ("Url", currentUrl));
 
+            // Extract job description before clicking Apply (it may be hidden after)
+            logger.LogInformationEvent("ashby", "step_2b_extract_job_description");
+            var jobDescription = await ExtractJobDescriptionAsync(page, cancellationToken);
+
             logger.LogInformationEvent("ashby", "step_3_check_apply_button",
                 ("Selector", AshbyStateSelectors.ApplyButton));
 
@@ -230,7 +234,8 @@ public class AshbyJobApplicationHandler(
                         JobTitle = context.JobTitle,
                         Company = context.Company,
                         Status = AppliedJobStatus.NeedsAnswers,
-                        ProcessId = context.ProcessId
+                        ProcessId = context.ProcessId,
+                        JobDescription = jobDescription
                     };
                     dbContext.AppliedJobs.Add(appliedJob);
                     await dbContext.SaveChangesAsync(cancellationToken);
@@ -239,7 +244,8 @@ public class AshbyJobApplicationHandler(
                         ("Id", appliedJob.Id),
                         ("JobTitle", context.JobTitle ?? "Unknown"),
                         ("Company", context.Company ?? "Unknown"),
-                        ("Status", "NeedsAnswers"));
+                        ("Status", "NeedsAnswers"),
+                        ("HasJobDescription", jobDescription != null));
                 }
                 else
                 {
@@ -248,6 +254,11 @@ public class AshbyJobApplicationHandler(
                         ("OldStatus", appliedJob.Status.ToString()));
 
                     appliedJob.Status = AppliedJobStatus.NeedsAnswers;
+                    // Update job description if we have it and it was missing
+                    if (jobDescription != null && string.IsNullOrEmpty(appliedJob.JobDescription))
+                    {
+                        appliedJob.JobDescription = jobDescription;
+                    }
                     await dbContext.SaveChangesAsync(cancellationToken);
 
                     logger.LogInformationEvent("ashby", "applied_job_updated",
@@ -440,6 +451,11 @@ public class AshbyJobApplicationHandler(
             {
                 savedJob.Status = AppliedJobStatus.Applied;
                 savedJob.AppliedAt = DateTime.UtcNow;
+                // Update job description if we have it and it was missing
+                if (jobDescription != null && string.IsNullOrEmpty(savedJob.JobDescription))
+                {
+                    savedJob.JobDescription = jobDescription;
+                }
             }
             else
             {
@@ -451,7 +467,8 @@ public class AshbyJobApplicationHandler(
                     Company = context.Company,
                     Status = AppliedJobStatus.Applied,
                     AppliedAt = DateTime.UtcNow,
-                    ProcessId = context.ProcessId
+                    ProcessId = context.ProcessId,
+                    JobDescription = jobDescription
                 };
                 dbContext.AppliedJobs.Add(savedJob);
             }
@@ -478,6 +495,52 @@ public class AshbyJobApplicationHandler(
                 ("StackTrace", ex.StackTrace ?? "N/A"),
                 ("InnerException", ex.InnerException?.Message ?? "N/A"));
             return new ExternalApplicationResult(false, Error: ex.Message);
+        }
+    }
+
+    private async Task<string?> ExtractJobDescriptionAsync(BrowserPage page, CancellationToken cancellationToken)
+    {
+        try
+        {
+            // Ashby job description is in various selectors depending on the page structure
+            // Try the overview/description panel first
+            var description = await page.GetInnerTextAsync("[id='overview']", cancellationToken);
+            if (!string.IsNullOrWhiteSpace(description))
+            {
+                logger.LogInformationEvent("ashby", "job_description_extracted",
+                    ("Selector", "[id='overview']"),
+                    ("Length", description.Length));
+                return description;
+            }
+
+            // Try class-based selectors (Ashby uses generated class names)
+            description = await page.GetInnerTextAsync("[class*='_description']", cancellationToken);
+            if (!string.IsNullOrWhiteSpace(description))
+            {
+                logger.LogInformationEvent("ashby", "job_description_extracted",
+                    ("Selector", "[class*='_description']"),
+                    ("Length", description.Length));
+                return description;
+            }
+
+            // Fallback: try role-based selector
+            description = await page.GetInnerTextAsync("[role='tabpanel']", cancellationToken);
+            if (!string.IsNullOrWhiteSpace(description))
+            {
+                logger.LogInformationEvent("ashby", "job_description_extracted",
+                    ("Selector", "[role='tabpanel']"),
+                    ("Length", description.Length));
+                return description;
+            }
+
+            logger.LogInformationEvent("ashby", "job_description_not_found");
+            return null;
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarningEvent("ashby", "job_description_extraction_error",
+                ("Error", ex.Message));
+            return null;
         }
     }
 

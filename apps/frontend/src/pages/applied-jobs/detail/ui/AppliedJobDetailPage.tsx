@@ -11,6 +11,9 @@ import {
   Ban,
   XOctagon,
   HelpCircle,
+  FileText,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
 import { Button } from "@/shared/ui";
 import { AppliedJobStatus, FormQuestionStatus } from "@/shared/api";
@@ -29,6 +32,7 @@ interface AppliedJobDetail {
   company?: string;
   status: AppliedJobStatus;
   error?: string;
+  jobDescription?: string;
   appliedAt: string;
   processId: string;
   configurationId: string;
@@ -43,6 +47,7 @@ export function AppliedJobDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
+  const [showDescription, setShowDescription] = useState(false);
 
   const fetchAppliedJob = async () => {
     if (!appliedJobId) return;
@@ -288,6 +293,31 @@ export function AppliedJobDetailPage() {
           )}
         </div>
       </div>
+
+      {/* Job Description Card */}
+      {appliedJob.jobDescription && (
+        <div className="rounded-xl border bg-card p-6">
+          <button
+            onClick={() => setShowDescription(!showDescription)}
+            className="w-full flex items-center justify-between"
+          >
+            <div className="flex items-center gap-2">
+              <FileText className="h-5 w-5 text-primary" />
+              <h2 className="text-lg font-semibold">Descripcion del puesto</h2>
+            </div>
+            {showDescription ? (
+              <ChevronUp className="h-5 w-5 text-muted-foreground" />
+            ) : (
+              <ChevronDown className="h-5 w-5 text-muted-foreground" />
+            )}
+          </button>
+          {showDescription && (
+            <div className="mt-4 prose prose-sm max-w-none text-muted-foreground whitespace-pre-wrap">
+              {appliedJob.jobDescription}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Questions Card */}
       {appliedJob.questions && appliedJob.questions.length > 0 && (

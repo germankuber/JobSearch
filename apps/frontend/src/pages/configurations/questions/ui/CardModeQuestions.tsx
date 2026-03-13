@@ -8,6 +8,7 @@ import {
   Loader2,
   X,
   Keyboard,
+  ExternalLink,
 } from "lucide-react";
 import { Button, RadioGroup, SimpleSelect } from "@/shared/ui";
 import {
@@ -17,6 +18,7 @@ import {
   FormQuestionStatus,
   AnswerFormQuestionRequest,
 } from "@/shared/api";
+import { AnswerToolbar } from "./AnswerToolbar";
 
 interface CardModeQuestionsProps {
   questions: ConfigurationFormQuestionDto[];
@@ -243,9 +245,38 @@ export function CardModeQuestions({
               </div>
 
               {/* Question text */}
-              <h2 className="text-2xl font-semibold mb-8 text-foreground leading-relaxed">
+              <h2 className="text-2xl font-semibold mb-4 text-foreground leading-relaxed">
                 {currentQuestion.questionText}
               </h2>
+
+              {/* Applied Jobs related to this question */}
+              {(currentQuestion as { appliedJobs?: { id: string; jobTitle?: string; company?: string }[] }).appliedJobs &&
+                (currentQuestion as { appliedJobs?: { id: string; jobTitle?: string; company?: string }[] }).appliedJobs!.length > 0 && (
+                <div className="mb-6">
+                  <p className="text-xs text-muted-foreground mb-2">
+                    Relacionada con:
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {(currentQuestion as { appliedJobs?: { id: string; jobTitle?: string; company?: string }[] }).appliedJobs!.slice(0, 3).map((job) => (
+                      <a
+                        key={job.id}
+                        href={`/applied-jobs/${job.id}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded-lg bg-muted px-2 py-1 text-xs hover:bg-muted/80 transition-colors"
+                      >
+                        <ExternalLink className="h-3 w-3" />
+                        {job.jobTitle || job.company || "Sin titulo"}
+                      </a>
+                    ))}
+                    {(currentQuestion as { appliedJobs?: { id: string; jobTitle?: string; company?: string }[] }).appliedJobs!.length > 3 && (
+                      <span className="inline-flex items-center rounded-lg bg-muted px-2 py-1 text-xs text-muted-foreground">
+                        +{(currentQuestion as { appliedJobs?: { id: string; jobTitle?: string; company?: string }[] }).appliedJobs!.length - 3} mas
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
 
               {/* Answer input */}
               <div className="space-y-6 flex-1 flex flex-col justify-center">
@@ -260,14 +291,23 @@ export function CardModeQuestions({
                     placeholder="Seleccionar respuesta..."
                   />
                 ) : (
-                  <input
-                    type="text"
-                    value={answer}
-                    onChange={(e) => setAnswer(e.target.value)}
-                    className="w-full rounded-xl border-2 border-border bg-input px-5 py-4 text-xl text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all"
-                    placeholder="Escribe tu respuesta..."
-                    autoFocus
-                  />
+                  <div className="space-y-3">
+                    <textarea
+                      rows={2}
+                      value={answer}
+                      onChange={(e) => setAnswer(e.target.value)}
+                      className="w-full rounded-xl border-2 border-border bg-input px-5 py-4 text-xl text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all resize-none"
+                      placeholder="Escribe tu respuesta..."
+                      autoFocus
+                    />
+                    {/* AI Answer Toolbar */}
+                    <AnswerToolbar
+                      answerText={answer}
+                      questionText={currentQuestion.questionText || ""}
+                      onAnswerChange={setAnswer}
+                      disabled={saving}
+                    />
+                  </div>
                 )}
 
                 {/* Scope selector */}

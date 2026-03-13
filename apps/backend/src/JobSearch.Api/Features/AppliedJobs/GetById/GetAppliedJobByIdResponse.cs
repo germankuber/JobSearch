@@ -9,6 +9,7 @@ public record GetAppliedJobByIdResponse(
     string? Company,
     AppliedJobStatus Status,
     string? Error,
+    string? JobDescription,
     DateTime AppliedAt,
     Guid ProcessId,
     Guid ConfigurationId,

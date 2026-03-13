@@ -15,7 +15,7 @@ import {
   AnswerFormQuestionRequest,
 } from "@/shared/api";
 import { CardModeQuestions } from "./CardModeQuestions";
-import { AIAnswerGenerator } from "./AIAnswerGenerator";
+import { AnswerToolbar } from "./AnswerToolbar";
 import { AppliedJobStatus } from "@/shared/api";
 
 interface AppliedJobInfo {
@@ -462,14 +462,16 @@ export function ConfigurationQuestionsPage() {
                       </p>
                       <div className="flex flex-wrap gap-2">
                         {question.appliedJobs.slice(0, 5).map((job) => (
-                          <button
+                          <a
                             key={job.id}
-                            onClick={() => navigate(`/applied-jobs/${job.id}`)}
+                            href={`/applied-jobs/${job.id}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
                             className="inline-flex items-center gap-1 rounded-lg bg-muted px-2 py-1 text-xs hover:bg-muted/80 transition-colors"
                           >
                             <ExternalLink className="h-3 w-3" />
                             {job.jobTitle || job.company || "Sin titulo"}
-                          </button>
+                          </a>
                         ))}
                         {question.appliedJobs.length > 5 && (
                           <span className="inline-flex items-center rounded-lg bg-muted px-2 py-1 text-xs text-muted-foreground">
@@ -576,13 +578,15 @@ export function ConfigurationQuestionsPage() {
                         />
                       </div>
 
-                      {/* AI Answer Generator - only for text fields (not select) */}
+                      {/* AI Answer Toolbar - only for text fields (not select) */}
                       {!(question.options && question.options.length > 0) && (
-                        <AIAnswerGenerator
+                        <AnswerToolbar
+                          answerText={editForm.answer}
                           questionText={question.questionText || ""}
-                          onAnswerGenerated={(answer) =>
+                          onAnswerChange={(answer) =>
                             setEditForm({ ...editForm, answer })
                           }
+                          disabled={saving}
                         />
                       )}
 
