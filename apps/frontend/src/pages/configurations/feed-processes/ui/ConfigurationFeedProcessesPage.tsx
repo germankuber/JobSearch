@@ -132,7 +132,7 @@ export function ConfigurationFeedProcessesPage() {
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => navigate("/configurations")}
+            onClick={() => navigate("/feeds")}
           >
             <ArrowLeft className="h-4 w-4" />
           </Button>

@@ -19,5 +19,6 @@ public record CreateLinkedInFeedConfigurationCommand(
     int MaxLikesPerSession = 10,
     int MaxCommentsPerSession = 5,
     int MaxSharesPerSession = 3,
+    int MaxPostsToProcess = 100,
     List<string>? CommentTemplates = null,
     List<string>? ShareWithCommentTemplates = null) : IRequest<IResult>;

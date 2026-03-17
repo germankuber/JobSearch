@@ -35,6 +35,11 @@ public class LinkedInFeedConfiguration
     public int MaxCommentsPerSession { get; set; } = 5;
     public int MaxSharesPerSession { get; set; } = 3;
 
+    /// <summary>
+    /// Maximum number of posts to process before stopping.
+    /// </summary>
+    public int MaxPostsToProcess { get; set; } = 100;
+
     // Comment templates - each template can be used for comments or share with thoughts
     public List<string> CommentTemplates { get; set; } = [];
 

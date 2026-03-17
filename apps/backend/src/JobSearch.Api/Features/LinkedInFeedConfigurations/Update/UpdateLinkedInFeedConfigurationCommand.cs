@@ -20,5 +20,6 @@ public record UpdateLinkedInFeedConfigurationCommand(
     int MaxLikesPerSession,
     int MaxCommentsPerSession,
     int MaxSharesPerSession,
+    int MaxPostsToProcess,
     List<string> CommentTemplates,
     List<string> ShareWithCommentTemplates) : IRequest<IResult>;

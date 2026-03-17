@@ -37,6 +37,7 @@ public class GetLinkedInFeedConfigurationHandler(ApplicationDbContext dbContext)
             feedConfig.MaxLikesPerSession,
             feedConfig.MaxCommentsPerSession,
             feedConfig.MaxSharesPerSession,
+            feedConfig.MaxPostsToProcess,
             feedConfig.CommentTemplates,
             feedConfig.ShareWithCommentTemplates,
             configuration.CreatedAt);

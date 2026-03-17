@@ -22,7 +22,6 @@ public class LinkedInFeedConfigurationExecutor(
     IStructuredLogger<LinkedInFeedConfigurationExecutor> logger) : IConfigurationExecutor
 {
     private const string LinkedInFeedUrl = "https://www.linkedin.com/feed/";
-    private const int MaxPostsToProcess = 50;
     private const int MaxScrollIterations = 10;
     private const int ScrollPauseMs = 2000;
 
@@ -110,10 +109,23 @@ public class LinkedInFeedConfigurationExecutor(
         CancellationToken cancellationToken)
     {
         var stats = new FeedProcessingStats();
-        var processedPostUrns = new HashSet<string>();
+
+        // Load already processed post URN hashes from database for this configuration
+        var alreadyProcessedHashes = await dbContext.LinkedInProcessedFeedPosts
+            .Where(p => p.ConfigurationId == feedConfig.ConfigurationId)
+            .Select(p => p.PostUrnHash)
+            .ToListAsync(cancellationToken);
+
+        var processedPostHashes = new HashSet<string>(alreadyProcessedHashes);
+
+        logger.LogInformationEvent("linkedin-feed", "loaded_processed_posts",
+            ("ConfigurationId", feedConfig.ConfigurationId),
+            ("AlreadyProcessedCount", alreadyProcessedHashes.Count));
+
+        var maxPostsToProcess = feedConfig.MaxPostsToProcess;
 
         for (var scrollIteration = 0;
-             scrollIteration < MaxScrollIterations && stats.PostsProcessed < MaxPostsToProcess;
+             scrollIteration < MaxScrollIterations && stats.PostsProcessed < maxPostsToProcess;
              scrollIteration++)
         {
             if (actionHandler.AllLimitsReached(feedConfig))
@@ -136,7 +148,7 @@ public class LinkedInFeedConfigurationExecutor(
 
             await ProcessVisiblePostsAsync(
                 page, process, feedConfig, postCount,
-                processedPostUrns, stats, cancellationToken);
+                processedPostHashes, stats, maxPostsToProcess, cancellationToken);
 
             await ScrollForMorePostsAsync(page, process, scrollIteration, stats, cancellationToken);
         }
@@ -149,14 +161,15 @@ public class LinkedInFeedConfigurationExecutor(
         Process process,
         LinkedInFeedConfiguration feedConfig,
         int postCount,
-        HashSet<string> processedPostUrns,
+        HashSet<string> processedPostHashes,
         FeedProcessingStats stats,
+        int maxPostsToProcess,
         CancellationToken cancellationToken)
     {
         // Get all post URNs at once
         var allPostUrns = await GetAllPostUrnsAsync(page, cancellationToken);
 
-        for (var i = 0; i < postCount && stats.PostsProcessed < MaxPostsToProcess; i++)
+        for (var i = 0; i < postCount && stats.PostsProcessed < maxPostsToProcess; i++)
         {
             if (actionHandler.AllLimitsReached(feedConfig))
             {
@@ -166,7 +179,7 @@ public class LinkedInFeedConfigurationExecutor(
 
             var postUrn = i < allPostUrns.Count ? allPostUrns[i] : null;
 
-            if (IsAlreadyProcessed(postUrn, processedPostUrns))
+            if (IsAlreadyProcessed(postUrn, processedPostHashes))
             {
                 logger.LogInformationEvent("linkedin-feed", "skipping_already_processed_post",
                     ("Index", i),
@@ -174,7 +187,7 @@ public class LinkedInFeedConfigurationExecutor(
                 continue;
             }
 
-            TrackProcessedPost(postUrn, processedPostUrns);
+            TrackProcessedPost(postUrn, processedPostHashes);
             stats.PostsProcessed++;
 
             var postText = await GetPostTextAsync(page, i, cancellationToken);
@@ -223,14 +236,19 @@ public class LinkedInFeedConfigurationExecutor(
             LinkedInFeedSelectors.Feed.PostUrnAttribute,
             cancellationToken);
 
-    private static bool IsAlreadyProcessed(string? postUrn, HashSet<string> processedPostUrns) =>
-        !string.IsNullOrEmpty(postUrn) && processedPostUrns.Contains(postUrn);
+    private static bool IsAlreadyProcessed(string? postUrn, HashSet<string> processedPostHashes)
+    {
+        if (string.IsNullOrEmpty(postUrn)) return false;
+        var hash = LinkedInProcessedFeedPost.ComputePostUrnHash(postUrn);
+        return processedPostHashes.Contains(hash);
+    }
 
-    private static void TrackProcessedPost(string? postUrn, HashSet<string> processedPostUrns)
+    private static void TrackProcessedPost(string? postUrn, HashSet<string> processedPostHashes)
     {
         if (!string.IsNullOrEmpty(postUrn))
         {
-            processedPostUrns.Add(postUrn);
+            var hash = LinkedInProcessedFeedPost.ComputePostUrnHash(postUrn);
+            processedPostHashes.Add(hash);
         }
     }
 

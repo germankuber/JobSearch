@@ -42,6 +42,7 @@ export function LinkedinFeedEditPage() {
     maxLikesPerSession: 10,
     maxCommentsPerSession: 5,
     maxSharesPerSession: 3,
+    maxPostsToProcess: 100,
   });
 
   useEffect(() => {
@@ -66,6 +67,7 @@ export function LinkedinFeedEditPage() {
           maxLikesPerSession: response.maxLikesPerSession ?? 10,
           maxCommentsPerSession: response.maxCommentsPerSession ?? 5,
           maxSharesPerSession: response.maxSharesPerSession ?? 3,
+          maxPostsToProcess: response.maxPostsToProcess ?? 100,
         });
       } catch (err) {
         setError("Error al cargar la configuracion");
@@ -140,10 +142,11 @@ export function LinkedinFeedEditPage() {
         maxLikesPerSession: formData.maxLikesPerSession,
         maxCommentsPerSession: formData.maxCommentsPerSession,
         maxSharesPerSession: formData.maxSharesPerSession,
+        maxPostsToProcess: formData.maxPostsToProcess,
       });
 
       await apiClient.updateLinkedInFeedConfiguration(configurationId, command);
-      navigate("/configurations");
+      navigate("/feeds");
     } catch (err) {
       setError("Error al actualizar la configuracion");
       console.error(err);
@@ -166,7 +169,7 @@ export function LinkedinFeedEditPage() {
         <Button
           variant="ghost"
           size="icon"
-          onClick={() => navigate("/configurations")}
+          onClick={() => navigate("/feeds")}
         >
           <ArrowLeft className="h-4 w-4" />
         </Button>
@@ -419,7 +422,14 @@ export function LinkedinFeedEditPage() {
 
         <div className="rounded-xl border bg-card p-6">
           <h2 className="mb-4 text-lg font-semibold">Limites por Sesion</h2>
-          <div className="grid gap-8 md:grid-cols-3">
+          <div className="grid gap-8 md:grid-cols-2">
+            <Slider
+              value={formData.maxPostsToProcess}
+              onChange={(value) => setFormData((prev) => ({ ...prev, maxPostsToProcess: value }))}
+              min={10}
+              max={500}
+              label="Max Posts a Procesar"
+            />
             <Slider
               value={formData.maxLikesPerSession}
               onChange={(value) => setFormData((prev) => ({ ...prev, maxLikesPerSession: value }))}
@@ -448,7 +458,7 @@ export function LinkedinFeedEditPage() {
           <Button
             type="button"
             variant="outline"
-            onClick={() => navigate("/configurations")}
+            onClick={() => navigate("/feeds")}
           >
             Cancelar
           </Button>

@@ -265,6 +265,9 @@ namespace JobSearch.Data.Migrations
                     b.Property<int>("MaxLikesPerSession")
                         .HasColumnType("integer");
 
+                    b.Property<int>("MaxPostsToProcess")
+                        .HasColumnType("integer");
+
                     b.Property<int>("MaxSharesPerSession")
                         .HasColumnType("integer");
 

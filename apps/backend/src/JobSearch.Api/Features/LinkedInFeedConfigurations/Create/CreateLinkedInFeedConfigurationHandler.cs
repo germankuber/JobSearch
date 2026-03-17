@@ -36,6 +36,7 @@ public class CreateLinkedInFeedConfigurationHandler(ApplicationDbContext dbConte
             MaxLikesPerSession = request.MaxLikesPerSession,
             MaxCommentsPerSession = request.MaxCommentsPerSession,
             MaxSharesPerSession = request.MaxSharesPerSession,
+            MaxPostsToProcess = request.MaxPostsToProcess,
             CommentTemplates = request.CommentTemplates ?? [],
             ShareWithCommentTemplates = request.ShareWithCommentTemplates ?? []
         };
@@ -61,6 +62,7 @@ public class CreateLinkedInFeedConfigurationHandler(ApplicationDbContext dbConte
             feedConfiguration.MaxLikesPerSession,
             feedConfiguration.MaxCommentsPerSession,
             feedConfiguration.MaxSharesPerSession,
+            feedConfiguration.MaxPostsToProcess,
             feedConfiguration.CommentTemplates,
             feedConfiguration.ShareWithCommentTemplates,
             configuration.CreatedAt);

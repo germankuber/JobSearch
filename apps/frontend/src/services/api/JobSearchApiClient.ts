@@ -2729,6 +2729,7 @@ export class CreateLinkedInFeedConfigurationResponse implements ICreateLinkedInF
     maxLikesPerSession?: number;
     maxCommentsPerSession?: number;
     maxSharesPerSession?: number;
+    maxPostsToProcess?: number;
     commentTemplates?: string[];
     shareWithCommentTemplates?: string[];
     createdAt?: Date;
@@ -2768,6 +2769,7 @@ export class CreateLinkedInFeedConfigurationResponse implements ICreateLinkedInF
             this.maxLikesPerSession = _data["maxLikesPerSession"];
             this.maxCommentsPerSession = _data["maxCommentsPerSession"];
             this.maxSharesPerSession = _data["maxSharesPerSession"];
+            this.maxPostsToProcess = _data["maxPostsToProcess"];
             if (Array.isArray(_data["commentTemplates"])) {
                 this.commentTemplates = [] as any;
                 for (let item of _data["commentTemplates"])
@@ -2815,6 +2817,7 @@ export class CreateLinkedInFeedConfigurationResponse implements ICreateLinkedInF
         data["maxLikesPerSession"] = this.maxLikesPerSession;
         data["maxCommentsPerSession"] = this.maxCommentsPerSession;
         data["maxSharesPerSession"] = this.maxSharesPerSession;
+        data["maxPostsToProcess"] = this.maxPostsToProcess;
         if (Array.isArray(this.commentTemplates)) {
             data["commentTemplates"] = [];
             for (let item of this.commentTemplates)
@@ -2847,6 +2850,7 @@ export interface ICreateLinkedInFeedConfigurationResponse {
     maxLikesPerSession?: number;
     maxCommentsPerSession?: number;
     maxSharesPerSession?: number;
+    maxPostsToProcess?: number;
     commentTemplates?: string[];
     shareWithCommentTemplates?: string[];
     createdAt?: Date;
@@ -2873,6 +2877,7 @@ export class CreateLinkedInFeedConfigurationCommand implements ICreateLinkedInFe
     maxLikesPerSession?: number;
     maxCommentsPerSession?: number;
     maxSharesPerSession?: number;
+    maxPostsToProcess?: number;
     commentTemplates?: string[] | undefined;
     shareWithCommentTemplates?: string[] | undefined;
 
@@ -2910,6 +2915,7 @@ export class CreateLinkedInFeedConfigurationCommand implements ICreateLinkedInFe
             this.maxLikesPerSession = _data["maxLikesPerSession"];
             this.maxCommentsPerSession = _data["maxCommentsPerSession"];
             this.maxSharesPerSession = _data["maxSharesPerSession"];
+            this.maxPostsToProcess = _data["maxPostsToProcess"];
             if (Array.isArray(_data["commentTemplates"])) {
                 this.commentTemplates = [] as any;
                 for (let item of _data["commentTemplates"])
@@ -2955,6 +2961,7 @@ export class CreateLinkedInFeedConfigurationCommand implements ICreateLinkedInFe
         data["maxLikesPerSession"] = this.maxLikesPerSession;
         data["maxCommentsPerSession"] = this.maxCommentsPerSession;
         data["maxSharesPerSession"] = this.maxSharesPerSession;
+        data["maxPostsToProcess"] = this.maxPostsToProcess;
         if (Array.isArray(this.commentTemplates)) {
             data["commentTemplates"] = [];
             for (let item of this.commentTemplates)
@@ -2985,6 +2992,7 @@ export interface ICreateLinkedInFeedConfigurationCommand {
     maxLikesPerSession?: number;
     maxCommentsPerSession?: number;
     maxSharesPerSession?: number;
+    maxPostsToProcess?: number;
     commentTemplates?: string[] | undefined;
     shareWithCommentTemplates?: string[] | undefined;
 }
@@ -3006,6 +3014,7 @@ export class GetLinkedInFeedConfigurationResponse implements IGetLinkedInFeedCon
     maxLikesPerSession?: number;
     maxCommentsPerSession?: number;
     maxSharesPerSession?: number;
+    maxPostsToProcess?: number;
     commentTemplates?: string[];
     shareWithCommentTemplates?: string[];
     createdAt?: Date;
@@ -3045,6 +3054,7 @@ export class GetLinkedInFeedConfigurationResponse implements IGetLinkedInFeedCon
             this.maxLikesPerSession = _data["maxLikesPerSession"];
             this.maxCommentsPerSession = _data["maxCommentsPerSession"];
             this.maxSharesPerSession = _data["maxSharesPerSession"];
+            this.maxPostsToProcess = _data["maxPostsToProcess"];
             if (Array.isArray(_data["commentTemplates"])) {
                 this.commentTemplates = [] as any;
                 for (let item of _data["commentTemplates"])
@@ -3092,6 +3102,7 @@ export class GetLinkedInFeedConfigurationResponse implements IGetLinkedInFeedCon
         data["maxLikesPerSession"] = this.maxLikesPerSession;
         data["maxCommentsPerSession"] = this.maxCommentsPerSession;
         data["maxSharesPerSession"] = this.maxSharesPerSession;
+        data["maxPostsToProcess"] = this.maxPostsToProcess;
         if (Array.isArray(this.commentTemplates)) {
             data["commentTemplates"] = [];
             for (let item of this.commentTemplates)
@@ -3124,6 +3135,7 @@ export interface IGetLinkedInFeedConfigurationResponse {
     maxLikesPerSession?: number;
     maxCommentsPerSession?: number;
     maxSharesPerSession?: number;
+    maxPostsToProcess?: number;
     commentTemplates?: string[];
     shareWithCommentTemplates?: string[];
     createdAt?: Date;
@@ -3146,6 +3158,7 @@ export class UpdateLinkedInFeedConfigurationResponse implements IUpdateLinkedInF
     maxLikesPerSession?: number;
     maxCommentsPerSession?: number;
     maxSharesPerSession?: number;
+    maxPostsToProcess?: number;
     commentTemplates?: string[];
     shareWithCommentTemplates?: string[];
     createdAt?: Date;
@@ -3185,6 +3198,7 @@ export class UpdateLinkedInFeedConfigurationResponse implements IUpdateLinkedInF
             this.maxLikesPerSession = _data["maxLikesPerSession"];
             this.maxCommentsPerSession = _data["maxCommentsPerSession"];
             this.maxSharesPerSession = _data["maxSharesPerSession"];
+            this.maxPostsToProcess = _data["maxPostsToProcess"];
             if (Array.isArray(_data["commentTemplates"])) {
                 this.commentTemplates = [] as any;
                 for (let item of _data["commentTemplates"])
@@ -3232,6 +3246,7 @@ export class UpdateLinkedInFeedConfigurationResponse implements IUpdateLinkedInF
         data["maxLikesPerSession"] = this.maxLikesPerSession;
         data["maxCommentsPerSession"] = this.maxCommentsPerSession;
         data["maxSharesPerSession"] = this.maxSharesPerSession;
+        data["maxPostsToProcess"] = this.maxPostsToProcess;
         if (Array.isArray(this.commentTemplates)) {
             data["commentTemplates"] = [];
             for (let item of this.commentTemplates)
@@ -3264,6 +3279,7 @@ export interface IUpdateLinkedInFeedConfigurationResponse {
     maxLikesPerSession?: number;
     maxCommentsPerSession?: number;
     maxSharesPerSession?: number;
+    maxPostsToProcess?: number;
     commentTemplates?: string[];
     shareWithCommentTemplates?: string[];
     createdAt?: Date;
@@ -3286,6 +3302,7 @@ export class UpdateLinkedInFeedConfigurationCommand implements IUpdateLinkedInFe
     maxLikesPerSession?: number;
     maxCommentsPerSession?: number;
     maxSharesPerSession?: number;
+    maxPostsToProcess?: number;
     commentTemplates?: string[];
     shareWithCommentTemplates?: string[];
 
@@ -3324,6 +3341,7 @@ export class UpdateLinkedInFeedConfigurationCommand implements IUpdateLinkedInFe
             this.maxLikesPerSession = _data["maxLikesPerSession"];
             this.maxCommentsPerSession = _data["maxCommentsPerSession"];
             this.maxSharesPerSession = _data["maxSharesPerSession"];
+            this.maxPostsToProcess = _data["maxPostsToProcess"];
             if (Array.isArray(_data["commentTemplates"])) {
                 this.commentTemplates = [] as any;
                 for (let item of _data["commentTemplates"])
@@ -3370,6 +3388,7 @@ export class UpdateLinkedInFeedConfigurationCommand implements IUpdateLinkedInFe
         data["maxLikesPerSession"] = this.maxLikesPerSession;
         data["maxCommentsPerSession"] = this.maxCommentsPerSession;
         data["maxSharesPerSession"] = this.maxSharesPerSession;
+        data["maxPostsToProcess"] = this.maxPostsToProcess;
         if (Array.isArray(this.commentTemplates)) {
             data["commentTemplates"] = [];
             for (let item of this.commentTemplates)
@@ -3401,6 +3420,7 @@ export interface IUpdateLinkedInFeedConfigurationCommand {
     maxLikesPerSession?: number;
     maxCommentsPerSession?: number;
     maxSharesPerSession?: number;
+    maxPostsToProcess?: number;
     commentTemplates?: string[];
     shareWithCommentTemplates?: string[];
 }

@@ -19,6 +19,7 @@ public record CreateLinkedInFeedConfigurationResponse(
     int MaxLikesPerSession,
     int MaxCommentsPerSession,
     int MaxSharesPerSession,
+    int MaxPostsToProcess,
     List<string> CommentTemplates,
     List<string> ShareWithCommentTemplates,
     DateTime CreatedAt);

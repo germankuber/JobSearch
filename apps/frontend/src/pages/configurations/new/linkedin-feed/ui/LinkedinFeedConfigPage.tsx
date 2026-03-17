@@ -40,6 +40,7 @@ export function LinkedinFeedConfigPage() {
     maxLikesPerSession: 10,
     maxCommentsPerSession: 5,
     maxSharesPerSession: 3,
+    maxPostsToProcess: 100,
   });
 
   const handleChange = (
@@ -101,10 +102,11 @@ export function LinkedinFeedConfigPage() {
         maxLikesPerSession: formData.maxLikesPerSession,
         maxCommentsPerSession: formData.maxCommentsPerSession,
         maxSharesPerSession: formData.maxSharesPerSession,
+        maxPostsToProcess: formData.maxPostsToProcess,
       });
 
       await apiClient.createLinkedInFeedConfiguration(command);
-      navigate("/configurations");
+      navigate("/feeds");
     } catch (err) {
       setError("Error al crear la configuracion");
       console.error(err);
@@ -372,7 +374,14 @@ export function LinkedinFeedConfigPage() {
 
         <div className="rounded-xl border bg-card p-6">
           <h2 className="mb-4 text-lg font-semibold">Limites por Sesion</h2>
-          <div className="grid gap-8 md:grid-cols-3">
+          <div className="grid gap-8 md:grid-cols-2">
+            <Slider
+              value={formData.maxPostsToProcess}
+              onChange={(value) => setFormData((prev) => ({ ...prev, maxPostsToProcess: value }))}
+              min={10}
+              max={500}
+              label="Max Posts a Procesar"
+            />
             <Slider
               value={formData.maxLikesPerSession}
               onChange={(value) => setFormData((prev) => ({ ...prev, maxLikesPerSession: value }))}
@@ -401,7 +410,7 @@ export function LinkedinFeedConfigPage() {
           <Button
             type="button"
             variant="outline"
-            onClick={() => navigate("/configurations")}
+            onClick={() => navigate("/feeds")}
           >
             Cancelar
           </Button>
