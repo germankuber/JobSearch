@@ -4,11 +4,16 @@ namespace JobSearch.Api.Services.Browser;
 
 public class PlaywrightBrowserAutomation : IBrowserAutomation, IAsyncDisposable
 {
-    private const string ChromeDebugUrl = "http://localhost:9222";
+    private const string ChromeCdpUrl = "http://127.0.0.1:9222";
+
+    private static readonly string UserDataDir = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+        ".chrome-JobSearch");
 
     private IPlaywright? _playwright;
     private IBrowser? _browser;
     private IBrowserContext? _context;
+    private bool _launchedByUs;
 
     public async Task<BrowserPage> NewPageAsync(CancellationToken cancellationToken = default)
     {
@@ -22,7 +27,7 @@ public class PlaywrightBrowserAutomation : IBrowserAutomation, IAsyncDisposable
         try
         {
             await EnsureConnectedAsync();
-            return _browser?.IsConnected ?? false;
+            return _browser?.IsConnected ?? _context?.Browser?.IsConnected ?? false;
         }
         catch
         {
@@ -43,22 +48,49 @@ public class PlaywrightBrowserAutomation : IBrowserAutomation, IAsyncDisposable
 
     private async Task EnsureConnectedAsync()
     {
-        if (_browser?.IsConnected == true)
+        if (_browser?.IsConnected == true || _context?.Browser?.IsConnected == true)
             return;
 
         _playwright = await Playwright.CreateAsync();
-        _browser = await _playwright.Chromium.ConnectOverCDPAsync(ChromeDebugUrl);
-        _context = _browser.Contexts[0];
+
+        // Try to connect to existing Chrome with CDP first
+        if (await TryConnectOverCdpAsync())
+            return;
+
+        // If no Chrome running with CDP, launch with persistent context
+        _context = await _playwright.Chromium.LaunchPersistentContextAsync(UserDataDir, new BrowserTypeLaunchPersistentContextOptions
+        {
+            Headless = false,
+            Channel = "chrome",
+            Args = ["--remote-debugging-port=9222"]
+        });
+        _launchedByUs = true;
+    }
+
+    private async Task<bool> TryConnectOverCdpAsync()
+    {
+        try
+        {
+            _browser = await _playwright!.Chromium.ConnectOverCDPAsync(ChromeCdpUrl);
+            _context = _browser.Contexts[0];
+            _launchedByUs = false;
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     public async ValueTask DisposeAsync()
     {
-        if (_browser != null)
+        if (_launchedByUs && _context != null)
         {
-            await _browser.CloseAsync();
-            _browser = null;
+            await _context.CloseAsync();
         }
 
+        _browser = null;
+        _context = null;
         _playwright?.Dispose();
         _playwright = null;
     }

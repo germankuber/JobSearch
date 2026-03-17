@@ -22,8 +22,9 @@ public class LinkedInFeedConfigurationExecutor(
     IStructuredLogger<LinkedInFeedConfigurationExecutor> logger) : IConfigurationExecutor
 {
     private const string LinkedInFeedUrl = "https://www.linkedin.com/feed/";
-    private const int MaxScrollIterations = 10;
-    private const int ScrollPauseMs = 2000;
+    private const int MaxScrollIterations = 50;
+    private const int ScrollToPostPauseMs = 200;
+    private const int MatchedPostPauseMs = 500;
 
     public async Task<ExecutionResult> ExecuteAsync(Process process, CancellationToken cancellationToken)
     {
@@ -123,6 +124,7 @@ public class LinkedInFeedConfigurationExecutor(
             ("AlreadyProcessedCount", alreadyProcessedHashes.Count));
 
         var maxPostsToProcess = feedConfig.MaxPostsToProcess;
+        var lastProcessedIndex = -1;
 
         for (var scrollIteration = 0;
              scrollIteration < MaxScrollIterations && stats.PostsProcessed < maxPostsToProcess;
@@ -138,7 +140,8 @@ public class LinkedInFeedConfigurationExecutor(
 
             logger.LogInformationEvent("linkedin-feed", "posts_found_on_scroll",
                 ("ScrollIteration", scrollIteration),
-                ("PostCount", postCount));
+                ("PostCount", postCount),
+                ("LastProcessedIndex", lastProcessedIndex));
 
             if (postCount == 0)
             {
@@ -146,17 +149,26 @@ public class LinkedInFeedConfigurationExecutor(
                 break;
             }
 
-            await ProcessVisiblePostsAsync(
-                page, process, feedConfig, postCount,
-                processedPostHashes, stats, maxPostsToProcess, cancellationToken);
+            // If no new posts loaded, we've reached the end
+            if (postCount <= lastProcessedIndex + 1)
+            {
+                logger.LogInformationEvent("linkedin-feed", "no_new_posts_loaded");
+                // Scroll to try loading more
+                await page.EvaluateAsync("window.scrollBy(0, 500)", cancellationToken);
+                await page.WaitAsync(1000, cancellationToken);
+                continue;
+            }
 
-            await ScrollForMorePostsAsync(page, process, scrollIteration, stats, cancellationToken);
+            lastProcessedIndex = await ProcessPostsSequentiallyAsync(
+                page, process, feedConfig, postCount,
+                processedPostHashes, stats, maxPostsToProcess,
+                lastProcessedIndex, cancellationToken);
         }
 
         return stats;
     }
 
-    private async Task ProcessVisiblePostsAsync(
+    private async Task<int> ProcessPostsSequentiallyAsync(
         BrowserPage page,
         Process process,
         LinkedInFeedConfiguration feedConfig,
@@ -164,12 +176,12 @@ public class LinkedInFeedConfigurationExecutor(
         HashSet<string> processedPostHashes,
         FeedProcessingStats stats,
         int maxPostsToProcess,
+        int startFromIndex,
         CancellationToken cancellationToken)
     {
-        // Get all post URNs at once
-        var allPostUrns = await GetAllPostUrnsAsync(page, cancellationToken);
+        var lastProcessedIndex = startFromIndex;
 
-        for (var i = 0; i < postCount && stats.PostsProcessed < maxPostsToProcess; i++)
+        for (var i = startFromIndex + 1; i < postCount && stats.PostsProcessed < maxPostsToProcess; i++)
         {
             if (actionHandler.AllLimitsReached(feedConfig))
             {
@@ -177,7 +189,13 @@ public class LinkedInFeedConfigurationExecutor(
                 break;
             }
 
-            var postUrn = i < allPostUrns.Count ? allPostUrns[i] : null;
+            // Scroll to this post (human-like: scroll each post into view)
+            await ScrollToPostAsync(page, i, cancellationToken);
+            await page.WaitAsync(ScrollToPostPauseMs, cancellationToken);
+
+            lastProcessedIndex = i;
+
+            var postUrn = await GetPostUrnAtIndexAsync(page, i, cancellationToken);
 
             if (IsAlreadyProcessed(postUrn, processedPostHashes))
             {
@@ -213,9 +231,12 @@ public class LinkedInFeedConfigurationExecutor(
                 continue;
             }
 
+            // Found a matching post - pause longer to simulate human reading
             logger.LogInformationEvent("linkedin-feed", "post_matched",
                 ("Index", i),
                 ("MatchedIncludeKeyword", matchResult.MatchedKeyword ?? "any"));
+
+            await page.WaitAsync(MatchedPostPauseMs, cancellationToken);
 
             stats.PostsMatched++;
             await PublishPostProcessingAsync(process, stats, postText);
@@ -225,16 +246,30 @@ public class LinkedInFeedConfigurationExecutor(
 
             UpdateStatsFromResults(stats, results);
             await PublishActionResultsAsync(process, stats, results, context);
-
-            await page.WaitAsync(500, cancellationToken);
         }
+
+        return lastProcessedIndex;
     }
 
-    private async Task<List<string>> GetAllPostUrnsAsync(BrowserPage page, CancellationToken cancellationToken) =>
-        await page.GetAllAttributeValuesAsync(
-            LinkedInFeedSelectors.Feed.Post,
-            LinkedInFeedSelectors.Feed.PostUrnAttribute,
-            cancellationToken);
+    private async Task ScrollToPostAsync(BrowserPage page, int index, CancellationToken cancellationToken)
+    {
+        var scrollScript = $@"
+            const posts = document.querySelectorAll('{LinkedInFeedSelectors.Feed.Post}');
+            if (posts[{index}]) {{
+                posts[{index}].scrollIntoView({{ behavior: 'smooth', block: 'center' }});
+            }}
+        ";
+        await page.EvaluateAsync(scrollScript, cancellationToken);
+    }
+
+    private async Task<string?> GetPostUrnAtIndexAsync(BrowserPage page, int index, CancellationToken cancellationToken)
+    {
+        var script = $@"
+            const posts = document.querySelectorAll('{LinkedInFeedSelectors.Feed.Post}');
+            return posts[{index}]?.getAttribute('{LinkedInFeedSelectors.Feed.PostUrnAttribute}') || null;
+        ";
+        return await page.EvaluateAsync<string?>(script, cancellationToken);
+    }
 
     private static bool IsAlreadyProcessed(string? postUrn, HashSet<string> processedPostHashes)
     {
@@ -386,31 +421,6 @@ public class LinkedInFeedConfigurationExecutor(
             ActionType: actionType,
             Status: status,
             ProcessedAt: DateTime.UtcNow);
-    }
-
-    private async Task ScrollForMorePostsAsync(
-        BrowserPage page,
-        Process process,
-        int scrollIteration,
-        FeedProcessingStats stats,
-        CancellationToken cancellationToken)
-    {
-        logger.LogInformationEvent("linkedin-feed", "scrolling_for_more_posts",
-            ("ScrollIteration", scrollIteration + 1),
-            ("PostsProcessed", stats.PostsProcessed),
-            ("PostsMatched", stats.PostsMatched));
-
-        await page.EvaluateAsync("window.scrollBy(0, window.innerHeight)", cancellationToken);
-        await page.WaitAsync(ScrollPauseMs, cancellationToken);
-
-        await eventService.PublishAsync(new FeedProcessingEvent(
-            FeedProcessingEventType.Scrolling,
-            process.Id,
-            CurrentScroll: scrollIteration + 2,
-            TotalProcessed: stats.PostsProcessed,
-            ExecutedCount: stats.LikesCount,
-            SkippedCount: stats.PostsSkipped,
-            Message: $"Scrolling... ({stats.PostsProcessed} posts processed, {stats.LikesCount} likes)"));
     }
 
     private static string GenerateSummary(FeedProcessingStats stats) =>
