@@ -38,7 +38,12 @@ public class CreateLinkedInFeedConfigurationHandler(ApplicationDbContext dbConte
             MaxSharesPerSession = request.MaxSharesPerSession,
             MaxPostsToProcess = request.MaxPostsToProcess,
             CommentTemplates = request.CommentTemplates ?? [],
-            ShareWithCommentTemplates = request.ShareWithCommentTemplates ?? []
+            ShareWithCommentTemplates = request.ShareWithCommentTemplates ?? [],
+            AiFilteringEnabled = request.AiFilteringEnabled,
+            AiFilteringInstructions = request.AiFilteringInstructions,
+            AiFilteringThreshold = request.AiFilteringThreshold,
+            AiCommentEnabled = request.AiCommentEnabled,
+            AiCommentInstructions = request.AiCommentInstructions
         };
 
         dbContext.Configurations.Add(configuration);
@@ -65,6 +70,11 @@ public class CreateLinkedInFeedConfigurationHandler(ApplicationDbContext dbConte
             feedConfiguration.MaxPostsToProcess,
             feedConfiguration.CommentTemplates,
             feedConfiguration.ShareWithCommentTemplates,
+            feedConfiguration.AiFilteringEnabled,
+            feedConfiguration.AiFilteringInstructions,
+            feedConfiguration.AiFilteringThreshold,
+            feedConfiguration.AiCommentEnabled,
+            feedConfiguration.AiCommentInstructions,
             configuration.CreatedAt);
 
         return Results.Created($"/api/configurations/linkedin-feed/{configuration.Id}", response);

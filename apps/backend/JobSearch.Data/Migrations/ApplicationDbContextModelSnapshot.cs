@@ -228,6 +228,21 @@ namespace JobSearch.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("AiCommentEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("AiCommentInstructions")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("AiFilteringEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("AiFilteringInstructions")
+                        .HasColumnType("text");
+
+                    b.Property<int>("AiFilteringThreshold")
+                        .HasColumnType("integer");
+
                     b.Property<bool>("CommentEnabled")
                         .HasColumnType("boolean");
 

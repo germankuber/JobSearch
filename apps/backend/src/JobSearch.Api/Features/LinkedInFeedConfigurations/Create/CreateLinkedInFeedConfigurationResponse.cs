@@ -22,4 +22,9 @@ public record CreateLinkedInFeedConfigurationResponse(
     int MaxPostsToProcess,
     List<string> CommentTemplates,
     List<string> ShareWithCommentTemplates,
+    bool AiFilteringEnabled,
+    string? AiFilteringInstructions,
+    int AiFilteringThreshold,
+    bool AiCommentEnabled,
+    string? AiCommentInstructions,
     DateTime CreatedAt);

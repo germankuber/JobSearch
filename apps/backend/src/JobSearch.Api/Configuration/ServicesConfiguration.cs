@@ -93,6 +93,9 @@ public static class ServicesConfiguration
         // Register AI Text Processing Service
         services.AddScoped<ITextProcessingService, SemanticKernelTextProcessingService>();
 
+        // Register LinkedIn Feed AI Service
+        services.AddScoped<ILinkedInFeedAiService, LinkedInFeedAiService>();
+
         // Register Resume Text Extraction Service
         services.AddScoped<IResumeTextExtractorService, ResumeTextExtractorService>();
 

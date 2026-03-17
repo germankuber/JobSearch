@@ -21,4 +21,9 @@ public record CreateLinkedInFeedConfigurationCommand(
     int MaxSharesPerSession = 3,
     int MaxPostsToProcess = 100,
     List<string>? CommentTemplates = null,
-    List<string>? ShareWithCommentTemplates = null) : IRequest<IResult>;
+    List<string>? ShareWithCommentTemplates = null,
+    bool AiFilteringEnabled = false,
+    string? AiFilteringInstructions = null,
+    int AiFilteringThreshold = 70,
+    bool AiCommentEnabled = false,
+    string? AiCommentInstructions = null) : IRequest<IResult>;

@@ -193,6 +193,13 @@ public class LinkedInFeedConfigurationExecutor(
             await ScrollToPostAsync(page, i, cancellationToken);
             await page.WaitAsync(ScrollToPostPauseMs, cancellationToken);
 
+            // Click "see more" if present to expand the post (human-like behavior)
+            var expandedPost = await TryExpandPostAsync(page, i, cancellationToken);
+            if (expandedPost)
+            {
+                await page.WaitAsync(ScrollToPostPauseMs, cancellationToken);
+            }
+
             lastProcessedIndex = i;
 
             var postUrn = await GetPostUrnAtIndexAsync(page, i, cancellationToken);
@@ -253,22 +260,47 @@ public class LinkedInFeedConfigurationExecutor(
 
     private async Task ScrollToPostAsync(BrowserPage page, int index, CancellationToken cancellationToken)
     {
-        var scrollScript = $@"
+        var scrollScript = $@"(() => {{
             const posts = document.querySelectorAll('{LinkedInFeedSelectors.Feed.Post}');
             if (posts[{index}]) {{
                 posts[{index}].scrollIntoView({{ behavior: 'smooth', block: 'center' }});
             }}
-        ";
+        }})()";
         await page.EvaluateAsync(scrollScript, cancellationToken);
     }
 
     private async Task<string?> GetPostUrnAtIndexAsync(BrowserPage page, int index, CancellationToken cancellationToken)
     {
-        var script = $@"
+        var script = $@"(() => {{
             const posts = document.querySelectorAll('{LinkedInFeedSelectors.Feed.Post}');
             return posts[{index}]?.getAttribute('{LinkedInFeedSelectors.Feed.PostUrnAttribute}') || null;
-        ";
+        }})()";
         return await page.EvaluateAsync<string?>(script, cancellationToken);
+    }
+
+    private async Task<bool> TryExpandPostAsync(BrowserPage page, int index, CancellationToken cancellationToken)
+    {
+        var script = $@"(() => {{
+            const posts = document.querySelectorAll('{LinkedInFeedSelectors.Feed.Post}');
+            const post = posts[{index}];
+            if (!post) return false;
+            const seeMoreBtn = post.querySelector('{LinkedInFeedSelectors.Feed.SeeMoreButton}');
+            if (seeMoreBtn && seeMoreBtn.offsetParent !== null) {{
+                seeMoreBtn.click();
+                return true;
+            }}
+            return false;
+        }})()";
+
+        var expanded = await page.EvaluateAsync<bool>(script, cancellationToken);
+
+        if (expanded)
+        {
+            logger.LogInformationEvent("linkedin-feed", "post_expanded",
+                ("Index", index));
+        }
+
+        return expanded;
     }
 
     private static bool IsAlreadyProcessed(string? postUrn, HashSet<string> processedPostHashes)

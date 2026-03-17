@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Loader2, Rss, X, ThumbsUp, MessageSquare, Share2, MessageCircle } from "lucide-react";
+import { ArrowLeft, Loader2, Rss, X, ThumbsUp, MessageSquare, Share2, MessageCircle, Brain, Sparkles, FlaskConical } from "lucide-react";
 import { Button, Switch, RadioGroup, Slider } from "@/shared/ui";
-import { apiClient, CreateLinkedInFeedConfigurationCommand, ActionExecutionMode } from "@/shared/api";
+import { apiClient, CreateLinkedInFeedConfigurationCommand, ActionExecutionMode, TestAiFilteringCommand, TestAiCommentCommand } from "@/shared/api";
 
 const executionModeOptions = [
   {
@@ -41,7 +41,19 @@ export function LinkedinFeedConfigPage() {
     maxCommentsPerSession: 5,
     maxSharesPerSession: 3,
     maxPostsToProcess: 100,
+    aiFilteringEnabled: false,
+    aiFilteringInstructions: "",
+    aiFilteringThreshold: 70,
+    aiCommentEnabled: false,
+    aiCommentInstructions: "",
   });
+
+  // AI Testing states
+  const [testPostText, setTestPostText] = useState("");
+  const [testFilteringResult, setTestFilteringResult] = useState<number | null>(null);
+  const [testCommentResult, setTestCommentResult] = useState<string | null>(null);
+  const [testingFiltering, setTestingFiltering] = useState(false);
+  const [testingComment, setTestingComment] = useState(false);
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
@@ -51,6 +63,42 @@ export function LinkedinFeedConfigPage() {
       ...prev,
       [name]: value,
     }));
+  };
+
+  const handleTestFiltering = async () => {
+    if (!testPostText.trim() || !formData.aiFilteringInstructions.trim()) return;
+    setTestingFiltering(true);
+    setTestFilteringResult(null);
+    try {
+      const command = new TestAiFilteringCommand({
+        postText: testPostText,
+        instructions: formData.aiFilteringInstructions,
+      });
+      const result = await apiClient.testAiFiltering(command);
+      setTestFilteringResult(result.relevancePercentage ?? 0);
+    } catch (err) {
+      console.error("Error testing AI filtering:", err);
+    } finally {
+      setTestingFiltering(false);
+    }
+  };
+
+  const handleTestComment = async () => {
+    if (!testPostText.trim() || !formData.aiCommentInstructions.trim()) return;
+    setTestingComment(true);
+    setTestCommentResult(null);
+    try {
+      const command = new TestAiCommentCommand({
+        postText: testPostText,
+        instructions: formData.aiCommentInstructions,
+      });
+      const result = await apiClient.testAiComment(command);
+      setTestCommentResult(result.generatedComment ?? "");
+    } catch (err) {
+      console.error("Error testing AI comment:", err);
+    } finally {
+      setTestingComment(false);
+    }
   };
 
   const addKeyword = (type: "include" | "exclude") => {
@@ -103,6 +151,11 @@ export function LinkedinFeedConfigPage() {
         maxCommentsPerSession: formData.maxCommentsPerSession,
         maxSharesPerSession: formData.maxSharesPerSession,
         maxPostsToProcess: formData.maxPostsToProcess,
+        aiFilteringEnabled: formData.aiFilteringEnabled,
+        aiFilteringInstructions: formData.aiFilteringInstructions || undefined,
+        aiFilteringThreshold: formData.aiFilteringThreshold,
+        aiCommentEnabled: formData.aiCommentEnabled,
+        aiCommentInstructions: formData.aiCommentInstructions || undefined,
       });
 
       await apiClient.createLinkedInFeedConfiguration(command);
@@ -405,6 +458,162 @@ export function LinkedinFeedConfigPage() {
             />
           </div>
         </div>
+
+        {/* AI Filtering Section */}
+        <div className="rounded-xl border bg-card p-6">
+          <div className="flex items-center gap-3 mb-4">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-violet-500/20">
+              <Brain className="h-5 w-5 text-violet-500" />
+            </div>
+            <div>
+              <h2 className="text-lg font-semibold">Filtrado con IA</h2>
+              <p className="text-sm text-muted-foreground">
+                Usa inteligencia artificial para evaluar la relevancia de los posts
+              </p>
+            </div>
+          </div>
+          <div className="space-y-4">
+            <Switch
+              checked={formData.aiFilteringEnabled}
+              onChange={(checked) => setFormData((prev) => ({ ...prev, aiFilteringEnabled: checked }))}
+              label="Habilitar Filtrado con IA"
+              description="Evalua cada post con IA antes de ejecutar acciones"
+            />
+            {formData.aiFilteringEnabled && (
+              <>
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">Instrucciones para la IA</label>
+                  <textarea
+                    name="aiFilteringInstructions"
+                    value={formData.aiFilteringInstructions}
+                    onChange={handleChange}
+                    rows={4}
+                    className="w-full rounded-lg border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                    placeholder="Ej: Evalua si el post es relevante para un desarrollador de software senior interesado en arquitectura de sistemas, liderazgo tecnico y oportunidades de crecimiento profesional..."
+                  />
+                </div>
+                <Slider
+                  value={formData.aiFilteringThreshold}
+                  onChange={(value) => setFormData((prev) => ({ ...prev, aiFilteringThreshold: value }))}
+                  min={0}
+                  max={100}
+                  label="Umbral de Relevancia (%)"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Solo se ejecutaran acciones en posts con relevancia mayor o igual a {formData.aiFilteringThreshold}%
+                </p>
+              </>
+            )}
+          </div>
+        </div>
+
+        {/* AI Comment Generation Section */}
+        <div className="rounded-xl border bg-card p-6">
+          <div className="flex items-center gap-3 mb-4">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-500/20">
+              <Sparkles className="h-5 w-5 text-emerald-500" />
+            </div>
+            <div>
+              <h2 className="text-lg font-semibold">Generacion de Comentarios con IA</h2>
+              <p className="text-sm text-muted-foreground">
+                Genera comentarios automaticos basados en el contenido del post
+              </p>
+            </div>
+          </div>
+          <div className="space-y-4">
+            <Switch
+              checked={formData.aiCommentEnabled}
+              onChange={(checked) => setFormData((prev) => ({ ...prev, aiCommentEnabled: checked }))}
+              label="Habilitar Comentarios con IA"
+              description="Genera comentarios personalizados para cada post"
+            />
+            {formData.aiCommentEnabled && (
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Instrucciones para Comentarios</label>
+                <textarea
+                  name="aiCommentInstructions"
+                  value={formData.aiCommentInstructions}
+                  onChange={handleChange}
+                  rows={4}
+                  className="w-full rounded-lg border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                  placeholder="Ej: Genera un comentario profesional y constructivo que aporte valor a la conversacion. Maximo 2 oraciones. Evita frases genericas como 'gran post'..."
+                />
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* AI Testing Section */}
+        {(formData.aiFilteringEnabled || formData.aiCommentEnabled) && (
+          <div className="rounded-xl border bg-card p-6">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-amber-500/20">
+                <FlaskConical className="h-5 w-5 text-amber-500" />
+              </div>
+              <div>
+                <h2 className="text-lg font-semibold">Probar Configuracion de IA</h2>
+                <p className="text-sm text-muted-foreground">
+                  Prueba como funcionara la IA con un post de ejemplo
+                </p>
+              </div>
+            </div>
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Texto del Post de Prueba</label>
+                <textarea
+                  value={testPostText}
+                  onChange={(e) => setTestPostText(e.target.value)}
+                  rows={4}
+                  className="w-full rounded-lg border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                  placeholder="Pega aqui el texto de un post de LinkedIn para probar..."
+                />
+              </div>
+              <div className="flex gap-3">
+                {formData.aiFilteringEnabled && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleTestFiltering}
+                    disabled={testingFiltering || !testPostText.trim() || !formData.aiFilteringInstructions.trim()}
+                  >
+                    {testingFiltering && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    <Brain className="mr-2 h-4 w-4" />
+                    Probar Filtrado
+                  </Button>
+                )}
+                {formData.aiCommentEnabled && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleTestComment}
+                    disabled={testingComment || !testPostText.trim() || !formData.aiCommentInstructions.trim()}
+                  >
+                    {testingComment && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    <Sparkles className="mr-2 h-4 w-4" />
+                    Probar Comentario
+                  </Button>
+                )}
+              </div>
+              {testFilteringResult !== null && (
+                <div className="rounded-lg border p-4 bg-violet-500/10">
+                  <p className="text-sm font-medium text-violet-600">Resultado del Filtrado</p>
+                  <p className="text-2xl font-bold text-violet-600">{testFilteringResult}% relevante</p>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {testFilteringResult >= formData.aiFilteringThreshold
+                      ? "Este post PASARIA el filtro"
+                      : "Este post NO pasaria el filtro"}
+                  </p>
+                </div>
+              )}
+              {testCommentResult && (
+                <div className="rounded-lg border p-4 bg-emerald-500/10">
+                  <p className="text-sm font-medium text-emerald-600 mb-2">Comentario Generado</p>
+                  <p className="text-sm">{testCommentResult}</p>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
 
         <div className="flex justify-end gap-3">
           <Button

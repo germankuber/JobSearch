@@ -40,6 +40,36 @@ public class LinkedInFeedConfiguration
     /// </summary>
     public int MaxPostsToProcess { get; set; } = 100;
 
+    // AI Filtering settings
+    /// <summary>
+    /// Enable AI-based filtering to evaluate post relevance beyond keyword matching.
+    /// </summary>
+    public bool AiFilteringEnabled { get; set; }
+
+    /// <summary>
+    /// Instructions for the AI to evaluate if a post is relevant.
+    /// Example: "Evaluate if this post genuinely discusses blockchain development, smart contracts or DeFi."
+    /// </summary>
+    public string? AiFilteringInstructions { get; set; }
+
+    /// <summary>
+    /// Minimum relevance percentage (0-100) required to process the post.
+    /// Example: 65 means posts with 65% or higher relevance will be processed.
+    /// </summary>
+    public int AiFilteringThreshold { get; set; } = 70;
+
+    // AI Comment generation settings
+    /// <summary>
+    /// Enable AI-generated comments instead of using templates.
+    /// </summary>
+    public bool AiCommentEnabled { get; set; }
+
+    /// <summary>
+    /// Instructions for the AI to generate personalized comments.
+    /// Example: "Generate a professional and technical comment. Mention something specific from the content."
+    /// </summary>
+    public string? AiCommentInstructions { get; set; }
+
     // Comment templates - each template can be used for comments or share with thoughts
     public List<string> CommentTemplates { get; set; } = [];
 

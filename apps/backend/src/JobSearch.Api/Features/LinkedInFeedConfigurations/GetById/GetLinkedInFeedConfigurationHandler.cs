@@ -40,6 +40,11 @@ public class GetLinkedInFeedConfigurationHandler(ApplicationDbContext dbContext)
             feedConfig.MaxPostsToProcess,
             feedConfig.CommentTemplates,
             feedConfig.ShareWithCommentTemplates,
+            feedConfig.AiFilteringEnabled,
+            feedConfig.AiFilteringInstructions,
+            feedConfig.AiFilteringThreshold,
+            feedConfig.AiCommentEnabled,
+            feedConfig.AiCommentInstructions,
             configuration.CreatedAt);
 
         return Results.Ok(response);

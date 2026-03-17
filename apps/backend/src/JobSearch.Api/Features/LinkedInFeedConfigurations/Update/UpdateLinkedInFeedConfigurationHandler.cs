@@ -38,6 +38,11 @@ public class UpdateLinkedInFeedConfigurationHandler(ApplicationDbContext dbConte
         feedConfig.MaxPostsToProcess = request.MaxPostsToProcess;
         feedConfig.CommentTemplates = request.CommentTemplates ?? [];
         feedConfig.ShareWithCommentTemplates = request.ShareWithCommentTemplates ?? [];
+        feedConfig.AiFilteringEnabled = request.AiFilteringEnabled;
+        feedConfig.AiFilteringInstructions = request.AiFilteringInstructions;
+        feedConfig.AiFilteringThreshold = request.AiFilteringThreshold;
+        feedConfig.AiCommentEnabled = request.AiCommentEnabled;
+        feedConfig.AiCommentInstructions = request.AiCommentInstructions;
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
@@ -61,6 +66,11 @@ public class UpdateLinkedInFeedConfigurationHandler(ApplicationDbContext dbConte
             feedConfig.MaxPostsToProcess,
             feedConfig.CommentTemplates,
             feedConfig.ShareWithCommentTemplates,
+            feedConfig.AiFilteringEnabled,
+            feedConfig.AiFilteringInstructions,
+            feedConfig.AiFilteringThreshold,
+            feedConfig.AiCommentEnabled,
+            feedConfig.AiCommentInstructions,
             configuration.CreatedAt);
 
         return Results.Ok(response);

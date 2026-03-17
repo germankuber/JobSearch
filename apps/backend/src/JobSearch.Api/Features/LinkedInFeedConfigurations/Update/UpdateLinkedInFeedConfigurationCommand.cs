@@ -22,4 +22,9 @@ public record UpdateLinkedInFeedConfigurationCommand(
     int MaxSharesPerSession,
     int MaxPostsToProcess,
     List<string> CommentTemplates,
-    List<string> ShareWithCommentTemplates) : IRequest<IResult>;
+    List<string> ShareWithCommentTemplates,
+    bool AiFilteringEnabled,
+    string? AiFilteringInstructions,
+    int AiFilteringThreshold,
+    bool AiCommentEnabled,
+    string? AiCommentInstructions) : IRequest<IResult>;

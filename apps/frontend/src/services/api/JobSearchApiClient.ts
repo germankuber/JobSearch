@@ -32,6 +32,10 @@ export interface IJobSearchApiClient {
 
     executeApproved(configurationId: string): Promise<ExecuteApprovedResponse>;
 
+    testAiFiltering(command: TestAiFilteringCommand): Promise<TestAiFilteringResponse>;
+
+    testAiComment(command: TestAiCommentCommand): Promise<TestAiCommentResponse>;
+
     createRemoteYeahConfiguration(command: CreateRemoteYeahConfigurationCommand): Promise<CreateRemoteYeahConfigurationResponse>;
 
     getRemoteYeahConfiguration(id: string): Promise<GetRemoteYeahConfigurationResponse>;
@@ -573,6 +577,92 @@ export class JobSearchApiClient implements IJobSearchApiClient {
             });
         }
         return Promise.resolve<ExecuteApprovedResponse>(null as any);
+    }
+
+    testAiFiltering(command: TestAiFilteringCommand, signal?: AbortSignal): Promise<TestAiFilteringResponse> {
+        let url_ = this.baseUrl + "/api/linkedin-feed-configurations/test-filtering";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(command);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            signal,
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processTestAiFiltering(_response);
+        });
+    }
+
+    protected processTestAiFiltering(response: Response): Promise<TestAiFilteringResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = TestAiFilteringResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<TestAiFilteringResponse>(null as any);
+    }
+
+    testAiComment(command: TestAiCommentCommand, signal?: AbortSignal): Promise<TestAiCommentResponse> {
+        let url_ = this.baseUrl + "/api/linkedin-feed-configurations/test-comment";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(command);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            signal,
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processTestAiComment(_response);
+        });
+    }
+
+    protected processTestAiComment(response: Response): Promise<TestAiCommentResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = TestAiCommentResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<TestAiCommentResponse>(null as any);
     }
 
     createRemoteYeahConfiguration(command: CreateRemoteYeahConfigurationCommand, signal?: AbortSignal): Promise<CreateRemoteYeahConfigurationResponse> {
@@ -2732,6 +2822,11 @@ export class CreateLinkedInFeedConfigurationResponse implements ICreateLinkedInF
     maxPostsToProcess?: number;
     commentTemplates?: string[];
     shareWithCommentTemplates?: string[];
+    aiFilteringEnabled?: boolean;
+    aiFilteringInstructions?: string | undefined;
+    aiFilteringThreshold?: number;
+    aiCommentEnabled?: boolean;
+    aiCommentInstructions?: string | undefined;
     createdAt?: Date;
 
     constructor(data?: ICreateLinkedInFeedConfigurationResponse) {
@@ -2780,6 +2875,11 @@ export class CreateLinkedInFeedConfigurationResponse implements ICreateLinkedInF
                 for (let item of _data["shareWithCommentTemplates"])
                     this.shareWithCommentTemplates!.push(item);
             }
+            this.aiFilteringEnabled = _data["aiFilteringEnabled"];
+            this.aiFilteringInstructions = _data["aiFilteringInstructions"];
+            this.aiFilteringThreshold = _data["aiFilteringThreshold"];
+            this.aiCommentEnabled = _data["aiCommentEnabled"];
+            this.aiCommentInstructions = _data["aiCommentInstructions"];
             this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : <any>undefined;
         }
     }
@@ -2828,6 +2928,11 @@ export class CreateLinkedInFeedConfigurationResponse implements ICreateLinkedInF
             for (let item of this.shareWithCommentTemplates)
                 data["shareWithCommentTemplates"].push(item);
         }
+        data["aiFilteringEnabled"] = this.aiFilteringEnabled;
+        data["aiFilteringInstructions"] = this.aiFilteringInstructions;
+        data["aiFilteringThreshold"] = this.aiFilteringThreshold;
+        data["aiCommentEnabled"] = this.aiCommentEnabled;
+        data["aiCommentInstructions"] = this.aiCommentInstructions;
         data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : <any>undefined;
         return data;
     }
@@ -2853,6 +2958,11 @@ export interface ICreateLinkedInFeedConfigurationResponse {
     maxPostsToProcess?: number;
     commentTemplates?: string[];
     shareWithCommentTemplates?: string[];
+    aiFilteringEnabled?: boolean;
+    aiFilteringInstructions?: string | undefined;
+    aiFilteringThreshold?: number;
+    aiCommentEnabled?: boolean;
+    aiCommentInstructions?: string | undefined;
     createdAt?: Date;
 }
 
@@ -2880,6 +2990,11 @@ export class CreateLinkedInFeedConfigurationCommand implements ICreateLinkedInFe
     maxPostsToProcess?: number;
     commentTemplates?: string[] | undefined;
     shareWithCommentTemplates?: string[] | undefined;
+    aiFilteringEnabled?: boolean;
+    aiFilteringInstructions?: string | undefined;
+    aiFilteringThreshold?: number;
+    aiCommentEnabled?: boolean;
+    aiCommentInstructions?: string | undefined;
 
     constructor(data?: ICreateLinkedInFeedConfigurationCommand) {
         if (data) {
@@ -2926,6 +3041,11 @@ export class CreateLinkedInFeedConfigurationCommand implements ICreateLinkedInFe
                 for (let item of _data["shareWithCommentTemplates"])
                     this.shareWithCommentTemplates!.push(item);
             }
+            this.aiFilteringEnabled = _data["aiFilteringEnabled"];
+            this.aiFilteringInstructions = _data["aiFilteringInstructions"];
+            this.aiFilteringThreshold = _data["aiFilteringThreshold"];
+            this.aiCommentEnabled = _data["aiCommentEnabled"];
+            this.aiCommentInstructions = _data["aiCommentInstructions"];
         }
     }
 
@@ -2972,6 +3092,11 @@ export class CreateLinkedInFeedConfigurationCommand implements ICreateLinkedInFe
             for (let item of this.shareWithCommentTemplates)
                 data["shareWithCommentTemplates"].push(item);
         }
+        data["aiFilteringEnabled"] = this.aiFilteringEnabled;
+        data["aiFilteringInstructions"] = this.aiFilteringInstructions;
+        data["aiFilteringThreshold"] = this.aiFilteringThreshold;
+        data["aiCommentEnabled"] = this.aiCommentEnabled;
+        data["aiCommentInstructions"] = this.aiCommentInstructions;
         return data;
     }
 }
@@ -2995,6 +3120,11 @@ export interface ICreateLinkedInFeedConfigurationCommand {
     maxPostsToProcess?: number;
     commentTemplates?: string[] | undefined;
     shareWithCommentTemplates?: string[] | undefined;
+    aiFilteringEnabled?: boolean;
+    aiFilteringInstructions?: string | undefined;
+    aiFilteringThreshold?: number;
+    aiCommentEnabled?: boolean;
+    aiCommentInstructions?: string | undefined;
 }
 
 export class GetLinkedInFeedConfigurationResponse implements IGetLinkedInFeedConfigurationResponse {
@@ -3017,6 +3147,11 @@ export class GetLinkedInFeedConfigurationResponse implements IGetLinkedInFeedCon
     maxPostsToProcess?: number;
     commentTemplates?: string[];
     shareWithCommentTemplates?: string[];
+    aiFilteringEnabled?: boolean;
+    aiFilteringInstructions?: string | undefined;
+    aiFilteringThreshold?: number;
+    aiCommentEnabled?: boolean;
+    aiCommentInstructions?: string | undefined;
     createdAt?: Date;
 
     constructor(data?: IGetLinkedInFeedConfigurationResponse) {
@@ -3065,6 +3200,11 @@ export class GetLinkedInFeedConfigurationResponse implements IGetLinkedInFeedCon
                 for (let item of _data["shareWithCommentTemplates"])
                     this.shareWithCommentTemplates!.push(item);
             }
+            this.aiFilteringEnabled = _data["aiFilteringEnabled"];
+            this.aiFilteringInstructions = _data["aiFilteringInstructions"];
+            this.aiFilteringThreshold = _data["aiFilteringThreshold"];
+            this.aiCommentEnabled = _data["aiCommentEnabled"];
+            this.aiCommentInstructions = _data["aiCommentInstructions"];
             this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : <any>undefined;
         }
     }
@@ -3113,6 +3253,11 @@ export class GetLinkedInFeedConfigurationResponse implements IGetLinkedInFeedCon
             for (let item of this.shareWithCommentTemplates)
                 data["shareWithCommentTemplates"].push(item);
         }
+        data["aiFilteringEnabled"] = this.aiFilteringEnabled;
+        data["aiFilteringInstructions"] = this.aiFilteringInstructions;
+        data["aiFilteringThreshold"] = this.aiFilteringThreshold;
+        data["aiCommentEnabled"] = this.aiCommentEnabled;
+        data["aiCommentInstructions"] = this.aiCommentInstructions;
         data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : <any>undefined;
         return data;
     }
@@ -3138,6 +3283,11 @@ export interface IGetLinkedInFeedConfigurationResponse {
     maxPostsToProcess?: number;
     commentTemplates?: string[];
     shareWithCommentTemplates?: string[];
+    aiFilteringEnabled?: boolean;
+    aiFilteringInstructions?: string | undefined;
+    aiFilteringThreshold?: number;
+    aiCommentEnabled?: boolean;
+    aiCommentInstructions?: string | undefined;
     createdAt?: Date;
 }
 
@@ -3161,6 +3311,11 @@ export class UpdateLinkedInFeedConfigurationResponse implements IUpdateLinkedInF
     maxPostsToProcess?: number;
     commentTemplates?: string[];
     shareWithCommentTemplates?: string[];
+    aiFilteringEnabled?: boolean;
+    aiFilteringInstructions?: string | undefined;
+    aiFilteringThreshold?: number;
+    aiCommentEnabled?: boolean;
+    aiCommentInstructions?: string | undefined;
     createdAt?: Date;
 
     constructor(data?: IUpdateLinkedInFeedConfigurationResponse) {
@@ -3209,6 +3364,11 @@ export class UpdateLinkedInFeedConfigurationResponse implements IUpdateLinkedInF
                 for (let item of _data["shareWithCommentTemplates"])
                     this.shareWithCommentTemplates!.push(item);
             }
+            this.aiFilteringEnabled = _data["aiFilteringEnabled"];
+            this.aiFilteringInstructions = _data["aiFilteringInstructions"];
+            this.aiFilteringThreshold = _data["aiFilteringThreshold"];
+            this.aiCommentEnabled = _data["aiCommentEnabled"];
+            this.aiCommentInstructions = _data["aiCommentInstructions"];
             this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : <any>undefined;
         }
     }
@@ -3257,6 +3417,11 @@ export class UpdateLinkedInFeedConfigurationResponse implements IUpdateLinkedInF
             for (let item of this.shareWithCommentTemplates)
                 data["shareWithCommentTemplates"].push(item);
         }
+        data["aiFilteringEnabled"] = this.aiFilteringEnabled;
+        data["aiFilteringInstructions"] = this.aiFilteringInstructions;
+        data["aiFilteringThreshold"] = this.aiFilteringThreshold;
+        data["aiCommentEnabled"] = this.aiCommentEnabled;
+        data["aiCommentInstructions"] = this.aiCommentInstructions;
         data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : <any>undefined;
         return data;
     }
@@ -3282,6 +3447,11 @@ export interface IUpdateLinkedInFeedConfigurationResponse {
     maxPostsToProcess?: number;
     commentTemplates?: string[];
     shareWithCommentTemplates?: string[];
+    aiFilteringEnabled?: boolean;
+    aiFilteringInstructions?: string | undefined;
+    aiFilteringThreshold?: number;
+    aiCommentEnabled?: boolean;
+    aiCommentInstructions?: string | undefined;
     createdAt?: Date;
 }
 
@@ -3305,6 +3475,11 @@ export class UpdateLinkedInFeedConfigurationCommand implements IUpdateLinkedInFe
     maxPostsToProcess?: number;
     commentTemplates?: string[];
     shareWithCommentTemplates?: string[];
+    aiFilteringEnabled?: boolean;
+    aiFilteringInstructions?: string | undefined;
+    aiFilteringThreshold?: number;
+    aiCommentEnabled?: boolean;
+    aiCommentInstructions?: string | undefined;
 
     constructor(data?: IUpdateLinkedInFeedConfigurationCommand) {
         if (data) {
@@ -3352,6 +3527,11 @@ export class UpdateLinkedInFeedConfigurationCommand implements IUpdateLinkedInFe
                 for (let item of _data["shareWithCommentTemplates"])
                     this.shareWithCommentTemplates!.push(item);
             }
+            this.aiFilteringEnabled = _data["aiFilteringEnabled"];
+            this.aiFilteringInstructions = _data["aiFilteringInstructions"];
+            this.aiFilteringThreshold = _data["aiFilteringThreshold"];
+            this.aiCommentEnabled = _data["aiCommentEnabled"];
+            this.aiCommentInstructions = _data["aiCommentInstructions"];
         }
     }
 
@@ -3399,6 +3579,11 @@ export class UpdateLinkedInFeedConfigurationCommand implements IUpdateLinkedInFe
             for (let item of this.shareWithCommentTemplates)
                 data["shareWithCommentTemplates"].push(item);
         }
+        data["aiFilteringEnabled"] = this.aiFilteringEnabled;
+        data["aiFilteringInstructions"] = this.aiFilteringInstructions;
+        data["aiFilteringThreshold"] = this.aiFilteringThreshold;
+        data["aiCommentEnabled"] = this.aiCommentEnabled;
+        data["aiCommentInstructions"] = this.aiCommentInstructions;
         return data;
     }
 }
@@ -3423,6 +3608,11 @@ export interface IUpdateLinkedInFeedConfigurationCommand {
     maxPostsToProcess?: number;
     commentTemplates?: string[];
     shareWithCommentTemplates?: string[];
+    aiFilteringEnabled?: boolean;
+    aiFilteringInstructions?: string | undefined;
+    aiFilteringThreshold?: number;
+    aiCommentEnabled?: boolean;
+    aiCommentInstructions?: string | undefined;
 }
 
 export class GetApprovedCountResponse implements IGetApprovedCountResponse {
@@ -3499,6 +3689,166 @@ export class ExecuteApprovedResponse implements IExecuteApprovedResponse {
 export interface IExecuteApprovedResponse {
     processId?: string;
     message?: string;
+}
+
+export class TestAiFilteringResponse implements ITestAiFilteringResponse {
+    relevancePercentage?: number;
+    postTextPreview?: string;
+
+    constructor(data?: ITestAiFilteringResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.relevancePercentage = _data["relevancePercentage"];
+            this.postTextPreview = _data["postTextPreview"];
+        }
+    }
+
+    static fromJS(data: any): TestAiFilteringResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new TestAiFilteringResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["relevancePercentage"] = this.relevancePercentage;
+        data["postTextPreview"] = this.postTextPreview;
+        return data;
+    }
+}
+
+export interface ITestAiFilteringResponse {
+    relevancePercentage?: number;
+    postTextPreview?: string;
+}
+
+export class TestAiFilteringCommand implements ITestAiFilteringCommand {
+    postText?: string;
+    instructions?: string;
+
+    constructor(data?: ITestAiFilteringCommand) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.postText = _data["postText"];
+            this.instructions = _data["instructions"];
+        }
+    }
+
+    static fromJS(data: any): TestAiFilteringCommand {
+        data = typeof data === 'object' ? data : {};
+        let result = new TestAiFilteringCommand();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["postText"] = this.postText;
+        data["instructions"] = this.instructions;
+        return data;
+    }
+}
+
+export interface ITestAiFilteringCommand {
+    postText?: string;
+    instructions?: string;
+}
+
+export class TestAiCommentResponse implements ITestAiCommentResponse {
+    generatedComment?: string;
+    postTextPreview?: string;
+
+    constructor(data?: ITestAiCommentResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.generatedComment = _data["generatedComment"];
+            this.postTextPreview = _data["postTextPreview"];
+        }
+    }
+
+    static fromJS(data: any): TestAiCommentResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new TestAiCommentResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["generatedComment"] = this.generatedComment;
+        data["postTextPreview"] = this.postTextPreview;
+        return data;
+    }
+}
+
+export interface ITestAiCommentResponse {
+    generatedComment?: string;
+    postTextPreview?: string;
+}
+
+export class TestAiCommentCommand implements ITestAiCommentCommand {
+    postText?: string;
+    instructions?: string;
+
+    constructor(data?: ITestAiCommentCommand) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.postText = _data["postText"];
+            this.instructions = _data["instructions"];
+        }
+    }
+
+    static fromJS(data: any): TestAiCommentCommand {
+        data = typeof data === 'object' ? data : {};
+        let result = new TestAiCommentCommand();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["postText"] = this.postText;
+        data["instructions"] = this.instructions;
+        return data;
+    }
+}
+
+export interface ITestAiCommentCommand {
+    postText?: string;
+    instructions?: string;
 }
 
 export class CreateRemoteYeahConfigurationResponse implements ICreateRemoteYeahConfigurationResponse {

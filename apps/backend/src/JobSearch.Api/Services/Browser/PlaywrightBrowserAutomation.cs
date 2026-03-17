@@ -62,7 +62,8 @@ public class PlaywrightBrowserAutomation : IBrowserAutomation, IAsyncDisposable
         {
             Headless = false,
             Channel = "chrome",
-            Args = ["--remote-debugging-port=9222"]
+            Args = ["--remote-debugging-port=9222", "--start-maximized"],
+            ViewportSize = null // null = use full window size
         });
         _launchedByUs = true;
     }
