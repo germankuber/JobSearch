@@ -1,18 +1,16 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Linkedin, Loader2, Rss } from "lucide-react";
+import { ArrowLeft, Linkedin, Loader2 } from "lucide-react";
 import { Button } from "@/shared/ui";
-import { apiClient, ProviderDto } from "@/shared/api";
+import { apiClient, ProviderDto, ProviderType } from "@/shared/api";
 
 const PROVIDER_ICONS: Record<string, React.ReactNode> = {
   LinkedIn: <Linkedin className="h-8 w-8" />,
-  LinkedInFeed: <Rss className="h-8 w-8" />,
   RemoteYeah: <img src="/providers/remoteyeah-logo.png" alt="RemoteYeah" className="h-8 w-8" />,
 };
 
 const PROVIDER_ROUTES: Record<string, string> = {
   LinkedIn: "/configurations/new/linkedin",
-  LinkedInFeed: "/configurations/new/linkedin-feed",
   RemoteYeah: "/configurations/new/remoteyeah",
 };
 
@@ -26,7 +24,11 @@ export function SelectProviderPage() {
     const fetchProviders = async () => {
       try {
         const response = await apiClient.getAllProviders();
-        setProviders(response.providers || []);
+        // Filter out LinkedInFeed - it has its own section in Feeds
+        const jobApplicationProviders = (response.providers || []).filter(
+          (p) => p.name !== ProviderType.LinkedInFeed
+        );
+        setProviders(jobApplicationProviders);
       } catch (err) {
         setError("Error al cargar los proveedores");
         console.error(err);
@@ -48,7 +50,7 @@ export function SelectProviderPage() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" onClick={() => navigate("/configurations")}>
+        <Button variant="ghost" size="icon" onClick={() => navigate("/job-applications")}>
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <div>

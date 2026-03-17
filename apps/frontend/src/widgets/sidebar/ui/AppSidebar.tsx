@@ -1,5 +1,5 @@
 import { NavLink, useLocation } from "react-router-dom";
-import { Settings, Home, Briefcase, Lock } from "lucide-react";
+import { Settings, Home, Briefcase, Lock, Rss } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -23,7 +23,8 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   { to: "/", icon: Home, label: "Dashboard" },
-  { to: "/configurations", icon: Briefcase, label: "Configuraciones", requiresResume: true },
+  { to: "/job-applications", icon: Briefcase, label: "Aplicaciones", requiresResume: true },
+  { to: "/feeds", icon: Rss, label: "Feeds", requiresResume: true },
   { to: "/settings", icon: Settings, label: "Settings" },
 ];
 

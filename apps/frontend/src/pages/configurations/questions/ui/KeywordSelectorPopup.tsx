@@ -157,7 +157,7 @@ export function KeywordSelectorPopup({
         <DialogFooter className="gap-2">
           <Button variant="outline" onClick={onClose}>
             <X className="h-4 w-4 mr-2" />
-            Cancelar
+            Omitir búsqueda
           </Button>
           <Button
             onClick={handleSearch}

@@ -1,7 +1,8 @@
-import { createBrowserRouter } from "react-router-dom";
+import { createBrowserRouter, Navigate } from "react-router-dom";
 import { MainLayout } from "@/widgets/layout";
 import { DashboardPage } from "@/pages/dashboard";
-import { ConfigurationsPage } from "@/pages/configurations";
+import { JobApplicationsPage } from "@/pages/job-applications";
+import { FeedsPage } from "@/pages/feeds";
 import { SelectProviderPage } from "@/pages/configurations/new";
 import { LinkedinConfigPage } from "@/pages/configurations/new/linkedin";
 import { LinkedinFeedConfigPage } from "@/pages/configurations/new/linkedin-feed";
@@ -32,8 +33,16 @@ export const router = createBrowserRouter([
         element: <DashboardPage />,
       },
       {
+        path: "job-applications",
+        element: <JobApplicationsPage />,
+      },
+      {
+        path: "feeds",
+        element: <FeedsPage />,
+      },
+      {
         path: "configurations",
-        element: <ConfigurationsPage />,
+        element: <Navigate to="/job-applications" replace />,
       },
       {
         path: "configurations/new",
