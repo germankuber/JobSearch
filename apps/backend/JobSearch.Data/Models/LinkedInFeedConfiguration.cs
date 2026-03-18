@@ -40,14 +40,22 @@ public class LinkedInFeedConfiguration
     /// </summary>
     public int MaxPostsToProcess { get; set; } = 100;
 
-    // AI Filtering settings
+    /// <summary>
+    /// Optional custom LinkedIn URL to navigate to instead of the default feed.
+    /// Example: https://www.linkedin.com/search/results/all/?keywords=blockchain%20hiring
+    /// Must contain "linkedin" in the URL.
+    /// </summary>
+    public string? CustomSearchUrl { get; set; }
+
+    // AI Filtering settings - General
     /// <summary>
     /// Enable AI-based filtering to evaluate post relevance beyond keyword matching.
     /// </summary>
     public bool AiFilteringEnabled { get; set; }
 
     /// <summary>
-    /// Instructions for the AI to evaluate if a post is relevant.
+    /// General instructions for the AI to evaluate if a post is relevant.
+    /// This filter applies to ALL actions. Posts that fail this filter are skipped entirely.
     /// Example: "Evaluate if this post genuinely discusses blockchain development, smart contracts or DeFi."
     /// </summary>
     public string? AiFilteringInstructions { get; set; }
@@ -57,6 +65,51 @@ public class LinkedInFeedConfiguration
     /// Example: 65 means posts with 65% or higher relevance will be processed.
     /// </summary>
     public int AiFilteringThreshold { get; set; } = 70;
+
+    // AI Filtering settings - Per Action
+    /// <summary>
+    /// Enable AI filtering specifically for Like action.
+    /// </summary>
+    public bool AiFilteringLikeEnabled { get; set; }
+
+    /// <summary>
+    /// Instructions for AI to evaluate if this post should be liked.
+    /// Example: "Like if the author is influential or the content provides unique value."
+    /// </summary>
+    public string? AiFilteringLikeInstructions { get; set; }
+
+    /// <summary>
+    /// Enable AI filtering specifically for Comment action.
+    /// </summary>
+    public bool AiFilteringCommentEnabled { get; set; }
+
+    /// <summary>
+    /// Instructions for AI to evaluate if this post should be commented on.
+    /// Example: "Comment if I can add technical value to the conversation."
+    /// </summary>
+    public string? AiFilteringCommentInstructions { get; set; }
+
+    /// <summary>
+    /// Enable AI filtering specifically for Share action.
+    /// </summary>
+    public bool AiFilteringShareEnabled { get; set; }
+
+    /// <summary>
+    /// Instructions for AI to evaluate if this post should be shared.
+    /// Example: "Share if it's highly relevant for my professional network."
+    /// </summary>
+    public string? AiFilteringShareInstructions { get; set; }
+
+    /// <summary>
+    /// Enable AI filtering specifically for Share with Comment action.
+    /// </summary>
+    public bool AiFilteringShareWithCommentEnabled { get; set; }
+
+    /// <summary>
+    /// Instructions for AI to evaluate if this post should be shared with a comment.
+    /// Example: "Share with comment if I have unique insights to add."
+    /// </summary>
+    public string? AiFilteringShareWithCommentInstructions { get; set; }
 
     // AI Comment generation settings
     /// <summary>

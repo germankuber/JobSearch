@@ -10,6 +10,13 @@ public class CreateLinkedInFeedConfigurationHandler(ApplicationDbContext dbConte
 {
     public async Task<IResult> OnHandle(CreateLinkedInFeedConfigurationCommand request, CancellationToken cancellationToken)
     {
+        // Validate CustomSearchUrl if provided
+        if (!string.IsNullOrWhiteSpace(request.CustomSearchUrl) &&
+            !request.CustomSearchUrl.Contains("linkedin", StringComparison.OrdinalIgnoreCase))
+        {
+            return Results.BadRequest("CustomSearchUrl must be a LinkedIn URL (must contain 'linkedin')");
+        }
+
         var configuration = new ConfigurationEntity
         {
             Id = Guid.NewGuid(),
@@ -37,11 +44,20 @@ public class CreateLinkedInFeedConfigurationHandler(ApplicationDbContext dbConte
             MaxCommentsPerSession = request.MaxCommentsPerSession,
             MaxSharesPerSession = request.MaxSharesPerSession,
             MaxPostsToProcess = request.MaxPostsToProcess,
+            CustomSearchUrl = request.CustomSearchUrl,
             CommentTemplates = request.CommentTemplates ?? [],
             ShareWithCommentTemplates = request.ShareWithCommentTemplates ?? [],
             AiFilteringEnabled = request.AiFilteringEnabled,
             AiFilteringInstructions = request.AiFilteringInstructions,
             AiFilteringThreshold = request.AiFilteringThreshold,
+            AiFilteringLikeEnabled = request.AiFilteringLikeEnabled,
+            AiFilteringLikeInstructions = request.AiFilteringLikeInstructions,
+            AiFilteringCommentEnabled = request.AiFilteringCommentEnabled,
+            AiFilteringCommentInstructions = request.AiFilteringCommentInstructions,
+            AiFilteringShareEnabled = request.AiFilteringShareEnabled,
+            AiFilteringShareInstructions = request.AiFilteringShareInstructions,
+            AiFilteringShareWithCommentEnabled = request.AiFilteringShareWithCommentEnabled,
+            AiFilteringShareWithCommentInstructions = request.AiFilteringShareWithCommentInstructions,
             AiCommentEnabled = request.AiCommentEnabled,
             AiCommentInstructions = request.AiCommentInstructions
         };
@@ -68,11 +84,20 @@ public class CreateLinkedInFeedConfigurationHandler(ApplicationDbContext dbConte
             feedConfiguration.MaxCommentsPerSession,
             feedConfiguration.MaxSharesPerSession,
             feedConfiguration.MaxPostsToProcess,
+            feedConfiguration.CustomSearchUrl,
             feedConfiguration.CommentTemplates,
             feedConfiguration.ShareWithCommentTemplates,
             feedConfiguration.AiFilteringEnabled,
             feedConfiguration.AiFilteringInstructions,
             feedConfiguration.AiFilteringThreshold,
+            feedConfiguration.AiFilteringLikeEnabled,
+            feedConfiguration.AiFilteringLikeInstructions,
+            feedConfiguration.AiFilteringCommentEnabled,
+            feedConfiguration.AiFilteringCommentInstructions,
+            feedConfiguration.AiFilteringShareEnabled,
+            feedConfiguration.AiFilteringShareInstructions,
+            feedConfiguration.AiFilteringShareWithCommentEnabled,
+            feedConfiguration.AiFilteringShareWithCommentInstructions,
             feedConfiguration.AiCommentEnabled,
             feedConfiguration.AiCommentInstructions,
             configuration.CreatedAt);

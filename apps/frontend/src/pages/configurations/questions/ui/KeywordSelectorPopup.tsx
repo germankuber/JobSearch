@@ -42,7 +42,7 @@ export function KeywordSelectorPopup({
   const words = useMemo(() => {
     return questionText
       .toLowerCase()
-      .split(/[\s?!.,;:()\[\]\/\-_"']+/)
+      .split(/[\s?!.,;:()[\]/\-_"']+/)
       .filter((w) => w.length > 2)
       .filter((w, i, arr) => arr.indexOf(w) === i); // unique
   }, [questionText]);

@@ -1,3 +1,4 @@
+using JobSearch.Api.Services.AI;
 using JobSearch.Api.Services.Browser;
 using JobSearch.Data.Models;
 
@@ -22,7 +23,9 @@ public record FeedActionContext(
     string? PostUrn,
     string? PostText,
     Guid ProcessId,
-    LinkedInFeedConfiguration Config);
+    LinkedInFeedConfiguration Config,
+    string? AiGeneratedComment = null,
+    MultiFilterResult? AiFilterScores = null);
 
 /// <summary>
 /// Interface for feed actions following the Strategy pattern.

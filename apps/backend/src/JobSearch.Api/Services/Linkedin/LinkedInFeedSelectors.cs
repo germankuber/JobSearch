@@ -35,14 +35,14 @@ public static class LinkedInFeedSelectors
     /// </summary>
     public static class Like
     {
-        /// <summary>The clickable like button trigger.</summary>
-        public const string Button = "button.react-button__trigger";
+        /// <summary>The clickable like button trigger (main post only, excludes comment likes).</summary>
+        public const string Button = "button.react-button__trigger[aria-label='React Like']";
 
         /// <summary>Like button when already liked (aria-pressed=true).</summary>
-        public const string ButtonLiked = "button.react-button__trigger[aria-pressed='true']";
+        public const string ButtonLiked = "button.react-button__trigger[aria-label='React Like'][aria-pressed='true']";
 
         /// <summary>Like button when not liked (aria-pressed=false).</summary>
-        public const string ButtonNotLiked = "button.react-button__trigger[aria-pressed='false']";
+        public const string ButtonNotLiked = "button.react-button__trigger[aria-label='React Like'][aria-pressed='false']";
     }
 
     /// <summary>
@@ -80,11 +80,17 @@ public static class LinkedInFeedSelectors
         /// <summary>Comment button to open comment section.</summary>
         public const string Button = "button.comment-button";
 
-        /// <summary>Comment text input area.</summary>
-        public const string TextArea = "div.comments-comment-box__form div.ql-editor";
+        /// <summary>Comment text input area (Quill editor - contenteditable div).</summary>
+        public const string TextArea = "div.comments-comment-texteditor div.ql-editor[contenteditable='true']";
 
-        /// <summary>Comment submit button.</summary>
-        public const string SubmitButton = "button.comments-comment-box__submit-button";
+        /// <summary>Alternative selector for comment text area.</summary>
+        public const string TextAreaAlt = "div.ql-editor[data-placeholder*='comment' i]";
+
+        /// <summary>Comment form container.</summary>
+        public const string Form = "form.comments-comment-box__form";
+
+        /// <summary>Submit button to post the comment.</summary>
+        public const string SubmitButton = "button.comments-comment-box__submit-button--cr";
     }
 
     /// <summary>

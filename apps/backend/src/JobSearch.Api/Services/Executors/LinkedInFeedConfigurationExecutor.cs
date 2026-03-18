@@ -1,4 +1,5 @@
 using JobSearch.Api.Interfaces;
+using JobSearch.Api.Services.AI;
 using JobSearch.Api.Services.Browser;
 using JobSearch.Api.Services.Events;
 using JobSearch.Api.Services.Linkedin;
@@ -19,12 +20,13 @@ public class LinkedInFeedConfigurationExecutor(
     ApplicationDbContext dbContext,
     IFeedProcessingEventService eventService,
     IFeedActionHandler actionHandler,
+    ILinkedInFeedAiService aiService,
     IStructuredLogger<LinkedInFeedConfigurationExecutor> logger) : IConfigurationExecutor
 {
     private const string LinkedInFeedUrl = "https://www.linkedin.com/feed/";
-    private const int MaxScrollIterations = 50;
     private const int ScrollToPostPauseMs = 200;
     private const int MatchedPostPauseMs = 500;
+    private const int BeforeCommentDelayMs = 2000;
 
     public async Task<ExecutionResult> ExecuteAsync(Process process, CancellationToken cancellationToken)
     {
@@ -49,7 +51,7 @@ public class LinkedInFeedConfigurationExecutor(
 
             logger.LogInformationEvent("linkedin-feed", "browser_page_created");
 
-            await NavigateToFeedAsync(page, process, cancellationToken);
+            await NavigateToFeedAsync(page, process, feedConfig, cancellationToken);
 
             var stats = await ProcessFeedPostsAsync(page, process, feedConfig, cancellationToken);
 
@@ -74,6 +76,7 @@ public class LinkedInFeedConfigurationExecutor(
     private void LogExecutionStart(ConfigurationEntity configuration, LinkedInFeedConfiguration feedConfig) =>
         logger.LogInformationEvent("linkedin-feed", "starting_execution",
             ("ConfigurationName", configuration.Name),
+            ("CustomSearchUrl", feedConfig.CustomSearchUrl ?? "(default feed)"),
             ("LikeEnabled", feedConfig.LikeEnabled),
             ("LikeMode", feedConfig.LikeMode.ToString()),
             ("CommentEnabled", feedConfig.CommentEnabled),
@@ -88,19 +91,31 @@ public class LinkedInFeedConfigurationExecutor(
             process.Id,
             Message: $"Starting feed navigation for {configuration.Name}"));
 
-    private async Task NavigateToFeedAsync(BrowserPage page, Process process, CancellationToken cancellationToken)
+    private async Task NavigateToFeedAsync(BrowserPage page, Process process, LinkedInFeedConfiguration feedConfig, CancellationToken cancellationToken)
     {
-        logger.LogInformationEvent("linkedin-feed", "navigating_to_feed",
-            ("Url", LinkedInFeedUrl));
+        // Use custom search URL if provided, otherwise use default feed
+        var targetUrl = !string.IsNullOrWhiteSpace(feedConfig.CustomSearchUrl)
+            ? feedConfig.CustomSearchUrl
+            : LinkedInFeedUrl;
 
-        await page.NavigateAsync(LinkedInFeedUrl, cancellationToken);
+        var isCustomUrl = !string.IsNullOrWhiteSpace(feedConfig.CustomSearchUrl);
+
+        logger.LogInformationEvent("linkedin-feed", "navigating_to_feed",
+            ("Url", targetUrl),
+            ("IsCustomUrl", isCustomUrl));
+
+        await page.NavigateAsync(targetUrl, cancellationToken);
         await page.WaitAsync(3000, cancellationToken);
+
+        var message = isCustomUrl
+            ? "Navigated to LinkedIn search results"
+            : "Navigated to LinkedIn feed";
 
         await eventService.PublishAsync(new FeedProcessingEvent(
             FeedProcessingEventType.Scrolling,
             process.Id,
             CurrentScroll: 0,
-            Message: "Navigated to LinkedIn feed"));
+            Message: message));
     }
 
     private async Task<FeedProcessingStats> ProcessFeedPostsAsync(
@@ -111,23 +126,33 @@ public class LinkedInFeedConfigurationExecutor(
     {
         var stats = new FeedProcessingStats();
 
-        // Load already processed post URN hashes from database for this configuration
-        var alreadyProcessedHashes = await dbContext.LinkedInProcessedFeedPosts
+        // Load already processed posts with their action types from database
+        var alreadyProcessedPosts = await dbContext.LinkedInProcessedFeedPosts
             .Where(p => p.ConfigurationId == feedConfig.ConfigurationId)
-            .Select(p => p.PostUrnHash)
+            .Select(p => new { p.PostUrnHash, p.ActionType })
             .ToListAsync(cancellationToken);
 
-        var processedPostHashes = new HashSet<string>(alreadyProcessedHashes);
+        // Group by post hash to track which actions were performed on each post
+        var processedPostActions = alreadyProcessedPosts
+            .GroupBy(p => p.PostUrnHash)
+            .ToDictionary(
+                g => g.Key,
+                g => g.Select(p => p.ActionType).ToHashSet());
+
+        // Get enabled action types for this configuration
+        var enabledActionTypes = GetEnabledActionTypes(feedConfig);
 
         logger.LogInformationEvent("linkedin-feed", "loaded_processed_posts",
             ("ConfigurationId", feedConfig.ConfigurationId),
-            ("AlreadyProcessedCount", alreadyProcessedHashes.Count));
+            ("AlreadyProcessedCount", alreadyProcessedPosts.Count),
+            ("UniquePostsCount", processedPostActions.Count),
+            ("EnabledActions", string.Join(", ", enabledActionTypes)));
 
         var maxPostsToProcess = feedConfig.MaxPostsToProcess;
         var lastProcessedIndex = -1;
 
         for (var scrollIteration = 0;
-             scrollIteration < MaxScrollIterations && stats.PostsProcessed < maxPostsToProcess;
+             stats.PostsProcessed < maxPostsToProcess;
              scrollIteration++)
         {
             if (actionHandler.AllLimitsReached(feedConfig))
@@ -161,7 +186,7 @@ public class LinkedInFeedConfigurationExecutor(
 
             lastProcessedIndex = await ProcessPostsSequentiallyAsync(
                 page, process, feedConfig, postCount,
-                processedPostHashes, stats, maxPostsToProcess,
+                processedPostActions, enabledActionTypes, stats, maxPostsToProcess,
                 lastProcessedIndex, cancellationToken);
         }
 
@@ -173,7 +198,8 @@ public class LinkedInFeedConfigurationExecutor(
         Process process,
         LinkedInFeedConfiguration feedConfig,
         int postCount,
-        HashSet<string> processedPostHashes,
+        Dictionary<string, HashSet<LinkedInFeedActionType>> processedPostActions,
+        HashSet<LinkedInFeedActionType> enabledActionTypes,
         FeedProcessingStats stats,
         int maxPostsToProcess,
         int startFromIndex,
@@ -204,7 +230,8 @@ public class LinkedInFeedConfigurationExecutor(
 
             var postUrn = await GetPostUrnAtIndexAsync(page, i, cancellationToken);
 
-            if (IsAlreadyProcessed(postUrn, processedPostHashes))
+            // Check if post should be skipped (already processed or previously filtered)
+            if (ShouldSkipPost(postUrn, processedPostActions, enabledActionTypes))
             {
                 logger.LogInformationEvent("linkedin-feed", "skipping_already_processed_post",
                     ("Index", i),
@@ -212,7 +239,6 @@ public class LinkedInFeedConfigurationExecutor(
                 continue;
             }
 
-            TrackProcessedPost(postUrn, processedPostHashes);
             stats.PostsProcessed++;
 
             var postText = await GetPostTextAsync(page, i, cancellationToken);
@@ -222,6 +248,12 @@ public class LinkedInFeedConfigurationExecutor(
                 logger.LogInformationEvent("linkedin-feed", "post_empty_text",
                     ("Index", i),
                     ("PostUrn", postUrn ?? "unknown"));
+
+                await SaveSkippedPostAsync(
+                    postUrn, null, process.Id, feedConfig.ConfigurationId,
+                    LinkedInProcessedFeedPostStatus.EmptyText,
+                    processedPostActions, cancellationToken);
+
                 stats.PostsSkipped++;
                 continue;
             }
@@ -234,6 +266,12 @@ public class LinkedInFeedConfigurationExecutor(
                     ("Index", i),
                     ("Reason", matchResult.Reason),
                     ("MatchedExcludeKeyword", matchResult.MatchedKeyword ?? "none"));
+
+                await SaveSkippedPostAsync(
+                    postUrn, postText, process.Id, feedConfig.ConfigurationId,
+                    LinkedInProcessedFeedPostStatus.FilteredByKeywords,
+                    processedPostActions, cancellationToken);
+
                 stats.PostsSkipped++;
                 continue;
             }
@@ -245,10 +283,93 @@ public class LinkedInFeedConfigurationExecutor(
 
             await page.WaitAsync(MatchedPostPauseMs, cancellationToken);
 
+            // Multi-filter AI evaluation (general + per-action filters)
+            MultiFilterResult? aiFilterScores = null;
+            if (ShouldRunAiFiltering(feedConfig))
+            {
+                logger.LogInformationEvent("linkedin-feed", "ai_multi_filtering_started",
+                    ("Index", i),
+                    ("PostUrn", postUrn ?? "unknown"));
+
+                var filterRequest = BuildMultiFilterRequest(feedConfig);
+                aiFilterScores = await aiService.EvaluatePostMultiFilterAsync(
+                    postText,
+                    filterRequest,
+                    cancellationToken);
+
+                logger.LogInformationEvent("linkedin-feed", "ai_multi_filtering_result",
+                    ("Index", i),
+                    ("GeneralScore", aiFilterScores.GeneralScore?.ToString() ?? "null"),
+                    ("LikeScore", aiFilterScores.LikeScore?.ToString() ?? "null"),
+                    ("CommentScore", aiFilterScores.CommentScore?.ToString() ?? "null"),
+                    ("ShareScore", aiFilterScores.ShareScore?.ToString() ?? "null"),
+                    ("ShareWithCommentScore", aiFilterScores.ShareWithCommentScore?.ToString() ?? "null"),
+                    ("Threshold", feedConfig.AiFilteringThreshold));
+
+                // Check general filter - if enabled and fails, skip the entire post
+                if (feedConfig.AiFilteringEnabled &&
+                    !string.IsNullOrWhiteSpace(feedConfig.AiFilteringInstructions) &&
+                    aiFilterScores.GeneralScore.HasValue &&
+                    aiFilterScores.GeneralScore.Value < feedConfig.AiFilteringThreshold)
+                {
+                    logger.LogInformationEvent("linkedin-feed", "post_filtered_by_ai",
+                        ("Index", i),
+                        ("GeneralScore", aiFilterScores.GeneralScore.Value),
+                        ("Threshold", feedConfig.AiFilteringThreshold));
+
+                    await SaveSkippedPostAsync(
+                        postUrn, postText, process.Id, feedConfig.ConfigurationId,
+                        LinkedInProcessedFeedPostStatus.FilteredByAi,
+                        processedPostActions, cancellationToken);
+
+                    stats.PostsFilteredByAi++;
+                    stats.PostsSkipped++;
+                    continue;
+                }
+            }
+
             stats.PostsMatched++;
             await PublishPostProcessingAsync(process, stats, postText);
 
-            var context = new FeedActionContext(page, i, postUrn, postText, process.Id, feedConfig);
+            // Generate AI comment if enabled and instructions are configured
+            string? aiGeneratedComment = null;
+            if (feedConfig.CommentEnabled && feedConfig.AiCommentEnabled &&
+                !string.IsNullOrWhiteSpace(feedConfig.AiCommentInstructions))
+            {
+                logger.LogInformationEvent("linkedin-feed", "ai_comment_generation_started",
+                    ("Index", i),
+                    ("PostUrn", postUrn ?? "unknown"));
+
+                try
+                {
+                    aiGeneratedComment = await aiService.GenerateCommentAsync(
+                        postText,
+                        feedConfig.AiCommentInstructions,
+                        cancellationToken);
+
+                    var commentPreview = aiGeneratedComment?.Length > 80
+                        ? aiGeneratedComment[..80] + "..."
+                        : aiGeneratedComment ?? "(empty)";
+
+                    logger.LogInformationEvent("linkedin-feed", "ai_comment_generated",
+                        ("Index", i),
+                        ("CommentLength", aiGeneratedComment?.Length ?? 0),
+                        ("CommentPreview", commentPreview));
+
+                    // Wait before commenting to simulate human reading the post and thinking
+                    await page.WaitAsync(BeforeCommentDelayMs, cancellationToken);
+                }
+                catch (Exception ex)
+                {
+                    logger.LogErrorEvent(ex, "linkedin-feed", "ai_comment_generation_failed",
+                        ("Index", i),
+                        ("PostUrn", postUrn ?? "unknown"),
+                        ("Error", ex.Message));
+                    // Continue without AI comment - will use templates or require approval
+                }
+            }
+
+            var context = new FeedActionContext(page, i, postUrn, postText, process.Id, feedConfig, aiGeneratedComment, aiFilterScores);
             var results = await actionHandler.ExecuteActionsAsync(context, cancellationToken);
 
             UpdateStatsFromResults(stats, results);
@@ -303,20 +424,44 @@ public class LinkedInFeedConfigurationExecutor(
         return expanded;
     }
 
-    private static bool IsAlreadyProcessed(string? postUrn, HashSet<string> processedPostHashes)
+    private static HashSet<LinkedInFeedActionType> GetEnabledActionTypes(LinkedInFeedConfiguration config)
     {
-        if (string.IsNullOrEmpty(postUrn)) return false;
-        var hash = LinkedInProcessedFeedPost.ComputePostUrnHash(postUrn);
-        return processedPostHashes.Contains(hash);
+        var enabled = new HashSet<LinkedInFeedActionType>();
+
+        if (config.LikeEnabled)
+            enabled.Add(LinkedInFeedActionType.Like);
+        if (config.CommentEnabled)
+            enabled.Add(LinkedInFeedActionType.Comment);
+        if (config.ShareEnabled)
+            enabled.Add(LinkedInFeedActionType.Repost);
+        if (config.ShareWithCommentEnabled)
+            enabled.Add(LinkedInFeedActionType.RepostWithComment);
+
+        return enabled;
     }
 
-    private static void TrackProcessedPost(string? postUrn, HashSet<string> processedPostHashes)
+    private static bool ShouldSkipPost(
+        string? postUrn,
+        Dictionary<string, HashSet<LinkedInFeedActionType>> processedPostActions,
+        HashSet<LinkedInFeedActionType> enabledActionTypes)
     {
-        if (!string.IsNullOrEmpty(postUrn))
-        {
-            var hash = LinkedInProcessedFeedPost.ComputePostUrnHash(postUrn);
-            processedPostHashes.Add(hash);
-        }
+        if (string.IsNullOrEmpty(postUrn)) return false;
+
+        var hash = LinkedInProcessedFeedPost.ComputePostUrnHash(postUrn);
+
+        if (!processedPostActions.TryGetValue(hash, out var completedActions))
+            return false; // Post not processed at all
+
+        // If post was previously skipped (filtered), skip it again
+        if (completedActions.Contains(LinkedInFeedActionType.Skipped))
+            return true;
+
+        // If no enabled actions, nothing to do
+        if (enabledActionTypes.Count == 0)
+            return true;
+
+        // Check if ALL enabled actions have been completed for this post
+        return enabledActionTypes.All(action => completedActions.Contains(action));
     }
 
     private async Task<string?> GetPostTextAsync(BrowserPage page, int index, CancellationToken cancellationToken)
@@ -455,17 +600,24 @@ public class LinkedInFeedConfigurationExecutor(
             ProcessedAt: DateTime.UtcNow);
     }
 
-    private static string GenerateSummary(FeedProcessingStats stats) =>
-        $"Feed navigation completed. " +
-        $"Posts: {stats.PostsProcessed} processed, {stats.PostsMatched} matched filters, {stats.PostsSkipped} skipped. " +
-        $"Actions: {stats.LikesCount} likes, {stats.CommentsCount} comments, {stats.SharesCount} shares. " +
-        $"Pending approval: {stats.ApprovalsCount}.";
+    private static string GenerateSummary(FeedProcessingStats stats)
+    {
+        var aiFilteredInfo = stats.PostsFilteredByAi > 0
+            ? $" (AI filtered: {stats.PostsFilteredByAi})"
+            : "";
+
+        return $"Feed navigation completed. " +
+               $"Posts: {stats.PostsProcessed} processed, {stats.PostsMatched} matched filters, {stats.PostsSkipped} skipped{aiFilteredInfo}. " +
+               $"Actions: {stats.LikesCount} likes, {stats.CommentsCount} comments, {stats.SharesCount} shares. " +
+               $"Pending approval: {stats.ApprovalsCount}.";
+    }
 
     private void LogExecutionComplete(FeedProcessingStats stats, LinkedInFeedConfiguration feedConfig) =>
         logger.LogInformationEvent("linkedin-feed", "execution_completed",
             ("PostsProcessed", stats.PostsProcessed),
             ("PostsMatched", stats.PostsMatched),
             ("PostsSkipped", stats.PostsSkipped),
+            ("PostsFilteredByAi", stats.PostsFilteredByAi),
             ("LikesCount", stats.LikesCount),
             ("CommentsCount", stats.CommentsCount),
             ("SharesCount", stats.SharesCount),
@@ -503,6 +655,72 @@ public class LinkedInFeedConfigurationExecutor(
         return cleaned.Length > maxLength ? cleaned[..maxLength] : cleaned;
     }
 
+    private async Task SaveSkippedPostAsync(
+        string? postUrn,
+        string? postText,
+        Guid processId,
+        Guid configurationId,
+        LinkedInProcessedFeedPostStatus status,
+        Dictionary<string, HashSet<LinkedInFeedActionType>> processedPostActions,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrEmpty(postUrn)) return;
+
+        var hash = LinkedInProcessedFeedPost.ComputePostUrnHash(postUrn);
+
+        // Track in memory for this session
+        if (!processedPostActions.TryGetValue(hash, out var actions))
+        {
+            actions = [];
+            processedPostActions[hash] = actions;
+        }
+        actions.Add(LinkedInFeedActionType.Skipped);
+
+        // Save to database
+        var postTextPreview = postText?.Length > 200 ? postText[..200] : postText;
+
+        var skippedPost = new LinkedInProcessedFeedPost
+        {
+            Id = Guid.NewGuid(),
+            PostUrn = postUrn,
+            PostUrnHash = hash,
+            PostTextPreview = postTextPreview,
+            ActionType = LinkedInFeedActionType.Skipped,
+            Status = status,
+            ProcessId = processId,
+            ConfigurationId = configurationId,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        dbContext.LinkedInProcessedFeedPosts.Add(skippedPost);
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        logger.LogInformationEvent("linkedin-feed", "skipped_post_saved",
+            ("PostUrn", postUrn),
+            ("Status", status.ToString()));
+    }
+
+    /// <summary>
+    /// Determines if any AI filtering should be run based on configuration.
+    /// </summary>
+    private static bool ShouldRunAiFiltering(LinkedInFeedConfiguration config) =>
+        (config.AiFilteringEnabled && !string.IsNullOrWhiteSpace(config.AiFilteringInstructions)) ||
+        (config.AiFilteringLikeEnabled && !string.IsNullOrWhiteSpace(config.AiFilteringLikeInstructions)) ||
+        (config.AiFilteringCommentEnabled && !string.IsNullOrWhiteSpace(config.AiFilteringCommentInstructions)) ||
+        (config.AiFilteringShareEnabled && !string.IsNullOrWhiteSpace(config.AiFilteringShareInstructions)) ||
+        (config.AiFilteringShareWithCommentEnabled && !string.IsNullOrWhiteSpace(config.AiFilteringShareWithCommentInstructions));
+
+    /// <summary>
+    /// Builds the multi-filter request based on enabled filters and their instructions.
+    /// </summary>
+    private static MultiFilterRequest BuildMultiFilterRequest(LinkedInFeedConfiguration config) =>
+        new(
+            config.AiFilteringEnabled ? config.AiFilteringInstructions : null,
+            config.AiFilteringLikeEnabled ? config.AiFilteringLikeInstructions : null,
+            config.AiFilteringCommentEnabled ? config.AiFilteringCommentInstructions : null,
+            config.AiFilteringShareEnabled ? config.AiFilteringShareInstructions : null,
+            config.AiFilteringShareWithCommentEnabled ? config.AiFilteringShareWithCommentInstructions : null);
+
     private record KeywordMatchResult(bool Matches, string Reason, string? MatchedKeyword);
 }
 
@@ -514,6 +732,7 @@ internal class FeedProcessingStats
     public int PostsProcessed { get; set; }
     public int PostsMatched { get; set; }
     public int PostsSkipped { get; set; }
+    public int PostsFilteredByAi { get; set; }
     public int LikesCount { get; set; }
     public int CommentsCount { get; set; }
     public int SharesCount { get; set; }

@@ -44,6 +44,11 @@ public interface IBrowserPage : IAsyncDisposable
     Task SelectOptionInsideNthAsync(string parentSelector, int parentIndex, string childSelector, string value, CancellationToken cancellationToken = default);
     Task ClickInsideNthAsync(string parentSelector, int parentIndex, string childSelector, CancellationToken cancellationToken = default);
 
+    // First element inside Nth parent - for when multiple matches exist within the parent
+    Task FillFirstInsideNthAsync(string parentSelector, int parentIndex, string childSelector, string value, CancellationToken cancellationToken = default);
+    Task ClickFirstInsideNthAsync(string parentSelector, int parentIndex, string childSelector, CancellationToken cancellationToken = default);
+    Task<bool> IsVisibleFirstInsideNthAsync(string parentSelector, int parentIndex, string childSelector, CancellationToken cancellationToken = default);
+
     // JavaScript evaluation
     Task<T> EvaluateAsync<T>(string expression, CancellationToken cancellationToken = default);
     Task EvaluateAsync(string expression, CancellationToken cancellationToken = default);
@@ -141,6 +146,15 @@ public class BrowserPage(IBrowserPage page) : IAsyncDisposable
 
     public Task ClickInsideNthAsync(string parentSelector, int parentIndex, string childSelector, CancellationToken cancellationToken = default) =>
         page.ClickInsideNthAsync(parentSelector, parentIndex, childSelector, cancellationToken);
+
+    public Task FillFirstInsideNthAsync(string parentSelector, int parentIndex, string childSelector, string value, CancellationToken cancellationToken = default) =>
+        page.FillFirstInsideNthAsync(parentSelector, parentIndex, childSelector, value, cancellationToken);
+
+    public Task ClickFirstInsideNthAsync(string parentSelector, int parentIndex, string childSelector, CancellationToken cancellationToken = default) =>
+        page.ClickFirstInsideNthAsync(parentSelector, parentIndex, childSelector, cancellationToken);
+
+    public Task<bool> IsVisibleFirstInsideNthAsync(string parentSelector, int parentIndex, string childSelector, CancellationToken cancellationToken = default) =>
+        page.IsVisibleFirstInsideNthAsync(parentSelector, parentIndex, childSelector, cancellationToken);
 
     public Task<T> EvaluateAsync<T>(string expression, CancellationToken cancellationToken = default) =>
         page.EvaluateAsync<T>(expression, cancellationToken);

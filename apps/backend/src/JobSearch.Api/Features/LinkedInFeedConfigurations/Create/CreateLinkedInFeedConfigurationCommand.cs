@@ -20,10 +20,22 @@ public record CreateLinkedInFeedConfigurationCommand(
     int MaxCommentsPerSession = 5,
     int MaxSharesPerSession = 3,
     int MaxPostsToProcess = 100,
+    string? CustomSearchUrl = null,
     List<string>? CommentTemplates = null,
     List<string>? ShareWithCommentTemplates = null,
+    // General AI Filtering
     bool AiFilteringEnabled = false,
     string? AiFilteringInstructions = null,
     int AiFilteringThreshold = 70,
+    // Per-action AI Filtering
+    bool AiFilteringLikeEnabled = false,
+    string? AiFilteringLikeInstructions = null,
+    bool AiFilteringCommentEnabled = false,
+    string? AiFilteringCommentInstructions = null,
+    bool AiFilteringShareEnabled = false,
+    string? AiFilteringShareInstructions = null,
+    bool AiFilteringShareWithCommentEnabled = false,
+    string? AiFilteringShareWithCommentInstructions = null,
+    // AI Comment generation
     bool AiCommentEnabled = false,
     string? AiCommentInstructions = null) : IRequest<IResult>;

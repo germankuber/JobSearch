@@ -20,11 +20,23 @@ public record CreateLinkedInFeedConfigurationResponse(
     int MaxCommentsPerSession,
     int MaxSharesPerSession,
     int MaxPostsToProcess,
+    string? CustomSearchUrl,
     List<string> CommentTemplates,
     List<string> ShareWithCommentTemplates,
+    // General AI Filtering
     bool AiFilteringEnabled,
     string? AiFilteringInstructions,
     int AiFilteringThreshold,
+    // Per-action AI Filtering
+    bool AiFilteringLikeEnabled,
+    string? AiFilteringLikeInstructions,
+    bool AiFilteringCommentEnabled,
+    string? AiFilteringCommentInstructions,
+    bool AiFilteringShareEnabled,
+    string? AiFilteringShareInstructions,
+    bool AiFilteringShareWithCommentEnabled,
+    string? AiFilteringShareWithCommentInstructions,
+    // AI Comment generation
     bool AiCommentEnabled,
     string? AiCommentInstructions,
     DateTime CreatedAt);

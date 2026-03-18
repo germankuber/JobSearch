@@ -234,10 +234,34 @@ namespace JobSearch.Data.Migrations
                     b.Property<string>("AiCommentInstructions")
                         .HasColumnType("text");
 
+                    b.Property<bool>("AiFilteringCommentEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("AiFilteringCommentInstructions")
+                        .HasColumnType("text");
+
                     b.Property<bool>("AiFilteringEnabled")
                         .HasColumnType("boolean");
 
                     b.Property<string>("AiFilteringInstructions")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("AiFilteringLikeEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("AiFilteringLikeInstructions")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("AiFilteringShareEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("AiFilteringShareInstructions")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("AiFilteringShareWithCommentEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("AiFilteringShareWithCommentInstructions")
                         .HasColumnType("text");
 
                     b.Property<int>("AiFilteringThreshold")
@@ -257,6 +281,9 @@ namespace JobSearch.Data.Migrations
 
                     b.Property<Guid>("ConfigurationId")
                         .HasColumnType("uuid");
+
+                    b.Property<string>("CustomSearchUrl")
+                        .HasColumnType("text");
 
                     b.PrimitiveCollection<List<string>>("ExcludeKeywords")
                         .IsRequired()

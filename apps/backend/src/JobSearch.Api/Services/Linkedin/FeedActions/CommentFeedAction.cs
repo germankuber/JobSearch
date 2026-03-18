@@ -33,17 +33,21 @@ public class CommentFeedAction(IStructuredLogger<CommentFeedAction> logger) : IF
     {
         var mode = GetMode(context.Config);
 
-        // If no templates configured, always require approval
-        if (context.Config.CommentTemplates.Count == 0)
+        // Check if we have a comment to post (AI generated or templates)
+        var hasAiComment = !string.IsNullOrWhiteSpace(context.AiGeneratedComment);
+        var hasTemplates = context.Config.CommentTemplates.Count > 0;
+
+        // If no AI comment and no templates configured, require approval
+        if (!hasAiComment && !hasTemplates)
         {
-            logger.LogInformationEvent("feed-action", "comment_no_templates",
+            logger.LogInformationEvent("feed-action", "comment_no_content",
                 ("PostIndex", context.PostIndex),
                 ("PostUrn", context.PostUrn ?? "unknown"));
 
             return new FeedActionResult(
                 Success: true,
                 ActionName: Name,
-                Message: "Post saved for approval (no comment templates configured)",
+                Message: "Post saved for approval (no AI comment or templates configured)",
                 RequiresApproval: true);
         }
 
@@ -64,26 +68,50 @@ public class CommentFeedAction(IStructuredLogger<CommentFeedAction> logger) : IF
         {
             logger.LogInformationEvent("feed-action", "attempting_comment",
                 ("PostIndex", context.PostIndex),
-                ("PostUrn", context.PostUrn ?? "unknown"));
+                ("PostUrn", context.PostUrn ?? "unknown"),
+                ("HasAiComment", !string.IsNullOrWhiteSpace(context.AiGeneratedComment)));
 
             // Step 1: Click the comment button to open comment section
+            logger.LogInformationEvent("feed-action", "clicking_comment_button",
+                ("PostIndex", context.PostIndex),
+                ("Selector", LinkedInFeedSelectors.Comment.Button));
+
             await context.Page.ClickInsideNthAsync(
                 LinkedInFeedSelectors.Feed.Post,
                 context.PostIndex,
                 LinkedInFeedSelectors.Comment.Button,
                 cancellationToken);
 
-            await context.Page.WaitAsync(800, cancellationToken);
+            // Wait longer for comment section to load
+            await context.Page.WaitAsync(1500, cancellationToken);
 
-            // Step 2: Wait for comment box to appear
-            var commentBoxVisible = await context.Page.IsVisibleAsync(
+            // Step 2: Wait for comment box to appear (scoped to the specific post)
+            logger.LogInformationEvent("feed-action", "checking_comment_box",
+                ("PostIndex", context.PostIndex),
+                ("TextAreaSelector", LinkedInFeedSelectors.Comment.TextArea));
+
+            var commentBoxVisible = await context.Page.IsVisibleFirstInsideNthAsync(
+                LinkedInFeedSelectors.Feed.Post,
+                context.PostIndex,
                 LinkedInFeedSelectors.Comment.TextArea,
                 cancellationToken);
 
             if (!commentBoxVisible)
             {
+                // Try waiting a bit more
+                await context.Page.WaitAsync(1000, cancellationToken);
+                commentBoxVisible = await context.Page.IsVisibleFirstInsideNthAsync(
+                    LinkedInFeedSelectors.Feed.Post,
+                    context.PostIndex,
+                    LinkedInFeedSelectors.Comment.TextArea,
+                    cancellationToken);
+            }
+
+            if (!commentBoxVisible)
+            {
                 logger.LogWarningEvent("feed-action", "comment_box_not_visible",
-                    ("PostIndex", context.PostIndex));
+                    ("PostIndex", context.PostIndex),
+                    ("TextAreaSelector", LinkedInFeedSelectors.Comment.TextArea));
 
                 return new FeedActionResult(
                     Success: false,
@@ -91,23 +119,37 @@ public class CommentFeedAction(IStructuredLogger<CommentFeedAction> logger) : IF
                     Error: "Comment box did not appear");
             }
 
-            // Step 3: Get comment template (rotate through templates)
-            var template = GetNextTemplate(context.Config);
+            // Step 3: Get comment text (prefer AI generated, fallback to templates)
+            var commentText = !string.IsNullOrWhiteSpace(context.AiGeneratedComment)
+                ? context.AiGeneratedComment
+                : GetNextTemplate(context.Config);
+
+            var commentSource = !string.IsNullOrWhiteSpace(context.AiGeneratedComment) ? "AI" : "Template";
 
             logger.LogInformationEvent("feed-action", "filling_comment",
                 ("PostIndex", context.PostIndex),
-                ("Template", template.Length > 50 ? template[..50] + "..." : template));
+                ("Source", commentSource),
+                ("Comment", commentText.Length > 50 ? commentText[..50] + "..." : commentText));
 
-            // Step 4: Fill the comment text area
-            await context.Page.FillAsync(
+            // Step 4: Fill the comment text area (scoped to the specific post, using First to handle multiple editors)
+            await context.Page.FillFirstInsideNthAsync(
+                LinkedInFeedSelectors.Feed.Post,
+                context.PostIndex,
                 LinkedInFeedSelectors.Comment.TextArea,
-                template,
+                commentText,
                 cancellationToken);
 
             await context.Page.WaitAsync(500, cancellationToken);
 
-            // Step 5: Click the submit button
-            await context.Page.ClickAsync(
+            // Step 5: Click the submit button to post the comment (scoped to the specific post)
+            logger.LogInformationEvent("feed-action", "submitting_comment",
+                ("PostIndex", context.PostIndex),
+                ("Method", "ClickSubmitButton"),
+                ("Selector", LinkedInFeedSelectors.Comment.SubmitButton));
+
+            await context.Page.ClickFirstInsideNthAsync(
+                LinkedInFeedSelectors.Feed.Post,
+                context.PostIndex,
                 LinkedInFeedSelectors.Comment.SubmitButton,
                 cancellationToken);
 

@@ -18,6 +18,13 @@ public class UpdateLinkedInFeedConfigurationHandler(ApplicationDbContext dbConte
             return Results.NotFound();
         }
 
+        // Validate CustomSearchUrl if provided
+        if (!string.IsNullOrWhiteSpace(request.CustomSearchUrl) &&
+            !request.CustomSearchUrl.Contains("linkedin", StringComparison.OrdinalIgnoreCase))
+        {
+            return Results.BadRequest("CustomSearchUrl must be a LinkedIn URL (must contain 'linkedin')");
+        }
+
         configuration.Name = request.Name;
         configuration.Description = request.Description;
 
@@ -36,11 +43,20 @@ public class UpdateLinkedInFeedConfigurationHandler(ApplicationDbContext dbConte
         feedConfig.MaxCommentsPerSession = request.MaxCommentsPerSession;
         feedConfig.MaxSharesPerSession = request.MaxSharesPerSession;
         feedConfig.MaxPostsToProcess = request.MaxPostsToProcess;
+        feedConfig.CustomSearchUrl = request.CustomSearchUrl;
         feedConfig.CommentTemplates = request.CommentTemplates ?? [];
         feedConfig.ShareWithCommentTemplates = request.ShareWithCommentTemplates ?? [];
         feedConfig.AiFilteringEnabled = request.AiFilteringEnabled;
         feedConfig.AiFilteringInstructions = request.AiFilteringInstructions;
         feedConfig.AiFilteringThreshold = request.AiFilteringThreshold;
+        feedConfig.AiFilteringLikeEnabled = request.AiFilteringLikeEnabled;
+        feedConfig.AiFilteringLikeInstructions = request.AiFilteringLikeInstructions;
+        feedConfig.AiFilteringCommentEnabled = request.AiFilteringCommentEnabled;
+        feedConfig.AiFilteringCommentInstructions = request.AiFilteringCommentInstructions;
+        feedConfig.AiFilteringShareEnabled = request.AiFilteringShareEnabled;
+        feedConfig.AiFilteringShareInstructions = request.AiFilteringShareInstructions;
+        feedConfig.AiFilteringShareWithCommentEnabled = request.AiFilteringShareWithCommentEnabled;
+        feedConfig.AiFilteringShareWithCommentInstructions = request.AiFilteringShareWithCommentInstructions;
         feedConfig.AiCommentEnabled = request.AiCommentEnabled;
         feedConfig.AiCommentInstructions = request.AiCommentInstructions;
 
@@ -64,11 +80,20 @@ public class UpdateLinkedInFeedConfigurationHandler(ApplicationDbContext dbConte
             feedConfig.MaxCommentsPerSession,
             feedConfig.MaxSharesPerSession,
             feedConfig.MaxPostsToProcess,
+            feedConfig.CustomSearchUrl,
             feedConfig.CommentTemplates,
             feedConfig.ShareWithCommentTemplates,
             feedConfig.AiFilteringEnabled,
             feedConfig.AiFilteringInstructions,
             feedConfig.AiFilteringThreshold,
+            feedConfig.AiFilteringLikeEnabled,
+            feedConfig.AiFilteringLikeInstructions,
+            feedConfig.AiFilteringCommentEnabled,
+            feedConfig.AiFilteringCommentInstructions,
+            feedConfig.AiFilteringShareEnabled,
+            feedConfig.AiFilteringShareInstructions,
+            feedConfig.AiFilteringShareWithCommentEnabled,
+            feedConfig.AiFilteringShareWithCommentInstructions,
             feedConfig.AiCommentEnabled,
             feedConfig.AiCommentInstructions,
             configuration.CreatedAt);

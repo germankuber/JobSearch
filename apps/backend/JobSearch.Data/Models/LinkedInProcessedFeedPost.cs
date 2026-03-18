@@ -64,7 +64,12 @@ public enum LinkedInFeedActionType
     Like,
     Comment,
     Repost,
-    RepostWithComment
+    RepostWithComment,
+    /// <summary>
+    /// Post was evaluated but skipped (filtered by keywords, AI, or empty text).
+    /// Used to avoid re-processing the same post.
+    /// </summary>
+    Skipped
 }
 
 public enum LinkedInProcessedFeedPostStatus
@@ -72,5 +77,11 @@ public enum LinkedInProcessedFeedPostStatus
     Executed,
     PendingApproval,
     Approved,
-    Rejected
+    Rejected,
+    /// <summary>Post had no text content.</summary>
+    EmptyText,
+    /// <summary>Post didn't match include keywords or matched exclude keywords.</summary>
+    FilteredByKeywords,
+    /// <summary>Post was filtered by AI (relevance below threshold).</summary>
+    FilteredByAi
 }

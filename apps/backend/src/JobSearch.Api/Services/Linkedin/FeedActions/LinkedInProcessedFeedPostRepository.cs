@@ -1,3 +1,4 @@
+using System.Text;
 using JobSearch.Data;
 using JobSearch.Data.Models;
 using Microsoft.EntityFrameworkCore;
@@ -34,6 +35,7 @@ public class LinkedInProcessedFeedPostRepository(ApplicationDbContext dbContext)
         CancellationToken cancellationToken)
     {
         var hash = LinkedInProcessedFeedPost.ComputePostUrnHash(postUrn);
+        var sanitizedPreview = SanitizeForDatabase(postTextPreview);
 
         var existing = await dbContext.LinkedInProcessedFeedPosts
             .FirstOrDefaultAsync(p =>
@@ -46,9 +48,9 @@ public class LinkedInProcessedFeedPostRepository(ApplicationDbContext dbContext)
         {
             existing.Status = status;
             existing.ProcessId = processId;
-            if (!string.IsNullOrEmpty(postTextPreview))
+            if (!string.IsNullOrEmpty(sanitizedPreview))
             {
-                existing.PostTextPreview = postTextPreview;
+                existing.PostTextPreview = sanitizedPreview;
             }
         }
         else
@@ -58,7 +60,7 @@ public class LinkedInProcessedFeedPostRepository(ApplicationDbContext dbContext)
                 Id = Guid.NewGuid(),
                 PostUrn = postUrn,
                 PostUrnHash = hash,
-                PostTextPreview = postTextPreview?.Length > 200 ? postTextPreview[..200] : postTextPreview,
+                PostTextPreview = sanitizedPreview?.Length > 200 ? sanitizedPreview[..200] : sanitizedPreview,
                 ProcessId = processId,
                 ConfigurationId = configurationId,
                 ActionType = actionType,
@@ -94,4 +96,32 @@ public class LinkedInProcessedFeedPostRepository(ApplicationDbContext dbContext)
                 p.ConfigurationId == configurationId &&
                 p.ActionType == actionType,
                 cancellationToken);
+
+    /// <summary>
+    /// Removes emojis and other problematic Unicode characters that can't be encoded by Npgsql.
+    /// </summary>
+    private static string? SanitizeForDatabase(string? text)
+    {
+        if (string.IsNullOrEmpty(text))
+            return text;
+
+        // Remove surrogate pairs (emojis and other characters outside BMP)
+        var sb = new StringBuilder();
+        for (var i = 0; i < text.Length; i++)
+        {
+            var c = text[i];
+            if (char.IsSurrogate(c))
+            {
+                // Skip surrogate pairs (high + low surrogate)
+                if (char.IsHighSurrogate(c) && i + 1 < text.Length && char.IsLowSurrogate(text[i + 1]))
+                {
+                    i++; // Skip the low surrogate too
+                }
+                continue;
+            }
+            sb.Append(c);
+        }
+
+        return sb.ToString();
+    }
 }

@@ -2820,11 +2820,20 @@ export class CreateLinkedInFeedConfigurationResponse implements ICreateLinkedInF
     maxCommentsPerSession?: number;
     maxSharesPerSession?: number;
     maxPostsToProcess?: number;
+    customSearchUrl?: string | undefined;
     commentTemplates?: string[];
     shareWithCommentTemplates?: string[];
     aiFilteringEnabled?: boolean;
     aiFilteringInstructions?: string | undefined;
     aiFilteringThreshold?: number;
+    aiFilteringLikeEnabled?: boolean;
+    aiFilteringLikeInstructions?: string | undefined;
+    aiFilteringCommentEnabled?: boolean;
+    aiFilteringCommentInstructions?: string | undefined;
+    aiFilteringShareEnabled?: boolean;
+    aiFilteringShareInstructions?: string | undefined;
+    aiFilteringShareWithCommentEnabled?: boolean;
+    aiFilteringShareWithCommentInstructions?: string | undefined;
     aiCommentEnabled?: boolean;
     aiCommentInstructions?: string | undefined;
     createdAt?: Date;
@@ -2865,6 +2874,7 @@ export class CreateLinkedInFeedConfigurationResponse implements ICreateLinkedInF
             this.maxCommentsPerSession = _data["maxCommentsPerSession"];
             this.maxSharesPerSession = _data["maxSharesPerSession"];
             this.maxPostsToProcess = _data["maxPostsToProcess"];
+            this.customSearchUrl = _data["customSearchUrl"];
             if (Array.isArray(_data["commentTemplates"])) {
                 this.commentTemplates = [] as any;
                 for (let item of _data["commentTemplates"])
@@ -2878,6 +2888,14 @@ export class CreateLinkedInFeedConfigurationResponse implements ICreateLinkedInF
             this.aiFilteringEnabled = _data["aiFilteringEnabled"];
             this.aiFilteringInstructions = _data["aiFilteringInstructions"];
             this.aiFilteringThreshold = _data["aiFilteringThreshold"];
+            this.aiFilteringLikeEnabled = _data["aiFilteringLikeEnabled"];
+            this.aiFilteringLikeInstructions = _data["aiFilteringLikeInstructions"];
+            this.aiFilteringCommentEnabled = _data["aiFilteringCommentEnabled"];
+            this.aiFilteringCommentInstructions = _data["aiFilteringCommentInstructions"];
+            this.aiFilteringShareEnabled = _data["aiFilteringShareEnabled"];
+            this.aiFilteringShareInstructions = _data["aiFilteringShareInstructions"];
+            this.aiFilteringShareWithCommentEnabled = _data["aiFilteringShareWithCommentEnabled"];
+            this.aiFilteringShareWithCommentInstructions = _data["aiFilteringShareWithCommentInstructions"];
             this.aiCommentEnabled = _data["aiCommentEnabled"];
             this.aiCommentInstructions = _data["aiCommentInstructions"];
             this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : <any>undefined;
@@ -2918,6 +2936,7 @@ export class CreateLinkedInFeedConfigurationResponse implements ICreateLinkedInF
         data["maxCommentsPerSession"] = this.maxCommentsPerSession;
         data["maxSharesPerSession"] = this.maxSharesPerSession;
         data["maxPostsToProcess"] = this.maxPostsToProcess;
+        data["customSearchUrl"] = this.customSearchUrl;
         if (Array.isArray(this.commentTemplates)) {
             data["commentTemplates"] = [];
             for (let item of this.commentTemplates)
@@ -2931,6 +2950,14 @@ export class CreateLinkedInFeedConfigurationResponse implements ICreateLinkedInF
         data["aiFilteringEnabled"] = this.aiFilteringEnabled;
         data["aiFilteringInstructions"] = this.aiFilteringInstructions;
         data["aiFilteringThreshold"] = this.aiFilteringThreshold;
+        data["aiFilteringLikeEnabled"] = this.aiFilteringLikeEnabled;
+        data["aiFilteringLikeInstructions"] = this.aiFilteringLikeInstructions;
+        data["aiFilteringCommentEnabled"] = this.aiFilteringCommentEnabled;
+        data["aiFilteringCommentInstructions"] = this.aiFilteringCommentInstructions;
+        data["aiFilteringShareEnabled"] = this.aiFilteringShareEnabled;
+        data["aiFilteringShareInstructions"] = this.aiFilteringShareInstructions;
+        data["aiFilteringShareWithCommentEnabled"] = this.aiFilteringShareWithCommentEnabled;
+        data["aiFilteringShareWithCommentInstructions"] = this.aiFilteringShareWithCommentInstructions;
         data["aiCommentEnabled"] = this.aiCommentEnabled;
         data["aiCommentInstructions"] = this.aiCommentInstructions;
         data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : <any>undefined;
@@ -2956,11 +2983,20 @@ export interface ICreateLinkedInFeedConfigurationResponse {
     maxCommentsPerSession?: number;
     maxSharesPerSession?: number;
     maxPostsToProcess?: number;
+    customSearchUrl?: string | undefined;
     commentTemplates?: string[];
     shareWithCommentTemplates?: string[];
     aiFilteringEnabled?: boolean;
     aiFilteringInstructions?: string | undefined;
     aiFilteringThreshold?: number;
+    aiFilteringLikeEnabled?: boolean;
+    aiFilteringLikeInstructions?: string | undefined;
+    aiFilteringCommentEnabled?: boolean;
+    aiFilteringCommentInstructions?: string | undefined;
+    aiFilteringShareEnabled?: boolean;
+    aiFilteringShareInstructions?: string | undefined;
+    aiFilteringShareWithCommentEnabled?: boolean;
+    aiFilteringShareWithCommentInstructions?: string | undefined;
     aiCommentEnabled?: boolean;
     aiCommentInstructions?: string | undefined;
     createdAt?: Date;
@@ -2988,11 +3024,20 @@ export class CreateLinkedInFeedConfigurationCommand implements ICreateLinkedInFe
     maxCommentsPerSession?: number;
     maxSharesPerSession?: number;
     maxPostsToProcess?: number;
+    customSearchUrl?: string | undefined;
     commentTemplates?: string[] | undefined;
     shareWithCommentTemplates?: string[] | undefined;
     aiFilteringEnabled?: boolean;
     aiFilteringInstructions?: string | undefined;
     aiFilteringThreshold?: number;
+    aiFilteringLikeEnabled?: boolean;
+    aiFilteringLikeInstructions?: string | undefined;
+    aiFilteringCommentEnabled?: boolean;
+    aiFilteringCommentInstructions?: string | undefined;
+    aiFilteringShareEnabled?: boolean;
+    aiFilteringShareInstructions?: string | undefined;
+    aiFilteringShareWithCommentEnabled?: boolean;
+    aiFilteringShareWithCommentInstructions?: string | undefined;
     aiCommentEnabled?: boolean;
     aiCommentInstructions?: string | undefined;
 
@@ -3031,6 +3076,7 @@ export class CreateLinkedInFeedConfigurationCommand implements ICreateLinkedInFe
             this.maxCommentsPerSession = _data["maxCommentsPerSession"];
             this.maxSharesPerSession = _data["maxSharesPerSession"];
             this.maxPostsToProcess = _data["maxPostsToProcess"];
+            this.customSearchUrl = _data["customSearchUrl"];
             if (Array.isArray(_data["commentTemplates"])) {
                 this.commentTemplates = [] as any;
                 for (let item of _data["commentTemplates"])
@@ -3044,6 +3090,14 @@ export class CreateLinkedInFeedConfigurationCommand implements ICreateLinkedInFe
             this.aiFilteringEnabled = _data["aiFilteringEnabled"];
             this.aiFilteringInstructions = _data["aiFilteringInstructions"];
             this.aiFilteringThreshold = _data["aiFilteringThreshold"];
+            this.aiFilteringLikeEnabled = _data["aiFilteringLikeEnabled"];
+            this.aiFilteringLikeInstructions = _data["aiFilteringLikeInstructions"];
+            this.aiFilteringCommentEnabled = _data["aiFilteringCommentEnabled"];
+            this.aiFilteringCommentInstructions = _data["aiFilteringCommentInstructions"];
+            this.aiFilteringShareEnabled = _data["aiFilteringShareEnabled"];
+            this.aiFilteringShareInstructions = _data["aiFilteringShareInstructions"];
+            this.aiFilteringShareWithCommentEnabled = _data["aiFilteringShareWithCommentEnabled"];
+            this.aiFilteringShareWithCommentInstructions = _data["aiFilteringShareWithCommentInstructions"];
             this.aiCommentEnabled = _data["aiCommentEnabled"];
             this.aiCommentInstructions = _data["aiCommentInstructions"];
         }
@@ -3082,6 +3136,7 @@ export class CreateLinkedInFeedConfigurationCommand implements ICreateLinkedInFe
         data["maxCommentsPerSession"] = this.maxCommentsPerSession;
         data["maxSharesPerSession"] = this.maxSharesPerSession;
         data["maxPostsToProcess"] = this.maxPostsToProcess;
+        data["customSearchUrl"] = this.customSearchUrl;
         if (Array.isArray(this.commentTemplates)) {
             data["commentTemplates"] = [];
             for (let item of this.commentTemplates)
@@ -3095,6 +3150,14 @@ export class CreateLinkedInFeedConfigurationCommand implements ICreateLinkedInFe
         data["aiFilteringEnabled"] = this.aiFilteringEnabled;
         data["aiFilteringInstructions"] = this.aiFilteringInstructions;
         data["aiFilteringThreshold"] = this.aiFilteringThreshold;
+        data["aiFilteringLikeEnabled"] = this.aiFilteringLikeEnabled;
+        data["aiFilteringLikeInstructions"] = this.aiFilteringLikeInstructions;
+        data["aiFilteringCommentEnabled"] = this.aiFilteringCommentEnabled;
+        data["aiFilteringCommentInstructions"] = this.aiFilteringCommentInstructions;
+        data["aiFilteringShareEnabled"] = this.aiFilteringShareEnabled;
+        data["aiFilteringShareInstructions"] = this.aiFilteringShareInstructions;
+        data["aiFilteringShareWithCommentEnabled"] = this.aiFilteringShareWithCommentEnabled;
+        data["aiFilteringShareWithCommentInstructions"] = this.aiFilteringShareWithCommentInstructions;
         data["aiCommentEnabled"] = this.aiCommentEnabled;
         data["aiCommentInstructions"] = this.aiCommentInstructions;
         return data;
@@ -3118,11 +3181,20 @@ export interface ICreateLinkedInFeedConfigurationCommand {
     maxCommentsPerSession?: number;
     maxSharesPerSession?: number;
     maxPostsToProcess?: number;
+    customSearchUrl?: string | undefined;
     commentTemplates?: string[] | undefined;
     shareWithCommentTemplates?: string[] | undefined;
     aiFilteringEnabled?: boolean;
     aiFilteringInstructions?: string | undefined;
     aiFilteringThreshold?: number;
+    aiFilteringLikeEnabled?: boolean;
+    aiFilteringLikeInstructions?: string | undefined;
+    aiFilteringCommentEnabled?: boolean;
+    aiFilteringCommentInstructions?: string | undefined;
+    aiFilteringShareEnabled?: boolean;
+    aiFilteringShareInstructions?: string | undefined;
+    aiFilteringShareWithCommentEnabled?: boolean;
+    aiFilteringShareWithCommentInstructions?: string | undefined;
     aiCommentEnabled?: boolean;
     aiCommentInstructions?: string | undefined;
 }
@@ -3145,11 +3217,20 @@ export class GetLinkedInFeedConfigurationResponse implements IGetLinkedInFeedCon
     maxCommentsPerSession?: number;
     maxSharesPerSession?: number;
     maxPostsToProcess?: number;
+    customSearchUrl?: string | undefined;
     commentTemplates?: string[];
     shareWithCommentTemplates?: string[];
     aiFilteringEnabled?: boolean;
     aiFilteringInstructions?: string | undefined;
     aiFilteringThreshold?: number;
+    aiFilteringLikeEnabled?: boolean;
+    aiFilteringLikeInstructions?: string | undefined;
+    aiFilteringCommentEnabled?: boolean;
+    aiFilteringCommentInstructions?: string | undefined;
+    aiFilteringShareEnabled?: boolean;
+    aiFilteringShareInstructions?: string | undefined;
+    aiFilteringShareWithCommentEnabled?: boolean;
+    aiFilteringShareWithCommentInstructions?: string | undefined;
     aiCommentEnabled?: boolean;
     aiCommentInstructions?: string | undefined;
     createdAt?: Date;
@@ -3190,6 +3271,7 @@ export class GetLinkedInFeedConfigurationResponse implements IGetLinkedInFeedCon
             this.maxCommentsPerSession = _data["maxCommentsPerSession"];
             this.maxSharesPerSession = _data["maxSharesPerSession"];
             this.maxPostsToProcess = _data["maxPostsToProcess"];
+            this.customSearchUrl = _data["customSearchUrl"];
             if (Array.isArray(_data["commentTemplates"])) {
                 this.commentTemplates = [] as any;
                 for (let item of _data["commentTemplates"])
@@ -3203,6 +3285,14 @@ export class GetLinkedInFeedConfigurationResponse implements IGetLinkedInFeedCon
             this.aiFilteringEnabled = _data["aiFilteringEnabled"];
             this.aiFilteringInstructions = _data["aiFilteringInstructions"];
             this.aiFilteringThreshold = _data["aiFilteringThreshold"];
+            this.aiFilteringLikeEnabled = _data["aiFilteringLikeEnabled"];
+            this.aiFilteringLikeInstructions = _data["aiFilteringLikeInstructions"];
+            this.aiFilteringCommentEnabled = _data["aiFilteringCommentEnabled"];
+            this.aiFilteringCommentInstructions = _data["aiFilteringCommentInstructions"];
+            this.aiFilteringShareEnabled = _data["aiFilteringShareEnabled"];
+            this.aiFilteringShareInstructions = _data["aiFilteringShareInstructions"];
+            this.aiFilteringShareWithCommentEnabled = _data["aiFilteringShareWithCommentEnabled"];
+            this.aiFilteringShareWithCommentInstructions = _data["aiFilteringShareWithCommentInstructions"];
             this.aiCommentEnabled = _data["aiCommentEnabled"];
             this.aiCommentInstructions = _data["aiCommentInstructions"];
             this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : <any>undefined;
@@ -3243,6 +3333,7 @@ export class GetLinkedInFeedConfigurationResponse implements IGetLinkedInFeedCon
         data["maxCommentsPerSession"] = this.maxCommentsPerSession;
         data["maxSharesPerSession"] = this.maxSharesPerSession;
         data["maxPostsToProcess"] = this.maxPostsToProcess;
+        data["customSearchUrl"] = this.customSearchUrl;
         if (Array.isArray(this.commentTemplates)) {
             data["commentTemplates"] = [];
             for (let item of this.commentTemplates)
@@ -3256,6 +3347,14 @@ export class GetLinkedInFeedConfigurationResponse implements IGetLinkedInFeedCon
         data["aiFilteringEnabled"] = this.aiFilteringEnabled;
         data["aiFilteringInstructions"] = this.aiFilteringInstructions;
         data["aiFilteringThreshold"] = this.aiFilteringThreshold;
+        data["aiFilteringLikeEnabled"] = this.aiFilteringLikeEnabled;
+        data["aiFilteringLikeInstructions"] = this.aiFilteringLikeInstructions;
+        data["aiFilteringCommentEnabled"] = this.aiFilteringCommentEnabled;
+        data["aiFilteringCommentInstructions"] = this.aiFilteringCommentInstructions;
+        data["aiFilteringShareEnabled"] = this.aiFilteringShareEnabled;
+        data["aiFilteringShareInstructions"] = this.aiFilteringShareInstructions;
+        data["aiFilteringShareWithCommentEnabled"] = this.aiFilteringShareWithCommentEnabled;
+        data["aiFilteringShareWithCommentInstructions"] = this.aiFilteringShareWithCommentInstructions;
         data["aiCommentEnabled"] = this.aiCommentEnabled;
         data["aiCommentInstructions"] = this.aiCommentInstructions;
         data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : <any>undefined;
@@ -3281,11 +3380,20 @@ export interface IGetLinkedInFeedConfigurationResponse {
     maxCommentsPerSession?: number;
     maxSharesPerSession?: number;
     maxPostsToProcess?: number;
+    customSearchUrl?: string | undefined;
     commentTemplates?: string[];
     shareWithCommentTemplates?: string[];
     aiFilteringEnabled?: boolean;
     aiFilteringInstructions?: string | undefined;
     aiFilteringThreshold?: number;
+    aiFilteringLikeEnabled?: boolean;
+    aiFilteringLikeInstructions?: string | undefined;
+    aiFilteringCommentEnabled?: boolean;
+    aiFilteringCommentInstructions?: string | undefined;
+    aiFilteringShareEnabled?: boolean;
+    aiFilteringShareInstructions?: string | undefined;
+    aiFilteringShareWithCommentEnabled?: boolean;
+    aiFilteringShareWithCommentInstructions?: string | undefined;
     aiCommentEnabled?: boolean;
     aiCommentInstructions?: string | undefined;
     createdAt?: Date;
@@ -3309,11 +3417,20 @@ export class UpdateLinkedInFeedConfigurationResponse implements IUpdateLinkedInF
     maxCommentsPerSession?: number;
     maxSharesPerSession?: number;
     maxPostsToProcess?: number;
+    customSearchUrl?: string | undefined;
     commentTemplates?: string[];
     shareWithCommentTemplates?: string[];
     aiFilteringEnabled?: boolean;
     aiFilteringInstructions?: string | undefined;
     aiFilteringThreshold?: number;
+    aiFilteringLikeEnabled?: boolean;
+    aiFilteringLikeInstructions?: string | undefined;
+    aiFilteringCommentEnabled?: boolean;
+    aiFilteringCommentInstructions?: string | undefined;
+    aiFilteringShareEnabled?: boolean;
+    aiFilteringShareInstructions?: string | undefined;
+    aiFilteringShareWithCommentEnabled?: boolean;
+    aiFilteringShareWithCommentInstructions?: string | undefined;
     aiCommentEnabled?: boolean;
     aiCommentInstructions?: string | undefined;
     createdAt?: Date;
@@ -3354,6 +3471,7 @@ export class UpdateLinkedInFeedConfigurationResponse implements IUpdateLinkedInF
             this.maxCommentsPerSession = _data["maxCommentsPerSession"];
             this.maxSharesPerSession = _data["maxSharesPerSession"];
             this.maxPostsToProcess = _data["maxPostsToProcess"];
+            this.customSearchUrl = _data["customSearchUrl"];
             if (Array.isArray(_data["commentTemplates"])) {
                 this.commentTemplates = [] as any;
                 for (let item of _data["commentTemplates"])
@@ -3367,6 +3485,14 @@ export class UpdateLinkedInFeedConfigurationResponse implements IUpdateLinkedInF
             this.aiFilteringEnabled = _data["aiFilteringEnabled"];
             this.aiFilteringInstructions = _data["aiFilteringInstructions"];
             this.aiFilteringThreshold = _data["aiFilteringThreshold"];
+            this.aiFilteringLikeEnabled = _data["aiFilteringLikeEnabled"];
+            this.aiFilteringLikeInstructions = _data["aiFilteringLikeInstructions"];
+            this.aiFilteringCommentEnabled = _data["aiFilteringCommentEnabled"];
+            this.aiFilteringCommentInstructions = _data["aiFilteringCommentInstructions"];
+            this.aiFilteringShareEnabled = _data["aiFilteringShareEnabled"];
+            this.aiFilteringShareInstructions = _data["aiFilteringShareInstructions"];
+            this.aiFilteringShareWithCommentEnabled = _data["aiFilteringShareWithCommentEnabled"];
+            this.aiFilteringShareWithCommentInstructions = _data["aiFilteringShareWithCommentInstructions"];
             this.aiCommentEnabled = _data["aiCommentEnabled"];
             this.aiCommentInstructions = _data["aiCommentInstructions"];
             this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : <any>undefined;
@@ -3407,6 +3533,7 @@ export class UpdateLinkedInFeedConfigurationResponse implements IUpdateLinkedInF
         data["maxCommentsPerSession"] = this.maxCommentsPerSession;
         data["maxSharesPerSession"] = this.maxSharesPerSession;
         data["maxPostsToProcess"] = this.maxPostsToProcess;
+        data["customSearchUrl"] = this.customSearchUrl;
         if (Array.isArray(this.commentTemplates)) {
             data["commentTemplates"] = [];
             for (let item of this.commentTemplates)
@@ -3420,6 +3547,14 @@ export class UpdateLinkedInFeedConfigurationResponse implements IUpdateLinkedInF
         data["aiFilteringEnabled"] = this.aiFilteringEnabled;
         data["aiFilteringInstructions"] = this.aiFilteringInstructions;
         data["aiFilteringThreshold"] = this.aiFilteringThreshold;
+        data["aiFilteringLikeEnabled"] = this.aiFilteringLikeEnabled;
+        data["aiFilteringLikeInstructions"] = this.aiFilteringLikeInstructions;
+        data["aiFilteringCommentEnabled"] = this.aiFilteringCommentEnabled;
+        data["aiFilteringCommentInstructions"] = this.aiFilteringCommentInstructions;
+        data["aiFilteringShareEnabled"] = this.aiFilteringShareEnabled;
+        data["aiFilteringShareInstructions"] = this.aiFilteringShareInstructions;
+        data["aiFilteringShareWithCommentEnabled"] = this.aiFilteringShareWithCommentEnabled;
+        data["aiFilteringShareWithCommentInstructions"] = this.aiFilteringShareWithCommentInstructions;
         data["aiCommentEnabled"] = this.aiCommentEnabled;
         data["aiCommentInstructions"] = this.aiCommentInstructions;
         data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : <any>undefined;
@@ -3445,11 +3580,20 @@ export interface IUpdateLinkedInFeedConfigurationResponse {
     maxCommentsPerSession?: number;
     maxSharesPerSession?: number;
     maxPostsToProcess?: number;
+    customSearchUrl?: string | undefined;
     commentTemplates?: string[];
     shareWithCommentTemplates?: string[];
     aiFilteringEnabled?: boolean;
     aiFilteringInstructions?: string | undefined;
     aiFilteringThreshold?: number;
+    aiFilteringLikeEnabled?: boolean;
+    aiFilteringLikeInstructions?: string | undefined;
+    aiFilteringCommentEnabled?: boolean;
+    aiFilteringCommentInstructions?: string | undefined;
+    aiFilteringShareEnabled?: boolean;
+    aiFilteringShareInstructions?: string | undefined;
+    aiFilteringShareWithCommentEnabled?: boolean;
+    aiFilteringShareWithCommentInstructions?: string | undefined;
     aiCommentEnabled?: boolean;
     aiCommentInstructions?: string | undefined;
     createdAt?: Date;
@@ -3473,11 +3617,20 @@ export class UpdateLinkedInFeedConfigurationCommand implements IUpdateLinkedInFe
     maxCommentsPerSession?: number;
     maxSharesPerSession?: number;
     maxPostsToProcess?: number;
+    customSearchUrl?: string | undefined;
     commentTemplates?: string[];
     shareWithCommentTemplates?: string[];
     aiFilteringEnabled?: boolean;
     aiFilteringInstructions?: string | undefined;
     aiFilteringThreshold?: number;
+    aiFilteringLikeEnabled?: boolean;
+    aiFilteringLikeInstructions?: string | undefined;
+    aiFilteringCommentEnabled?: boolean;
+    aiFilteringCommentInstructions?: string | undefined;
+    aiFilteringShareEnabled?: boolean;
+    aiFilteringShareInstructions?: string | undefined;
+    aiFilteringShareWithCommentEnabled?: boolean;
+    aiFilteringShareWithCommentInstructions?: string | undefined;
     aiCommentEnabled?: boolean;
     aiCommentInstructions?: string | undefined;
 
@@ -3517,6 +3670,7 @@ export class UpdateLinkedInFeedConfigurationCommand implements IUpdateLinkedInFe
             this.maxCommentsPerSession = _data["maxCommentsPerSession"];
             this.maxSharesPerSession = _data["maxSharesPerSession"];
             this.maxPostsToProcess = _data["maxPostsToProcess"];
+            this.customSearchUrl = _data["customSearchUrl"];
             if (Array.isArray(_data["commentTemplates"])) {
                 this.commentTemplates = [] as any;
                 for (let item of _data["commentTemplates"])
@@ -3530,6 +3684,14 @@ export class UpdateLinkedInFeedConfigurationCommand implements IUpdateLinkedInFe
             this.aiFilteringEnabled = _data["aiFilteringEnabled"];
             this.aiFilteringInstructions = _data["aiFilteringInstructions"];
             this.aiFilteringThreshold = _data["aiFilteringThreshold"];
+            this.aiFilteringLikeEnabled = _data["aiFilteringLikeEnabled"];
+            this.aiFilteringLikeInstructions = _data["aiFilteringLikeInstructions"];
+            this.aiFilteringCommentEnabled = _data["aiFilteringCommentEnabled"];
+            this.aiFilteringCommentInstructions = _data["aiFilteringCommentInstructions"];
+            this.aiFilteringShareEnabled = _data["aiFilteringShareEnabled"];
+            this.aiFilteringShareInstructions = _data["aiFilteringShareInstructions"];
+            this.aiFilteringShareWithCommentEnabled = _data["aiFilteringShareWithCommentEnabled"];
+            this.aiFilteringShareWithCommentInstructions = _data["aiFilteringShareWithCommentInstructions"];
             this.aiCommentEnabled = _data["aiCommentEnabled"];
             this.aiCommentInstructions = _data["aiCommentInstructions"];
         }
@@ -3569,6 +3731,7 @@ export class UpdateLinkedInFeedConfigurationCommand implements IUpdateLinkedInFe
         data["maxCommentsPerSession"] = this.maxCommentsPerSession;
         data["maxSharesPerSession"] = this.maxSharesPerSession;
         data["maxPostsToProcess"] = this.maxPostsToProcess;
+        data["customSearchUrl"] = this.customSearchUrl;
         if (Array.isArray(this.commentTemplates)) {
             data["commentTemplates"] = [];
             for (let item of this.commentTemplates)
@@ -3582,6 +3745,14 @@ export class UpdateLinkedInFeedConfigurationCommand implements IUpdateLinkedInFe
         data["aiFilteringEnabled"] = this.aiFilteringEnabled;
         data["aiFilteringInstructions"] = this.aiFilteringInstructions;
         data["aiFilteringThreshold"] = this.aiFilteringThreshold;
+        data["aiFilteringLikeEnabled"] = this.aiFilteringLikeEnabled;
+        data["aiFilteringLikeInstructions"] = this.aiFilteringLikeInstructions;
+        data["aiFilteringCommentEnabled"] = this.aiFilteringCommentEnabled;
+        data["aiFilteringCommentInstructions"] = this.aiFilteringCommentInstructions;
+        data["aiFilteringShareEnabled"] = this.aiFilteringShareEnabled;
+        data["aiFilteringShareInstructions"] = this.aiFilteringShareInstructions;
+        data["aiFilteringShareWithCommentEnabled"] = this.aiFilteringShareWithCommentEnabled;
+        data["aiFilteringShareWithCommentInstructions"] = this.aiFilteringShareWithCommentInstructions;
         data["aiCommentEnabled"] = this.aiCommentEnabled;
         data["aiCommentInstructions"] = this.aiCommentInstructions;
         return data;
@@ -3606,11 +3777,20 @@ export interface IUpdateLinkedInFeedConfigurationCommand {
     maxCommentsPerSession?: number;
     maxSharesPerSession?: number;
     maxPostsToProcess?: number;
+    customSearchUrl?: string | undefined;
     commentTemplates?: string[];
     shareWithCommentTemplates?: string[];
     aiFilteringEnabled?: boolean;
     aiFilteringInstructions?: string | undefined;
     aiFilteringThreshold?: number;
+    aiFilteringLikeEnabled?: boolean;
+    aiFilteringLikeInstructions?: string | undefined;
+    aiFilteringCommentEnabled?: boolean;
+    aiFilteringCommentInstructions?: string | undefined;
+    aiFilteringShareEnabled?: boolean;
+    aiFilteringShareInstructions?: string | undefined;
+    aiFilteringShareWithCommentEnabled?: boolean;
+    aiFilteringShareWithCommentInstructions?: string | undefined;
     aiCommentEnabled?: boolean;
     aiCommentInstructions?: string | undefined;
 }
@@ -3692,8 +3872,18 @@ export interface IExecuteApprovedResponse {
 }
 
 export class TestAiFilteringResponse implements ITestAiFilteringResponse {
-    relevancePercentage?: number;
     postTextPreview?: string;
+    threshold?: number;
+    generalScore?: number | undefined;
+    generalPassed?: boolean;
+    likeScore?: number | undefined;
+    likePassed?: boolean;
+    commentScore?: number | undefined;
+    commentPassed?: boolean;
+    shareScore?: number | undefined;
+    sharePassed?: boolean;
+    shareWithCommentScore?: number | undefined;
+    shareWithCommentPassed?: boolean;
 
     constructor(data?: ITestAiFilteringResponse) {
         if (data) {
@@ -3706,8 +3896,18 @@ export class TestAiFilteringResponse implements ITestAiFilteringResponse {
 
     init(_data?: any) {
         if (_data) {
-            this.relevancePercentage = _data["relevancePercentage"];
             this.postTextPreview = _data["postTextPreview"];
+            this.threshold = _data["threshold"];
+            this.generalScore = _data["generalScore"];
+            this.generalPassed = _data["generalPassed"];
+            this.likeScore = _data["likeScore"];
+            this.likePassed = _data["likePassed"];
+            this.commentScore = _data["commentScore"];
+            this.commentPassed = _data["commentPassed"];
+            this.shareScore = _data["shareScore"];
+            this.sharePassed = _data["sharePassed"];
+            this.shareWithCommentScore = _data["shareWithCommentScore"];
+            this.shareWithCommentPassed = _data["shareWithCommentPassed"];
         }
     }
 
@@ -3720,20 +3920,45 @@ export class TestAiFilteringResponse implements ITestAiFilteringResponse {
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        data["relevancePercentage"] = this.relevancePercentage;
         data["postTextPreview"] = this.postTextPreview;
+        data["threshold"] = this.threshold;
+        data["generalScore"] = this.generalScore;
+        data["generalPassed"] = this.generalPassed;
+        data["likeScore"] = this.likeScore;
+        data["likePassed"] = this.likePassed;
+        data["commentScore"] = this.commentScore;
+        data["commentPassed"] = this.commentPassed;
+        data["shareScore"] = this.shareScore;
+        data["sharePassed"] = this.sharePassed;
+        data["shareWithCommentScore"] = this.shareWithCommentScore;
+        data["shareWithCommentPassed"] = this.shareWithCommentPassed;
         return data;
     }
 }
 
 export interface ITestAiFilteringResponse {
-    relevancePercentage?: number;
     postTextPreview?: string;
+    threshold?: number;
+    generalScore?: number | undefined;
+    generalPassed?: boolean;
+    likeScore?: number | undefined;
+    likePassed?: boolean;
+    commentScore?: number | undefined;
+    commentPassed?: boolean;
+    shareScore?: number | undefined;
+    sharePassed?: boolean;
+    shareWithCommentScore?: number | undefined;
+    shareWithCommentPassed?: boolean;
 }
 
 export class TestAiFilteringCommand implements ITestAiFilteringCommand {
     postText?: string;
-    instructions?: string;
+    generalInstructions?: string | undefined;
+    likeInstructions?: string | undefined;
+    commentInstructions?: string | undefined;
+    shareInstructions?: string | undefined;
+    shareWithCommentInstructions?: string | undefined;
+    threshold?: number;
 
     constructor(data?: ITestAiFilteringCommand) {
         if (data) {
@@ -3747,7 +3972,12 @@ export class TestAiFilteringCommand implements ITestAiFilteringCommand {
     init(_data?: any) {
         if (_data) {
             this.postText = _data["postText"];
-            this.instructions = _data["instructions"];
+            this.generalInstructions = _data["generalInstructions"];
+            this.likeInstructions = _data["likeInstructions"];
+            this.commentInstructions = _data["commentInstructions"];
+            this.shareInstructions = _data["shareInstructions"];
+            this.shareWithCommentInstructions = _data["shareWithCommentInstructions"];
+            this.threshold = _data["threshold"];
         }
     }
 
@@ -3761,14 +3991,24 @@ export class TestAiFilteringCommand implements ITestAiFilteringCommand {
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
         data["postText"] = this.postText;
-        data["instructions"] = this.instructions;
+        data["generalInstructions"] = this.generalInstructions;
+        data["likeInstructions"] = this.likeInstructions;
+        data["commentInstructions"] = this.commentInstructions;
+        data["shareInstructions"] = this.shareInstructions;
+        data["shareWithCommentInstructions"] = this.shareWithCommentInstructions;
+        data["threshold"] = this.threshold;
         return data;
     }
 }
 
 export interface ITestAiFilteringCommand {
     postText?: string;
-    instructions?: string;
+    generalInstructions?: string | undefined;
+    likeInstructions?: string | undefined;
+    commentInstructions?: string | undefined;
+    shareInstructions?: string | undefined;
+    shareWithCommentInstructions?: string | undefined;
+    threshold?: number;
 }
 
 export class TestAiCommentResponse implements ITestAiCommentResponse {
@@ -5446,6 +5686,7 @@ export enum LinkedInFeedActionType {
     Comment = "Comment",
     Repost = "Repost",
     RepostWithComment = "RepostWithComment",
+    Skipped = "Skipped",
 }
 
 export enum LinkedInProcessedFeedPostStatus {
@@ -5453,6 +5694,9 @@ export enum LinkedInProcessedFeedPostStatus {
     PendingApproval = "PendingApproval",
     Approved = "Approved",
     Rejected = "Rejected",
+    EmptyText = "EmptyText",
+    FilteredByKeywords = "FilteredByKeywords",
+    FilteredByAi = "FilteredByAi",
 }
 
 export class FeedPostsPaginationInfo implements IFeedPostsPaginationInfo {

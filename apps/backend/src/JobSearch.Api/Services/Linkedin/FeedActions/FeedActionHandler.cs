@@ -104,6 +104,15 @@ public class FeedActionHandler(
                 continue;
             }
 
+            // Check per-action AI filtering
+            if (!PassesActionAiFilter(action.Name, context))
+            {
+                logger.LogInformationEvent("feed-action-handler", "action_filtered_by_ai",
+                    ("Action", action.Name),
+                    ("PostUrn", context.PostUrn ?? "unknown"));
+                continue;
+            }
+
             // Check if this post was already processed for this action
             var actionType = MapActionNameToType(action.Name);
             if (!string.IsNullOrEmpty(context.PostUrn) &&
@@ -226,5 +235,40 @@ public class FeedActionHandler(
                 _state.TotalShares++;
                 break;
         }
+    }
+
+    /// <summary>
+    /// Checks if the action passes its per-action AI filter.
+    /// Returns true if the action should proceed (either no filter configured or score passes threshold).
+    /// </summary>
+    private static bool PassesActionAiFilter(string actionName, FeedActionContext context)
+    {
+        var config = context.Config;
+        var scores = context.AiFilterScores;
+        var threshold = config.AiFilteringThreshold;
+
+        // If no scores provided, action passes (AI filtering was skipped)
+        if (scores == null) return true;
+
+        return actionName switch
+        {
+            "Like" => !config.AiFilteringLikeEnabled ||
+                      scores.LikeScore is null ||
+                      scores.LikeScore.Value >= threshold,
+
+            "Comment" => !config.AiFilteringCommentEnabled ||
+                         scores.CommentScore is null ||
+                         scores.CommentScore.Value >= threshold,
+
+            "Repost" => !config.AiFilteringShareEnabled ||
+                        scores.ShareScore is null ||
+                        scores.ShareScore.Value >= threshold,
+
+            "RepostWithComment" => !config.AiFilteringShareWithCommentEnabled ||
+                                   scores.ShareWithCommentScore is null ||
+                                   scores.ShareWithCommentScore.Value >= threshold,
+
+            _ => true // Unknown action types pass by default
+        };
     }
 }
