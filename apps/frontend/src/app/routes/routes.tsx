@@ -22,6 +22,7 @@ import { ProcessStreamPage } from "@/pages/processes/stream";
 import { ProcessStreamFeedPage } from "@/pages/processes/stream-feed";
 import { SettingsPage } from "@/pages/settings";
 import { FuzzyTestPage } from "@/pages/fuzzy-test";
+import { InteractionsPage } from "@/pages/interactions";
 
 export const router = createBrowserRouter([
   {
@@ -39,6 +40,10 @@ export const router = createBrowserRouter([
       {
         path: "feeds",
         element: <FeedsPage />,
+      },
+      {
+        path: "interactions",
+        element: <InteractionsPage />,
       },
       {
         path: "configurations",

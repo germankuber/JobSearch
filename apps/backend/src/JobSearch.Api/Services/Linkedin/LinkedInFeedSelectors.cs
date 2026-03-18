@@ -23,6 +23,9 @@ public static class LinkedInFeedSelectors
         /// <summary>Post author name element.</summary>
         public const string PostAuthor = "span.update-components-actor__name";
 
+        /// <summary>Post author link element (contains profile URL).</summary>
+        public const string PostAuthorLink = "a.update-components-actor__meta-link";
+
         /// <summary>Data attribute for unique post identification.</summary>
         public const string PostUrnAttribute = "data-urn";
 

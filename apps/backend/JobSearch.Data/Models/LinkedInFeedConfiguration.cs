@@ -41,6 +41,13 @@ public class LinkedInFeedConfiguration
     public int MaxPostsToProcess { get; set; } = 100;
 
     /// <summary>
+    /// Minimum time in minutes before performing actions on posts from the same author again.
+    /// This helps appear more human by not engaging too frequently with the same person.
+    /// Default: 5 minutes. Set to 0 to disable.
+    /// </summary>
+    public int AuthorCooldownMinutes { get; set; } = 5;
+
+    /// <summary>
     /// Optional custom LinkedIn URL to navigate to instead of the default feed.
     /// Example: https://www.linkedin.com/search/results/all/?keywords=blockchain%20hiring
     /// Must contain "linkedin" in the URL.

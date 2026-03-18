@@ -20,6 +20,7 @@ public record CreateLinkedInFeedConfigurationCommand(
     int MaxCommentsPerSession = 5,
     int MaxSharesPerSession = 3,
     int MaxPostsToProcess = 100,
+    int AuthorCooldownMinutes = 5,
     string? CustomSearchUrl = null,
     List<string>? CommentTemplates = null,
     List<string>? ShareWithCommentTemplates = null,

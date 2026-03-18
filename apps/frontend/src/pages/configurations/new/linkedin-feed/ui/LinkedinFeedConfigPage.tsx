@@ -33,6 +33,7 @@ export function LinkedinFeedConfigPage() {
         maxCommentsPerSession: formData.maxCommentsPerSession,
         maxSharesPerSession: formData.maxSharesPerSession,
         maxPostsToProcess: formData.maxPostsToProcess,
+        authorCooldownMinutes: formData.authorCooldownMinutes,
         aiFilteringEnabled: formData.aiFilteringEnabled,
         aiFilteringInstructions: formData.aiFilteringInstructions || undefined,
         aiFilteringThreshold: formData.aiFilteringThreshold,

@@ -36,6 +36,8 @@ export interface IJobSearchApiClient {
 
     testAiComment(command: TestAiCommentCommand): Promise<TestAiCommentResponse>;
 
+    getAuthorActions(configurationId?: string | null | undefined, page?: number | undefined, pageSize?: number | undefined): Promise<GetAuthorActionsResponse>;
+
     createRemoteYeahConfiguration(command: CreateRemoteYeahConfigurationCommand): Promise<CreateRemoteYeahConfigurationResponse>;
 
     getRemoteYeahConfiguration(id: string): Promise<GetRemoteYeahConfigurationResponse>;
@@ -663,6 +665,51 @@ export class JobSearchApiClient implements IJobSearchApiClient {
             });
         }
         return Promise.resolve<TestAiCommentResponse>(null as any);
+    }
+
+    getAuthorActions(configurationId?: string | null | undefined, page?: number | undefined, pageSize?: number | undefined, signal?: AbortSignal): Promise<GetAuthorActionsResponse> {
+        let url_ = this.baseUrl + "/api/linkedin-feed/author-actions?";
+        if (configurationId !== undefined && configurationId !== null)
+            url_ += "configurationId=" + encodeURIComponent("" + configurationId) + "&";
+        if (page === null)
+            throw new Error("The parameter 'page' cannot be null.");
+        else if (page !== undefined)
+            url_ += "page=" + encodeURIComponent("" + page) + "&";
+        if (pageSize === null)
+            throw new Error("The parameter 'pageSize' cannot be null.");
+        else if (pageSize !== undefined)
+            url_ += "pageSize=" + encodeURIComponent("" + pageSize) + "&";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            signal,
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processGetAuthorActions(_response);
+        });
+    }
+
+    protected processGetAuthorActions(response: Response): Promise<GetAuthorActionsResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = GetAuthorActionsResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<GetAuthorActionsResponse>(null as any);
     }
 
     createRemoteYeahConfiguration(command: CreateRemoteYeahConfigurationCommand, signal?: AbortSignal): Promise<CreateRemoteYeahConfigurationResponse> {
@@ -2820,6 +2867,7 @@ export class CreateLinkedInFeedConfigurationResponse implements ICreateLinkedInF
     maxCommentsPerSession?: number;
     maxSharesPerSession?: number;
     maxPostsToProcess?: number;
+    authorCooldownMinutes?: number;
     customSearchUrl?: string | undefined;
     commentTemplates?: string[];
     shareWithCommentTemplates?: string[];
@@ -2874,6 +2922,7 @@ export class CreateLinkedInFeedConfigurationResponse implements ICreateLinkedInF
             this.maxCommentsPerSession = _data["maxCommentsPerSession"];
             this.maxSharesPerSession = _data["maxSharesPerSession"];
             this.maxPostsToProcess = _data["maxPostsToProcess"];
+            this.authorCooldownMinutes = _data["authorCooldownMinutes"];
             this.customSearchUrl = _data["customSearchUrl"];
             if (Array.isArray(_data["commentTemplates"])) {
                 this.commentTemplates = [] as any;
@@ -2936,6 +2985,7 @@ export class CreateLinkedInFeedConfigurationResponse implements ICreateLinkedInF
         data["maxCommentsPerSession"] = this.maxCommentsPerSession;
         data["maxSharesPerSession"] = this.maxSharesPerSession;
         data["maxPostsToProcess"] = this.maxPostsToProcess;
+        data["authorCooldownMinutes"] = this.authorCooldownMinutes;
         data["customSearchUrl"] = this.customSearchUrl;
         if (Array.isArray(this.commentTemplates)) {
             data["commentTemplates"] = [];
@@ -2983,6 +3033,7 @@ export interface ICreateLinkedInFeedConfigurationResponse {
     maxCommentsPerSession?: number;
     maxSharesPerSession?: number;
     maxPostsToProcess?: number;
+    authorCooldownMinutes?: number;
     customSearchUrl?: string | undefined;
     commentTemplates?: string[];
     shareWithCommentTemplates?: string[];
@@ -3024,6 +3075,7 @@ export class CreateLinkedInFeedConfigurationCommand implements ICreateLinkedInFe
     maxCommentsPerSession?: number;
     maxSharesPerSession?: number;
     maxPostsToProcess?: number;
+    authorCooldownMinutes?: number;
     customSearchUrl?: string | undefined;
     commentTemplates?: string[] | undefined;
     shareWithCommentTemplates?: string[] | undefined;
@@ -3076,6 +3128,7 @@ export class CreateLinkedInFeedConfigurationCommand implements ICreateLinkedInFe
             this.maxCommentsPerSession = _data["maxCommentsPerSession"];
             this.maxSharesPerSession = _data["maxSharesPerSession"];
             this.maxPostsToProcess = _data["maxPostsToProcess"];
+            this.authorCooldownMinutes = _data["authorCooldownMinutes"];
             this.customSearchUrl = _data["customSearchUrl"];
             if (Array.isArray(_data["commentTemplates"])) {
                 this.commentTemplates = [] as any;
@@ -3136,6 +3189,7 @@ export class CreateLinkedInFeedConfigurationCommand implements ICreateLinkedInFe
         data["maxCommentsPerSession"] = this.maxCommentsPerSession;
         data["maxSharesPerSession"] = this.maxSharesPerSession;
         data["maxPostsToProcess"] = this.maxPostsToProcess;
+        data["authorCooldownMinutes"] = this.authorCooldownMinutes;
         data["customSearchUrl"] = this.customSearchUrl;
         if (Array.isArray(this.commentTemplates)) {
             data["commentTemplates"] = [];
@@ -3181,6 +3235,7 @@ export interface ICreateLinkedInFeedConfigurationCommand {
     maxCommentsPerSession?: number;
     maxSharesPerSession?: number;
     maxPostsToProcess?: number;
+    authorCooldownMinutes?: number;
     customSearchUrl?: string | undefined;
     commentTemplates?: string[] | undefined;
     shareWithCommentTemplates?: string[] | undefined;
@@ -3217,6 +3272,7 @@ export class GetLinkedInFeedConfigurationResponse implements IGetLinkedInFeedCon
     maxCommentsPerSession?: number;
     maxSharesPerSession?: number;
     maxPostsToProcess?: number;
+    authorCooldownMinutes?: number;
     customSearchUrl?: string | undefined;
     commentTemplates?: string[];
     shareWithCommentTemplates?: string[];
@@ -3271,6 +3327,7 @@ export class GetLinkedInFeedConfigurationResponse implements IGetLinkedInFeedCon
             this.maxCommentsPerSession = _data["maxCommentsPerSession"];
             this.maxSharesPerSession = _data["maxSharesPerSession"];
             this.maxPostsToProcess = _data["maxPostsToProcess"];
+            this.authorCooldownMinutes = _data["authorCooldownMinutes"];
             this.customSearchUrl = _data["customSearchUrl"];
             if (Array.isArray(_data["commentTemplates"])) {
                 this.commentTemplates = [] as any;
@@ -3333,6 +3390,7 @@ export class GetLinkedInFeedConfigurationResponse implements IGetLinkedInFeedCon
         data["maxCommentsPerSession"] = this.maxCommentsPerSession;
         data["maxSharesPerSession"] = this.maxSharesPerSession;
         data["maxPostsToProcess"] = this.maxPostsToProcess;
+        data["authorCooldownMinutes"] = this.authorCooldownMinutes;
         data["customSearchUrl"] = this.customSearchUrl;
         if (Array.isArray(this.commentTemplates)) {
             data["commentTemplates"] = [];
@@ -3380,6 +3438,7 @@ export interface IGetLinkedInFeedConfigurationResponse {
     maxCommentsPerSession?: number;
     maxSharesPerSession?: number;
     maxPostsToProcess?: number;
+    authorCooldownMinutes?: number;
     customSearchUrl?: string | undefined;
     commentTemplates?: string[];
     shareWithCommentTemplates?: string[];
@@ -3417,6 +3476,7 @@ export class UpdateLinkedInFeedConfigurationResponse implements IUpdateLinkedInF
     maxCommentsPerSession?: number;
     maxSharesPerSession?: number;
     maxPostsToProcess?: number;
+    authorCooldownMinutes?: number;
     customSearchUrl?: string | undefined;
     commentTemplates?: string[];
     shareWithCommentTemplates?: string[];
@@ -3471,6 +3531,7 @@ export class UpdateLinkedInFeedConfigurationResponse implements IUpdateLinkedInF
             this.maxCommentsPerSession = _data["maxCommentsPerSession"];
             this.maxSharesPerSession = _data["maxSharesPerSession"];
             this.maxPostsToProcess = _data["maxPostsToProcess"];
+            this.authorCooldownMinutes = _data["authorCooldownMinutes"];
             this.customSearchUrl = _data["customSearchUrl"];
             if (Array.isArray(_data["commentTemplates"])) {
                 this.commentTemplates = [] as any;
@@ -3533,6 +3594,7 @@ export class UpdateLinkedInFeedConfigurationResponse implements IUpdateLinkedInF
         data["maxCommentsPerSession"] = this.maxCommentsPerSession;
         data["maxSharesPerSession"] = this.maxSharesPerSession;
         data["maxPostsToProcess"] = this.maxPostsToProcess;
+        data["authorCooldownMinutes"] = this.authorCooldownMinutes;
         data["customSearchUrl"] = this.customSearchUrl;
         if (Array.isArray(this.commentTemplates)) {
             data["commentTemplates"] = [];
@@ -3580,6 +3642,7 @@ export interface IUpdateLinkedInFeedConfigurationResponse {
     maxCommentsPerSession?: number;
     maxSharesPerSession?: number;
     maxPostsToProcess?: number;
+    authorCooldownMinutes?: number;
     customSearchUrl?: string | undefined;
     commentTemplates?: string[];
     shareWithCommentTemplates?: string[];
@@ -3617,6 +3680,7 @@ export class UpdateLinkedInFeedConfigurationCommand implements IUpdateLinkedInFe
     maxCommentsPerSession?: number;
     maxSharesPerSession?: number;
     maxPostsToProcess?: number;
+    authorCooldownMinutes?: number;
     customSearchUrl?: string | undefined;
     commentTemplates?: string[];
     shareWithCommentTemplates?: string[];
@@ -3670,6 +3734,7 @@ export class UpdateLinkedInFeedConfigurationCommand implements IUpdateLinkedInFe
             this.maxCommentsPerSession = _data["maxCommentsPerSession"];
             this.maxSharesPerSession = _data["maxSharesPerSession"];
             this.maxPostsToProcess = _data["maxPostsToProcess"];
+            this.authorCooldownMinutes = _data["authorCooldownMinutes"];
             this.customSearchUrl = _data["customSearchUrl"];
             if (Array.isArray(_data["commentTemplates"])) {
                 this.commentTemplates = [] as any;
@@ -3731,6 +3796,7 @@ export class UpdateLinkedInFeedConfigurationCommand implements IUpdateLinkedInFe
         data["maxCommentsPerSession"] = this.maxCommentsPerSession;
         data["maxSharesPerSession"] = this.maxSharesPerSession;
         data["maxPostsToProcess"] = this.maxPostsToProcess;
+        data["authorCooldownMinutes"] = this.authorCooldownMinutes;
         data["customSearchUrl"] = this.customSearchUrl;
         if (Array.isArray(this.commentTemplates)) {
             data["commentTemplates"] = [];
@@ -3777,6 +3843,7 @@ export interface IUpdateLinkedInFeedConfigurationCommand {
     maxCommentsPerSession?: number;
     maxSharesPerSession?: number;
     maxPostsToProcess?: number;
+    authorCooldownMinutes?: number;
     customSearchUrl?: string | undefined;
     commentTemplates?: string[];
     shareWithCommentTemplates?: string[];
@@ -4089,6 +4156,222 @@ export class TestAiCommentCommand implements ITestAiCommentCommand {
 export interface ITestAiCommentCommand {
     postText?: string;
     instructions?: string;
+}
+
+export class GetAuthorActionsResponse implements IGetAuthorActionsResponse {
+    actions?: AuthorActionDto[];
+    authorSummaries?: AuthorSummaryDto[];
+    totalCount?: number;
+    page?: number;
+    pageSize?: number;
+    totalPages?: number;
+
+    constructor(data?: IGetAuthorActionsResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            if (Array.isArray(_data["actions"])) {
+                this.actions = [] as any;
+                for (let item of _data["actions"])
+                    this.actions!.push(AuthorActionDto.fromJS(item));
+            }
+            if (Array.isArray(_data["authorSummaries"])) {
+                this.authorSummaries = [] as any;
+                for (let item of _data["authorSummaries"])
+                    this.authorSummaries!.push(AuthorSummaryDto.fromJS(item));
+            }
+            this.totalCount = _data["totalCount"];
+            this.page = _data["page"];
+            this.pageSize = _data["pageSize"];
+            this.totalPages = _data["totalPages"];
+        }
+    }
+
+    static fromJS(data: any): GetAuthorActionsResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new GetAuthorActionsResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        if (Array.isArray(this.actions)) {
+            data["actions"] = [];
+            for (let item of this.actions)
+                data["actions"].push(item ? item.toJSON() : <any>undefined);
+        }
+        if (Array.isArray(this.authorSummaries)) {
+            data["authorSummaries"] = [];
+            for (let item of this.authorSummaries)
+                data["authorSummaries"].push(item ? item.toJSON() : <any>undefined);
+        }
+        data["totalCount"] = this.totalCount;
+        data["page"] = this.page;
+        data["pageSize"] = this.pageSize;
+        data["totalPages"] = this.totalPages;
+        return data;
+    }
+}
+
+export interface IGetAuthorActionsResponse {
+    actions?: AuthorActionDto[];
+    authorSummaries?: AuthorSummaryDto[];
+    totalCount?: number;
+    page?: number;
+    pageSize?: number;
+    totalPages?: number;
+}
+
+export class AuthorActionDto implements IAuthorActionDto {
+    id?: string;
+    authorUrn?: string;
+    authorName?: string | undefined;
+    actionType?: LinkedInFeedActionType;
+    postUrn?: string | undefined;
+    configurationName?: string | undefined;
+    configurationId?: string;
+    performedAt?: Date;
+
+    constructor(data?: IAuthorActionDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.authorUrn = _data["authorUrn"];
+            this.authorName = _data["authorName"];
+            this.actionType = _data["actionType"];
+            this.postUrn = _data["postUrn"];
+            this.configurationName = _data["configurationName"];
+            this.configurationId = _data["configurationId"];
+            this.performedAt = _data["performedAt"] ? new Date(_data["performedAt"].toString()) : <any>undefined;
+        }
+    }
+
+    static fromJS(data: any): AuthorActionDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new AuthorActionDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["authorUrn"] = this.authorUrn;
+        data["authorName"] = this.authorName;
+        data["actionType"] = this.actionType;
+        data["postUrn"] = this.postUrn;
+        data["configurationName"] = this.configurationName;
+        data["configurationId"] = this.configurationId;
+        data["performedAt"] = this.performedAt ? this.performedAt.toISOString() : <any>undefined;
+        return data;
+    }
+}
+
+export interface IAuthorActionDto {
+    id?: string;
+    authorUrn?: string;
+    authorName?: string | undefined;
+    actionType?: LinkedInFeedActionType;
+    postUrn?: string | undefined;
+    configurationName?: string | undefined;
+    configurationId?: string;
+    performedAt?: Date;
+}
+
+export enum LinkedInFeedActionType {
+    Like = "Like",
+    Comment = "Comment",
+    Repost = "Repost",
+    RepostWithComment = "RepostWithComment",
+    Skipped = "Skipped",
+}
+
+export class AuthorSummaryDto implements IAuthorSummaryDto {
+    authorUrn?: string;
+    authorName?: string | undefined;
+    totalInteractions?: number;
+    likeCount?: number;
+    commentCount?: number;
+    shareCount?: number;
+    lastInteractionAt?: Date;
+    recentActions?: AuthorActionDto[];
+
+    constructor(data?: IAuthorSummaryDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.authorUrn = _data["authorUrn"];
+            this.authorName = _data["authorName"];
+            this.totalInteractions = _data["totalInteractions"];
+            this.likeCount = _data["likeCount"];
+            this.commentCount = _data["commentCount"];
+            this.shareCount = _data["shareCount"];
+            this.lastInteractionAt = _data["lastInteractionAt"] ? new Date(_data["lastInteractionAt"].toString()) : <any>undefined;
+            if (Array.isArray(_data["recentActions"])) {
+                this.recentActions = [] as any;
+                for (let item of _data["recentActions"])
+                    this.recentActions!.push(AuthorActionDto.fromJS(item));
+            }
+        }
+    }
+
+    static fromJS(data: any): AuthorSummaryDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new AuthorSummaryDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["authorUrn"] = this.authorUrn;
+        data["authorName"] = this.authorName;
+        data["totalInteractions"] = this.totalInteractions;
+        data["likeCount"] = this.likeCount;
+        data["commentCount"] = this.commentCount;
+        data["shareCount"] = this.shareCount;
+        data["lastInteractionAt"] = this.lastInteractionAt ? this.lastInteractionAt.toISOString() : <any>undefined;
+        if (Array.isArray(this.recentActions)) {
+            data["recentActions"] = [];
+            for (let item of this.recentActions)
+                data["recentActions"].push(item ? item.toJSON() : <any>undefined);
+        }
+        return data;
+    }
+}
+
+export interface IAuthorSummaryDto {
+    authorUrn?: string;
+    authorName?: string | undefined;
+    totalInteractions?: number;
+    likeCount?: number;
+    commentCount?: number;
+    shareCount?: number;
+    lastInteractionAt?: Date;
+    recentActions?: AuthorActionDto[];
 }
 
 export class CreateRemoteYeahConfigurationResponse implements ICreateRemoteYeahConfigurationResponse {
@@ -5679,14 +5962,6 @@ export interface IFeedPostDto {
     actionType?: LinkedInFeedActionType;
     status?: LinkedInProcessedFeedPostStatus;
     createdAt?: Date;
-}
-
-export enum LinkedInFeedActionType {
-    Like = "Like",
-    Comment = "Comment",
-    Repost = "Repost",
-    RepostWithComment = "RepostWithComment",
-    Skipped = "Skipped",
 }
 
 export enum LinkedInProcessedFeedPostStatus {

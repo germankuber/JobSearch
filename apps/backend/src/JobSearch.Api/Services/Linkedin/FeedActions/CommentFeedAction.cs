@@ -131,13 +131,13 @@ public class CommentFeedAction(IStructuredLogger<CommentFeedAction> logger) : IF
                 ("Source", commentSource),
                 ("Comment", commentText.Length > 50 ? commentText[..50] + "..." : commentText));
 
-            // Step 4: Fill the comment text area (scoped to the specific post, using First to handle multiple editors)
-            await context.Page.FillFirstInsideNthAsync(
+            // Step 4: Type the comment text character by character for human-like behavior
+            await context.Page.TypeHumanLikeFirstInsideNthAsync(
                 LinkedInFeedSelectors.Feed.Post,
                 context.PostIndex,
                 LinkedInFeedSelectors.Comment.TextArea,
                 commentText,
-                cancellationToken);
+                cancellationToken: cancellationToken);
 
             await context.Page.WaitAsync(500, cancellationToken);
 

@@ -192,6 +192,24 @@ internal class PlaywrightPage(IPage page) : IBrowserPage
     public async Task<bool> IsVisibleFirstInsideNthAsync(string parentSelector, int parentIndex, string childSelector, CancellationToken cancellationToken = default) =>
         await page.Locator(parentSelector).Nth(parentIndex).Locator(childSelector).First.IsVisibleAsync();
 
+    public async Task TypeHumanLikeFirstInsideNthAsync(string parentSelector, int parentIndex, string childSelector, string value, int minDelayMs = 30, int maxDelayMs = 100, CancellationToken cancellationToken = default)
+    {
+        var element = page.Locator(parentSelector).Nth(parentIndex).Locator(childSelector).First;
+        var random = new Random();
+
+        // Click to focus the element first
+        await element.ClickAsync();
+
+        // Type each character with a random delay
+        foreach (var c in value)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            await element.PressSequentiallyAsync(c.ToString(), new() { Delay = 0 });
+            var delay = random.Next(minDelayMs, maxDelayMs);
+            await Task.Delay(delay, cancellationToken);
+        }
+    }
+
     public async Task<T> EvaluateAsync<T>(string expression, CancellationToken cancellationToken = default) =>
         await page.EvaluateAsync<T>(expression);
 

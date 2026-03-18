@@ -43,6 +43,7 @@ public class UpdateLinkedInFeedConfigurationHandler(ApplicationDbContext dbConte
         feedConfig.MaxCommentsPerSession = request.MaxCommentsPerSession;
         feedConfig.MaxSharesPerSession = request.MaxSharesPerSession;
         feedConfig.MaxPostsToProcess = request.MaxPostsToProcess;
+        feedConfig.AuthorCooldownMinutes = request.AuthorCooldownMinutes;
         feedConfig.CustomSearchUrl = request.CustomSearchUrl;
         feedConfig.CommentTemplates = request.CommentTemplates ?? [];
         feedConfig.ShareWithCommentTemplates = request.ShareWithCommentTemplates ?? [];
@@ -80,6 +81,7 @@ public class UpdateLinkedInFeedConfigurationHandler(ApplicationDbContext dbConte
             feedConfig.MaxCommentsPerSession,
             feedConfig.MaxSharesPerSession,
             feedConfig.MaxPostsToProcess,
+            feedConfig.AuthorCooldownMinutes,
             feedConfig.CustomSearchUrl,
             feedConfig.CommentTemplates,
             feedConfig.ShareWithCommentTemplates,

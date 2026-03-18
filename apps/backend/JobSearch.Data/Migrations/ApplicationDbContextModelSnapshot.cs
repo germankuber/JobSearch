@@ -222,6 +222,51 @@ namespace JobSearch.Data.Migrations
                     b.ToTable("GlobalConfigurations");
                 });
 
+            modelBuilder.Entity("JobSearch.Data.Models.LinkedInFeedAuthorAction", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ActionType")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("AuthorName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("AuthorUrn")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid>("ConfigurationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("PerformedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("PostUrn")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid>("ProcessId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConfigurationId");
+
+                    b.HasIndex("PerformedAt");
+
+                    b.HasIndex("ProcessId");
+
+                    b.HasIndex("AuthorUrn", "ConfigurationId", "ActionType", "PerformedAt");
+
+                    b.ToTable("LinkedInFeedAuthorActions");
+                });
+
             modelBuilder.Entity("JobSearch.Data.Models.LinkedInFeedConfiguration", b =>
                 {
                     b.Property<Guid>("Id")
@@ -265,6 +310,9 @@ namespace JobSearch.Data.Migrations
                         .HasColumnType("text");
 
                     b.Property<int>("AiFilteringThreshold")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("AuthorCooldownMinutes")
                         .HasColumnType("integer");
 
                     b.Property<bool>("CommentEnabled")
@@ -655,6 +703,25 @@ namespace JobSearch.Data.Migrations
                     b.Navigation("Configuration");
 
                     b.Navigation("Provider");
+                });
+
+            modelBuilder.Entity("JobSearch.Data.Models.LinkedInFeedAuthorAction", b =>
+                {
+                    b.HasOne("JobSearch.Data.Models.Configuration", "Configuration")
+                        .WithMany()
+                        .HasForeignKey("ConfigurationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("JobSearch.Data.Models.Process", "Process")
+                        .WithMany()
+                        .HasForeignKey("ProcessId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Configuration");
+
+                    b.Navigation("Process");
                 });
 
             modelBuilder.Entity("JobSearch.Data.Models.LinkedInFeedConfiguration", b =>

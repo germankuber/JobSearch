@@ -34,6 +34,7 @@ export interface LinkedinFeedConfigFormData {
   maxCommentsPerSession: number;
   maxSharesPerSession: number;
   maxPostsToProcess: number;
+  authorCooldownMinutes: number;
   aiFilteringEnabled: boolean;
   aiFilteringInstructions: string;
   aiFilteringThreshold: number;
@@ -67,6 +68,7 @@ export const defaultFormData: LinkedinFeedConfigFormData = {
   maxCommentsPerSession: 5,
   maxSharesPerSession: 3,
   maxPostsToProcess: 100,
+  authorCooldownMinutes: 5,
   aiFilteringEnabled: false,
   aiFilteringInstructions: "",
   aiFilteringThreshold: 70,
@@ -416,6 +418,18 @@ export function LinkedinFeedConfigForm({
             <Slider value={formData.maxLikesPerSession} onChange={(value) => setFormData((prev) => ({ ...prev, maxLikesPerSession: value }))} min={1} max={50} label="Likes" />
             <Slider value={formData.maxCommentsPerSession} onChange={(value) => setFormData((prev) => ({ ...prev, maxCommentsPerSession: value }))} min={1} max={20} label="Comentarios" />
             <Slider value={formData.maxSharesPerSession} onChange={(value) => setFormData((prev) => ({ ...prev, maxSharesPerSession: value }))} min={1} max={10} label="Shares" />
+          </div>
+          <div className="mt-4 pt-4 border-t">
+            <Slider
+              value={formData.authorCooldownMinutes}
+              onChange={(value) => setFormData((prev) => ({ ...prev, authorCooldownMinutes: value }))}
+              min={0}
+              max={30}
+              label="Cooldown por Autor (min)"
+            />
+            <p className="text-xs text-muted-foreground mt-1">
+              Tiempo minimo antes de interactuar con posts del mismo autor. 0 = deshabilitado.
+            </p>
           </div>
         </div>
 

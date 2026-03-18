@@ -49,6 +49,9 @@ public interface IBrowserPage : IAsyncDisposable
     Task ClickFirstInsideNthAsync(string parentSelector, int parentIndex, string childSelector, CancellationToken cancellationToken = default);
     Task<bool> IsVisibleFirstInsideNthAsync(string parentSelector, int parentIndex, string childSelector, CancellationToken cancellationToken = default);
 
+    // Human-like typing - types text character by character with random delays
+    Task TypeHumanLikeFirstInsideNthAsync(string parentSelector, int parentIndex, string childSelector, string value, int minDelayMs = 30, int maxDelayMs = 100, CancellationToken cancellationToken = default);
+
     // JavaScript evaluation
     Task<T> EvaluateAsync<T>(string expression, CancellationToken cancellationToken = default);
     Task EvaluateAsync(string expression, CancellationToken cancellationToken = default);
@@ -155,6 +158,9 @@ public class BrowserPage(IBrowserPage page) : IAsyncDisposable
 
     public Task<bool> IsVisibleFirstInsideNthAsync(string parentSelector, int parentIndex, string childSelector, CancellationToken cancellationToken = default) =>
         page.IsVisibleFirstInsideNthAsync(parentSelector, parentIndex, childSelector, cancellationToken);
+
+    public Task TypeHumanLikeFirstInsideNthAsync(string parentSelector, int parentIndex, string childSelector, string value, int minDelayMs = 30, int maxDelayMs = 100, CancellationToken cancellationToken = default) =>
+        page.TypeHumanLikeFirstInsideNthAsync(parentSelector, parentIndex, childSelector, value, minDelayMs, maxDelayMs, cancellationToken);
 
     public Task<T> EvaluateAsync<T>(string expression, CancellationToken cancellationToken = default) =>
         page.EvaluateAsync<T>(expression, cancellationToken);

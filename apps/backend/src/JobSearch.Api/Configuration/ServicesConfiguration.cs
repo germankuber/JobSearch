@@ -68,6 +68,9 @@ public static class ServicesConfiguration
         // Register Feed Post Repository (tracks processed posts)
         services.AddScoped<ILinkedInProcessedFeedPostRepository, LinkedInProcessedFeedPostRepository>();
 
+        // Register Author Action Repository (tracks actions per author for cooldowns)
+        services.AddScoped<ILinkedInFeedAuthorActionRepository, LinkedInFeedAuthorActionRepository>();
+
         // Register External Job Application Handlers
         services.AddScoped<AshbyFormExtractor>();
         services.AddScoped<AshbyFormStateDetector>();

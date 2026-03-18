@@ -20,6 +20,7 @@ public record CreateLinkedInFeedConfigurationResponse(
     int MaxCommentsPerSession,
     int MaxSharesPerSession,
     int MaxPostsToProcess,
+    int AuthorCooldownMinutes,
     string? CustomSearchUrl,
     List<string> CommentTemplates,
     List<string> ShareWithCommentTemplates,

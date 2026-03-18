@@ -69,6 +69,7 @@ public interface IFeedActionHandler
 public class FeedActionHandler(
     IEnumerable<IFeedAction> actions,
     ILinkedInProcessedFeedPostRepository processedPostRepository,
+    ILinkedInFeedAuthorActionRepository authorActionRepository,
     IStructuredLogger<FeedActionHandler> logger) : IFeedActionHandler
 {
     private readonly List<IFeedAction> _actions = actions
@@ -113,8 +114,33 @@ public class FeedActionHandler(
                 continue;
             }
 
-            // Check if this post was already processed for this action
+            // Check author cooldown - avoid performing actions too frequently on same author
             var actionType = MapActionNameToType(action.Name);
+            if (!string.IsNullOrEmpty(context.AuthorUrn) &&
+                context.Config.AuthorCooldownMinutes > 0 &&
+                !await authorActionRepository.IsActionAllowedAsync(
+                    context.AuthorUrn,
+                    context.Config.ConfigurationId,
+                    actionType,
+                    context.Config.AuthorCooldownMinutes,
+                    cancellationToken))
+            {
+                var timeSinceLastAction = await authorActionRepository.GetTimeSinceLastActionAsync(
+                    context.AuthorUrn,
+                    context.Config.ConfigurationId,
+                    actionType,
+                    cancellationToken);
+
+                logger.LogInformationEvent("feed-action-handler", "action_blocked_by_cooldown",
+                    ("Action", action.Name),
+                    ("AuthorUrn", context.AuthorUrn),
+                    ("AuthorName", context.AuthorName ?? "unknown"),
+                    ("CooldownMinutes", context.Config.AuthorCooldownMinutes),
+                    ("TimeSinceLastAction", timeSinceLastAction?.TotalMinutes.ToString("F1") ?? "unknown"));
+                continue;
+            }
+
+            // Check if this post was already processed for this action
             if (!string.IsNullOrEmpty(context.PostUrn) &&
                 await processedPostRepository.IsProcessedAsync(
                     context.PostUrn,
@@ -157,6 +183,24 @@ public class FeedActionHandler(
                     ("PostUrn", context.PostUrn),
                     ("PostUrnHash", LinkedInProcessedFeedPost.ComputePostUrnHash(context.PostUrn)),
                     ("Status", status.ToString()));
+
+                // Record author action for cooldown tracking (only for executed actions, not approvals)
+                if (!result.RequiresApproval && !string.IsNullOrEmpty(context.AuthorUrn))
+                {
+                    await authorActionRepository.RecordActionAsync(
+                        context.AuthorUrn,
+                        context.AuthorName,
+                        context.PostUrn,
+                        context.ProcessId,
+                        context.Config.ConfigurationId,
+                        actionType,
+                        cancellationToken);
+
+                    logger.LogInformationEvent("feed-action-handler", "author_action_recorded",
+                        ("Action", action.Name),
+                        ("AuthorUrn", context.AuthorUrn),
+                        ("AuthorName", context.AuthorName ?? "unknown"));
+                }
             }
 
             UpdateState(action, result);

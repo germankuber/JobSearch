@@ -24,6 +24,8 @@ public record FeedActionContext(
     string? PostText,
     Guid ProcessId,
     LinkedInFeedConfiguration Config,
+    string? AuthorUrn = null,
+    string? AuthorName = null,
     string? AiGeneratedComment = null,
     MultiFilterResult? AiFilterScores = null);
 

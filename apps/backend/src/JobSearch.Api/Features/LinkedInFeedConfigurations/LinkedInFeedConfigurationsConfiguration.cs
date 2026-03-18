@@ -5,6 +5,7 @@ using JobSearch.Api.Features.LinkedInFeedConfigurations.GetApprovedCount;
 using JobSearch.Api.Features.LinkedInFeedConfigurations.ExecuteApproved;
 using JobSearch.Api.Features.LinkedInFeedConfigurations.TestFiltering;
 using JobSearch.Api.Features.LinkedInFeedConfigurations.TestComment;
+using JobSearch.Api.Features.LinkedInFeedConfigurations.GetAuthorActions;
 
 namespace JobSearch.Api.Features.LinkedInFeedConfigurations;
 
@@ -16,7 +17,8 @@ public enum LinkedInFeedConfigurationsEndpointNames
     GetApprovedCount,
     ExecuteApproved,
     TestAiFiltering,
-    TestAiComment
+    TestAiComment,
+    GetAuthorActions
 }
 
 public enum LinkedInFeedConfigurationsTags
@@ -35,6 +37,7 @@ public static class LinkedInFeedConfigurationsConfiguration
         app.MapExecuteApprovedEndpoint();
         app.MapTestAiFilteringEndpoint();
         app.MapTestAiCommentEndpoint();
+        app.MapGetAuthorActionsEndpoint();
         return app;
     }
 }

@@ -331,6 +331,9 @@ public class LinkedInFeedConfigurationExecutor(
             stats.PostsMatched++;
             await PublishPostProcessingAsync(process, stats, postText);
 
+            // Extract author info for cooldown tracking
+            var (authorUrn, authorName) = await GetPostAuthorInfoAsync(page, i, cancellationToken);
+
             // Generate AI comment if enabled and instructions are configured
             string? aiGeneratedComment = null;
             if (feedConfig.CommentEnabled && feedConfig.AiCommentEnabled &&
@@ -369,7 +372,12 @@ public class LinkedInFeedConfigurationExecutor(
                 }
             }
 
-            var context = new FeedActionContext(page, i, postUrn, postText, process.Id, feedConfig, aiGeneratedComment, aiFilterScores);
+            var context = new FeedActionContext(
+                page, i, postUrn, postText, process.Id, feedConfig,
+                AuthorUrn: authorUrn,
+                AuthorName: authorName,
+                AiGeneratedComment: aiGeneratedComment,
+                AiFilterScores: aiFilterScores);
             var results = await actionHandler.ExecuteActionsAsync(context, cancellationToken);
 
             UpdateStatsFromResults(stats, results);
@@ -487,6 +495,70 @@ public class LinkedInFeedConfigurationExecutor(
         }
 
         return text;
+    }
+
+    private async Task<(string? AuthorUrn, string? AuthorName)> GetPostAuthorInfoAsync(BrowserPage page, int index, CancellationToken cancellationToken)
+    {
+        // Extract author name
+        var authorName = await page.GetTextContentNthAsync(
+            LinkedInFeedSelectors.Feed.Post,
+            index,
+            cancellationToken);
+
+        // Try to get from the post itself - look for the author container
+        var script = $@"(() => {{
+            const posts = document.querySelectorAll('{LinkedInFeedSelectors.Feed.Post}');
+            const post = posts[{index}];
+            if (!post) return null;
+
+            // Try to get author link from the actor container
+            const authorLink = post.querySelector('{LinkedInFeedSelectors.Feed.PostAuthorLink}');
+            if (authorLink) {{
+                const href = authorLink.getAttribute('href');
+                if (href) {{
+                    // Extract the profile identifier from the URL (e.g., /in/username/)
+                    const match = href.match(/\/in\/([^\/\?]+)/);
+                    if (match) return match[1];
+                }}
+            }}
+
+            // Fallback: try data-urn attribute on actor container
+            const actor = post.querySelector('.update-components-actor');
+            if (actor) {{
+                const actorUrn = actor.getAttribute('data-urn');
+                if (actorUrn) return actorUrn;
+            }}
+
+            return null;
+        }})()";
+
+        var authorUrn = await page.EvaluateAsync<string?>(script, cancellationToken);
+
+        // Also get the display name
+        var nameScript = $@"(() => {{
+            const posts = document.querySelectorAll('{LinkedInFeedSelectors.Feed.Post}');
+            const post = posts[{index}];
+            if (!post) return null;
+
+            const nameEl = post.querySelector('{LinkedInFeedSelectors.Feed.PostAuthor}');
+            if (nameEl) {{
+                return nameEl.textContent?.trim();
+            }}
+
+            return null;
+        }})()";
+
+        authorName = await page.EvaluateAsync<string?>(nameScript, cancellationToken);
+
+        if (!string.IsNullOrEmpty(authorUrn))
+        {
+            logger.LogInformationEvent("linkedin-feed", "author_info_extracted",
+                ("Index", index),
+                ("AuthorUrn", authorUrn),
+                ("AuthorName", authorName ?? "unknown"));
+        }
+
+        return (authorUrn, authorName);
     }
 
     private static KeywordMatchResult CheckKeywordMatch(string postText, LinkedInFeedConfiguration config)
