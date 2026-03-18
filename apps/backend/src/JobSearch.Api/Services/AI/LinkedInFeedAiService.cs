@@ -2,6 +2,7 @@ using JobSearch.Api.Interfaces;
 using JobSearch.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.SemanticKernel;
+using Microsoft.SemanticKernel.Connectors.OpenAI;
 
 namespace JobSearch.Api.Services.AI;
 
@@ -51,8 +52,14 @@ public class LinkedInFeedAiService(
             DO NOT include any text, explanation, or formatting. ONLY output the number.
             """;
 
+        var executionSettings = new OpenAIPromptExecutionSettings
+        {
+            Temperature = 0,
+            MaxTokens = 10
+        };
+
         var function = kernel.CreateFunctionFromPrompt(prompt);
-        var result = await kernel.InvokeAsync(function, new KernelArguments
+        var result = await kernel.InvokeAsync(function, new KernelArguments(executionSettings)
         {
             ["instructions"] = instructions,
             ["postText"] = postText
@@ -102,54 +109,70 @@ public class LinkedInFeedAiService(
         var kernel = await CreateKernelAsync(FilteringModelId, cancellationToken);
 
         // Build the prompt with only the provided instructions
-        var instructionSections = new List<string>();
+        var criteriaList = new List<string>();
+        var expectedKeys = new List<string>();
 
         if (!string.IsNullOrWhiteSpace(request.GeneralInstructions))
-            instructionSections.Add($"GENERAL: {request.GeneralInstructions}");
+        {
+            criteriaList.Add($"1. GENERAL: {request.GeneralInstructions}");
+            expectedKeys.Add("general");
+        }
 
         if (!string.IsNullOrWhiteSpace(request.LikeInstructions))
-            instructionSections.Add($"LIKE: {request.LikeInstructions}");
+        {
+            criteriaList.Add($"{criteriaList.Count + 1}. LIKE: {request.LikeInstructions}");
+            expectedKeys.Add("like");
+        }
 
         if (!string.IsNullOrWhiteSpace(request.CommentInstructions))
-            instructionSections.Add($"COMMENT: {request.CommentInstructions}");
+        {
+            criteriaList.Add($"{criteriaList.Count + 1}. COMMENT: {request.CommentInstructions}");
+            expectedKeys.Add("comment");
+        }
 
         if (!string.IsNullOrWhiteSpace(request.ShareInstructions))
-            instructionSections.Add($"SHARE: {request.ShareInstructions}");
+        {
+            criteriaList.Add($"{criteriaList.Count + 1}. SHARE: {request.ShareInstructions}");
+            expectedKeys.Add("share");
+        }
 
         if (!string.IsNullOrWhiteSpace(request.ShareWithCommentInstructions))
-            instructionSections.Add($"SHARE_WITH_COMMENT: {request.ShareWithCommentInstructions}");
+        {
+            criteriaList.Add($"{criteriaList.Count + 1}. SHARE_WITH_COMMENT: {request.ShareWithCommentInstructions}");
+            expectedKeys.Add("shareWithComment");
+        }
 
-        var instructionsText = string.Join("\n\n", instructionSections);
+        var instructionsText = string.Join("\n\n", criteriaList);
+        var keysText = string.Join(", ", expectedKeys.Select(k => $"\"{k}\""));
+        var exampleJson = "{" + string.Join(", ", expectedKeys.Select(k => $"\"{k}\": 50")) + "}";
 
-        var prompt = """
-            You are an expert content evaluator. Your task is to assess how relevant a LinkedIn post is based on multiple criteria.
+        var prompt = $$$"""
+            You are evaluating a LinkedIn post against {{{criteriaList.Count}}} criteria. You MUST return a score for EACH one.
 
-            ## LinkedIn Post Content
+            ## Post Content
             {{$postText}}
 
-            ## Evaluation Criteria
-            Evaluate the post against EACH of the following criteria. Each criterion has a label (GENERAL, LIKE, COMMENT, SHARE, SHARE_WITH_COMMENT).
-
+            ## Criteria to Evaluate ({{{criteriaList.Count}}} total - you must score ALL of them)
             {{$instructions}}
 
-            ## Your Task
-            For EACH criterion provided above, output a relevance score from 0 to 100.
+            ## Required Output
+            Return a JSON object with EXACTLY these {{{criteriaList.Count}}} keys: {{{keysText}}}
+            Each value must be a number from 0 to 100.
 
-            ## CRITICAL: Output Format
-            You MUST respond with ONLY a JSON object containing the scores for each provided criterion.
-            Use these exact keys: "general", "like", "comment", "share", "shareWithComment"
-            Only include keys for criteria that were provided above.
+            Expected format: {{{exampleJson}}}
 
-            Example outputs:
-            {"general": 75, "like": 80, "comment": 60}
-            {"general": 50}
-            {"like": 90, "comment": 45, "share": 30, "shareWithComment": 25}
-
-            DO NOT include any text, explanation, or formatting outside the JSON. ONLY output the JSON object.
+            IMPORTANT: You MUST include ALL {{{criteriaList.Count}}} keys. Missing keys is an error.
+            Output ONLY the JSON, no explanation.
             """;
 
+        var executionSettings = new OpenAIPromptExecutionSettings
+        {
+            Temperature = 0,
+            MaxTokens = 100
+        };
+
         var function = kernel.CreateFunctionFromPrompt(prompt);
-        var result = await kernel.InvokeAsync(function, new KernelArguments
+        var result = await kernel.InvokeAsync(function, new KernelArguments(executionSettings)
         {
             ["instructions"] = instructionsText,
             ["postText"] = postText
