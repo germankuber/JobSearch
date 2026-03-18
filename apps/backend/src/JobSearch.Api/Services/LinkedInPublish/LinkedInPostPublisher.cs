@@ -144,6 +144,9 @@ public class LinkedInPostPublisher(
             // Try to get the current URL
             var currentUrl = await page.GetUrlAsync(cancellationToken);
 
+            // Close the browser completely after publishing
+            await browserAutomation.CloseBrowserAsync();
+
             return currentUrl;
         }
         catch (Exception ex)

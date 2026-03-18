@@ -83,6 +83,24 @@ public class PlaywrightBrowserAutomation : IBrowserAutomation, IAsyncDisposable
         }
     }
 
+    public async Task CloseBrowserAsync()
+    {
+        if (_context != null)
+        {
+            await _context.CloseAsync();
+            _context = null;
+        }
+
+        if (_browser != null)
+        {
+            await _browser.CloseAsync();
+            _browser = null;
+        }
+
+        _playwright?.Dispose();
+        _playwright = null;
+    }
+
     public async ValueTask DisposeAsync()
     {
         if (_launchedByUs && _context != null)

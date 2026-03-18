@@ -5,6 +5,7 @@ public interface IBrowserAutomation
     Task<BrowserPage> NewPageAsync(CancellationToken cancellationToken = default);
     Task<bool> IsConnectedAsync();
     Task<BrowserPage?> WaitForNewPageAsync(Func<Task> action, CancellationToken cancellationToken = default);
+    Task CloseBrowserAsync();
 }
 
 public interface IBrowserPage : IAsyncDisposable

@@ -63,6 +63,10 @@ export function LinkedInPublishDetailPage() {
   const [quickPublishUrl, setQuickPublishUrl] = useState("");
   const [quickPublishing, setQuickPublishing] = useState(false);
 
+  // Success dialog state
+  const [showSuccessDialog, setShowSuccessDialog] = useState(false);
+  const [publishedPostUrl, setPublishedPostUrl] = useState<string | null>(null);
+
   const fetchConfiguration = async () => {
     if (!id) return;
     try {
@@ -136,12 +140,16 @@ export function LinkedInPublishDetailPage() {
       const createdLink = await apiClient.createLinkedInPublishLink(id, createCommand);
 
       // Step 2: Publish it immediately
-      await apiClient.publishNowLinkedInPublishLink(id, createdLink.id!);
+      const publishedResult = await apiClient.publishNowLinkedInPublishLink(id, createdLink.id!);
 
-      // Refresh and close
+      // Refresh and close quick publish modal
       await fetchConfiguration();
       setQuickPublishUrl("");
       setShowQuickPublish(false);
+
+      // Show success dialog with the LinkedIn post URL
+      setPublishedPostUrl(publishedResult.linkedInPostUrl || null);
+      setShowSuccessDialog(true);
     } catch (err) {
       setError("Error al publicar el link");
       console.error(err);
@@ -565,6 +573,45 @@ export function LinkedInPublishDetailPage() {
         onConfirm={handlePublishNow}
         loading={publishingLinkId !== null}
       />
+
+      {/* Success Dialog */}
+      {showSuccessDialog && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+          <div className="w-full max-w-md mx-4 rounded-xl border bg-card p-6 shadow-lg">
+            <div className="flex flex-col items-center text-center">
+              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-green-500/20 mb-4">
+                <CheckCircle className="h-8 w-8 text-green-500" />
+              </div>
+              <h2 className="text-xl font-semibold mb-2">¡Publicación Exitosa!</h2>
+              <p className="text-sm text-muted-foreground mb-4">
+                El contenido ha sido publicado en LinkedIn correctamente.
+              </p>
+
+              {publishedPostUrl && publishedPostUrl !== "https://www.linkedin.com/feed/" && (
+                <a
+                  href={publishedPostUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-2 text-blue-500 hover:underline mb-4"
+                >
+                  <ExternalLink className="h-4 w-4" />
+                  Ver publicación en LinkedIn
+                </a>
+              )}
+
+              <Button
+                onClick={() => {
+                  setShowSuccessDialog(false);
+                  setPublishedPostUrl(null);
+                }}
+                className="w-full"
+              >
+                Cerrar
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Quick Publish Modal */}
       {showQuickPublish && (
