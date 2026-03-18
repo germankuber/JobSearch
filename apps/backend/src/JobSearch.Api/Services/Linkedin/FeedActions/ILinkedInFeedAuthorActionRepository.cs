@@ -3,19 +3,28 @@ using JobSearch.Data.Models;
 namespace JobSearch.Api.Services.Linkedin.FeedActions;
 
 /// <summary>
-/// Repository for tracking actions performed on LinkedIn authors for cooldown rules.
+/// Repository for tracking actions performed on LinkedIn authors for rate limiting.
 /// </summary>
 public interface ILinkedInFeedAuthorActionRepository
 {
     /// <summary>
-    /// Checks if an action on an author is allowed based on cooldown rules.
-    /// Returns true if the cooldown period has passed or no previous action exists.
+    /// Checks if an interaction with an author is allowed based on rate limit rules.
+    /// Returns true if the number of interactions within the window is below the max.
     /// </summary>
-    Task<bool> IsActionAllowedAsync(
+    Task<bool> IsInteractionAllowedAsync(
         string authorUrn,
         Guid configurationId,
-        LinkedInFeedActionType actionType,
-        int cooldownMinutes,
+        int maxInteractions,
+        int windowMinutes,
+        CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Gets the count of interactions with an author within the time window.
+    /// </summary>
+    Task<int> GetInteractionCountInWindowAsync(
+        string authorUrn,
+        Guid configurationId,
+        int windowMinutes,
         CancellationToken cancellationToken);
 
     /// <summary>
@@ -26,16 +35,6 @@ public interface ILinkedInFeedAuthorActionRepository
         string? authorName,
         string? postUrn,
         Guid processId,
-        Guid configurationId,
-        LinkedInFeedActionType actionType,
-        CancellationToken cancellationToken);
-
-    /// <summary>
-    /// Gets the time since the last action on an author.
-    /// Returns null if no previous action exists.
-    /// </summary>
-    Task<TimeSpan?> GetTimeSinceLastActionAsync(
-        string authorUrn,
         Guid configurationId,
         LinkedInFeedActionType actionType,
         CancellationToken cancellationToken);

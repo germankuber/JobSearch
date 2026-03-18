@@ -114,31 +114,7 @@ public class FeedActionHandler(
                 continue;
             }
 
-            // Check author cooldown - avoid performing actions too frequently on same author
             var actionType = MapActionNameToType(action.Name);
-            if (!string.IsNullOrEmpty(context.AuthorUrn) &&
-                context.Config.AuthorCooldownMinutes > 0 &&
-                !await authorActionRepository.IsActionAllowedAsync(
-                    context.AuthorUrn,
-                    context.Config.ConfigurationId,
-                    actionType,
-                    context.Config.AuthorCooldownMinutes,
-                    cancellationToken))
-            {
-                var timeSinceLastAction = await authorActionRepository.GetTimeSinceLastActionAsync(
-                    context.AuthorUrn,
-                    context.Config.ConfigurationId,
-                    actionType,
-                    cancellationToken);
-
-                logger.LogInformationEvent("feed-action-handler", "action_blocked_by_cooldown",
-                    ("Action", action.Name),
-                    ("AuthorUrn", context.AuthorUrn),
-                    ("AuthorName", context.AuthorName ?? "unknown"),
-                    ("CooldownMinutes", context.Config.AuthorCooldownMinutes),
-                    ("TimeSinceLastAction", timeSinceLastAction?.TotalMinutes.ToString("F1") ?? "unknown"));
-                continue;
-            }
 
             // Check if this post was already processed for this action
             if (!string.IsNullOrEmpty(context.PostUrn) &&

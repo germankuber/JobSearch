@@ -2867,7 +2867,8 @@ export class CreateLinkedInFeedConfigurationResponse implements ICreateLinkedInF
     maxCommentsPerSession?: number;
     maxSharesPerSession?: number;
     maxPostsToProcess?: number;
-    authorCooldownMinutes?: number;
+    maxInteractionsPerAuthor?: number;
+    authorInteractionWindowMinutes?: number;
     customSearchUrl?: string | undefined;
     commentTemplates?: string[];
     shareWithCommentTemplates?: string[];
@@ -2922,7 +2923,8 @@ export class CreateLinkedInFeedConfigurationResponse implements ICreateLinkedInF
             this.maxCommentsPerSession = _data["maxCommentsPerSession"];
             this.maxSharesPerSession = _data["maxSharesPerSession"];
             this.maxPostsToProcess = _data["maxPostsToProcess"];
-            this.authorCooldownMinutes = _data["authorCooldownMinutes"];
+            this.maxInteractionsPerAuthor = _data["maxInteractionsPerAuthor"];
+            this.authorInteractionWindowMinutes = _data["authorInteractionWindowMinutes"];
             this.customSearchUrl = _data["customSearchUrl"];
             if (Array.isArray(_data["commentTemplates"])) {
                 this.commentTemplates = [] as any;
@@ -2985,7 +2987,8 @@ export class CreateLinkedInFeedConfigurationResponse implements ICreateLinkedInF
         data["maxCommentsPerSession"] = this.maxCommentsPerSession;
         data["maxSharesPerSession"] = this.maxSharesPerSession;
         data["maxPostsToProcess"] = this.maxPostsToProcess;
-        data["authorCooldownMinutes"] = this.authorCooldownMinutes;
+        data["maxInteractionsPerAuthor"] = this.maxInteractionsPerAuthor;
+        data["authorInteractionWindowMinutes"] = this.authorInteractionWindowMinutes;
         data["customSearchUrl"] = this.customSearchUrl;
         if (Array.isArray(this.commentTemplates)) {
             data["commentTemplates"] = [];
@@ -3033,7 +3036,8 @@ export interface ICreateLinkedInFeedConfigurationResponse {
     maxCommentsPerSession?: number;
     maxSharesPerSession?: number;
     maxPostsToProcess?: number;
-    authorCooldownMinutes?: number;
+    maxInteractionsPerAuthor?: number;
+    authorInteractionWindowMinutes?: number;
     customSearchUrl?: string | undefined;
     commentTemplates?: string[];
     shareWithCommentTemplates?: string[];
@@ -3075,7 +3079,8 @@ export class CreateLinkedInFeedConfigurationCommand implements ICreateLinkedInFe
     maxCommentsPerSession?: number;
     maxSharesPerSession?: number;
     maxPostsToProcess?: number;
-    authorCooldownMinutes?: number;
+    maxInteractionsPerAuthor?: number;
+    authorInteractionWindowMinutes?: number;
     customSearchUrl?: string | undefined;
     commentTemplates?: string[] | undefined;
     shareWithCommentTemplates?: string[] | undefined;
@@ -3128,7 +3133,8 @@ export class CreateLinkedInFeedConfigurationCommand implements ICreateLinkedInFe
             this.maxCommentsPerSession = _data["maxCommentsPerSession"];
             this.maxSharesPerSession = _data["maxSharesPerSession"];
             this.maxPostsToProcess = _data["maxPostsToProcess"];
-            this.authorCooldownMinutes = _data["authorCooldownMinutes"];
+            this.maxInteractionsPerAuthor = _data["maxInteractionsPerAuthor"];
+            this.authorInteractionWindowMinutes = _data["authorInteractionWindowMinutes"];
             this.customSearchUrl = _data["customSearchUrl"];
             if (Array.isArray(_data["commentTemplates"])) {
                 this.commentTemplates = [] as any;
@@ -3189,7 +3195,8 @@ export class CreateLinkedInFeedConfigurationCommand implements ICreateLinkedInFe
         data["maxCommentsPerSession"] = this.maxCommentsPerSession;
         data["maxSharesPerSession"] = this.maxSharesPerSession;
         data["maxPostsToProcess"] = this.maxPostsToProcess;
-        data["authorCooldownMinutes"] = this.authorCooldownMinutes;
+        data["maxInteractionsPerAuthor"] = this.maxInteractionsPerAuthor;
+        data["authorInteractionWindowMinutes"] = this.authorInteractionWindowMinutes;
         data["customSearchUrl"] = this.customSearchUrl;
         if (Array.isArray(this.commentTemplates)) {
             data["commentTemplates"] = [];
@@ -3235,7 +3242,8 @@ export interface ICreateLinkedInFeedConfigurationCommand {
     maxCommentsPerSession?: number;
     maxSharesPerSession?: number;
     maxPostsToProcess?: number;
-    authorCooldownMinutes?: number;
+    maxInteractionsPerAuthor?: number;
+    authorInteractionWindowMinutes?: number;
     customSearchUrl?: string | undefined;
     commentTemplates?: string[] | undefined;
     shareWithCommentTemplates?: string[] | undefined;
@@ -3272,7 +3280,8 @@ export class GetLinkedInFeedConfigurationResponse implements IGetLinkedInFeedCon
     maxCommentsPerSession?: number;
     maxSharesPerSession?: number;
     maxPostsToProcess?: number;
-    authorCooldownMinutes?: number;
+    maxInteractionsPerAuthor?: number;
+    authorInteractionWindowMinutes?: number;
     customSearchUrl?: string | undefined;
     commentTemplates?: string[];
     shareWithCommentTemplates?: string[];
@@ -3327,7 +3336,8 @@ export class GetLinkedInFeedConfigurationResponse implements IGetLinkedInFeedCon
             this.maxCommentsPerSession = _data["maxCommentsPerSession"];
             this.maxSharesPerSession = _data["maxSharesPerSession"];
             this.maxPostsToProcess = _data["maxPostsToProcess"];
-            this.authorCooldownMinutes = _data["authorCooldownMinutes"];
+            this.maxInteractionsPerAuthor = _data["maxInteractionsPerAuthor"];
+            this.authorInteractionWindowMinutes = _data["authorInteractionWindowMinutes"];
             this.customSearchUrl = _data["customSearchUrl"];
             if (Array.isArray(_data["commentTemplates"])) {
                 this.commentTemplates = [] as any;
@@ -3390,7 +3400,8 @@ export class GetLinkedInFeedConfigurationResponse implements IGetLinkedInFeedCon
         data["maxCommentsPerSession"] = this.maxCommentsPerSession;
         data["maxSharesPerSession"] = this.maxSharesPerSession;
         data["maxPostsToProcess"] = this.maxPostsToProcess;
-        data["authorCooldownMinutes"] = this.authorCooldownMinutes;
+        data["maxInteractionsPerAuthor"] = this.maxInteractionsPerAuthor;
+        data["authorInteractionWindowMinutes"] = this.authorInteractionWindowMinutes;
         data["customSearchUrl"] = this.customSearchUrl;
         if (Array.isArray(this.commentTemplates)) {
             data["commentTemplates"] = [];
@@ -3438,7 +3449,8 @@ export interface IGetLinkedInFeedConfigurationResponse {
     maxCommentsPerSession?: number;
     maxSharesPerSession?: number;
     maxPostsToProcess?: number;
-    authorCooldownMinutes?: number;
+    maxInteractionsPerAuthor?: number;
+    authorInteractionWindowMinutes?: number;
     customSearchUrl?: string | undefined;
     commentTemplates?: string[];
     shareWithCommentTemplates?: string[];
@@ -3476,7 +3488,8 @@ export class UpdateLinkedInFeedConfigurationResponse implements IUpdateLinkedInF
     maxCommentsPerSession?: number;
     maxSharesPerSession?: number;
     maxPostsToProcess?: number;
-    authorCooldownMinutes?: number;
+    maxInteractionsPerAuthor?: number;
+    authorInteractionWindowMinutes?: number;
     customSearchUrl?: string | undefined;
     commentTemplates?: string[];
     shareWithCommentTemplates?: string[];
@@ -3531,7 +3544,8 @@ export class UpdateLinkedInFeedConfigurationResponse implements IUpdateLinkedInF
             this.maxCommentsPerSession = _data["maxCommentsPerSession"];
             this.maxSharesPerSession = _data["maxSharesPerSession"];
             this.maxPostsToProcess = _data["maxPostsToProcess"];
-            this.authorCooldownMinutes = _data["authorCooldownMinutes"];
+            this.maxInteractionsPerAuthor = _data["maxInteractionsPerAuthor"];
+            this.authorInteractionWindowMinutes = _data["authorInteractionWindowMinutes"];
             this.customSearchUrl = _data["customSearchUrl"];
             if (Array.isArray(_data["commentTemplates"])) {
                 this.commentTemplates = [] as any;
@@ -3594,7 +3608,8 @@ export class UpdateLinkedInFeedConfigurationResponse implements IUpdateLinkedInF
         data["maxCommentsPerSession"] = this.maxCommentsPerSession;
         data["maxSharesPerSession"] = this.maxSharesPerSession;
         data["maxPostsToProcess"] = this.maxPostsToProcess;
-        data["authorCooldownMinutes"] = this.authorCooldownMinutes;
+        data["maxInteractionsPerAuthor"] = this.maxInteractionsPerAuthor;
+        data["authorInteractionWindowMinutes"] = this.authorInteractionWindowMinutes;
         data["customSearchUrl"] = this.customSearchUrl;
         if (Array.isArray(this.commentTemplates)) {
             data["commentTemplates"] = [];
@@ -3642,7 +3657,8 @@ export interface IUpdateLinkedInFeedConfigurationResponse {
     maxCommentsPerSession?: number;
     maxSharesPerSession?: number;
     maxPostsToProcess?: number;
-    authorCooldownMinutes?: number;
+    maxInteractionsPerAuthor?: number;
+    authorInteractionWindowMinutes?: number;
     customSearchUrl?: string | undefined;
     commentTemplates?: string[];
     shareWithCommentTemplates?: string[];
@@ -3680,7 +3696,8 @@ export class UpdateLinkedInFeedConfigurationCommand implements IUpdateLinkedInFe
     maxCommentsPerSession?: number;
     maxSharesPerSession?: number;
     maxPostsToProcess?: number;
-    authorCooldownMinutes?: number;
+    maxInteractionsPerAuthor?: number;
+    authorInteractionWindowMinutes?: number;
     customSearchUrl?: string | undefined;
     commentTemplates?: string[];
     shareWithCommentTemplates?: string[];
@@ -3734,7 +3751,8 @@ export class UpdateLinkedInFeedConfigurationCommand implements IUpdateLinkedInFe
             this.maxCommentsPerSession = _data["maxCommentsPerSession"];
             this.maxSharesPerSession = _data["maxSharesPerSession"];
             this.maxPostsToProcess = _data["maxPostsToProcess"];
-            this.authorCooldownMinutes = _data["authorCooldownMinutes"];
+            this.maxInteractionsPerAuthor = _data["maxInteractionsPerAuthor"];
+            this.authorInteractionWindowMinutes = _data["authorInteractionWindowMinutes"];
             this.customSearchUrl = _data["customSearchUrl"];
             if (Array.isArray(_data["commentTemplates"])) {
                 this.commentTemplates = [] as any;
@@ -3796,7 +3814,8 @@ export class UpdateLinkedInFeedConfigurationCommand implements IUpdateLinkedInFe
         data["maxCommentsPerSession"] = this.maxCommentsPerSession;
         data["maxSharesPerSession"] = this.maxSharesPerSession;
         data["maxPostsToProcess"] = this.maxPostsToProcess;
-        data["authorCooldownMinutes"] = this.authorCooldownMinutes;
+        data["maxInteractionsPerAuthor"] = this.maxInteractionsPerAuthor;
+        data["authorInteractionWindowMinutes"] = this.authorInteractionWindowMinutes;
         data["customSearchUrl"] = this.customSearchUrl;
         if (Array.isArray(this.commentTemplates)) {
             data["commentTemplates"] = [];
@@ -3843,7 +3862,8 @@ export interface IUpdateLinkedInFeedConfigurationCommand {
     maxCommentsPerSession?: number;
     maxSharesPerSession?: number;
     maxPostsToProcess?: number;
-    authorCooldownMinutes?: number;
+    maxInteractionsPerAuthor?: number;
+    authorInteractionWindowMinutes?: number;
     customSearchUrl?: string | undefined;
     commentTemplates?: string[];
     shareWithCommentTemplates?: string[];

@@ -34,7 +34,8 @@ export interface LinkedinFeedConfigFormData {
   maxCommentsPerSession: number;
   maxSharesPerSession: number;
   maxPostsToProcess: number;
-  authorCooldownMinutes: number;
+  maxInteractionsPerAuthor: number;
+  authorInteractionWindowMinutes: number;
   aiFilteringEnabled: boolean;
   aiFilteringInstructions: string;
   aiFilteringThreshold: number;
@@ -68,7 +69,8 @@ export const defaultFormData: LinkedinFeedConfigFormData = {
   maxCommentsPerSession: 5,
   maxSharesPerSession: 3,
   maxPostsToProcess: 100,
-  authorCooldownMinutes: 5,
+  maxInteractionsPerAuthor: 3,
+  authorInteractionWindowMinutes: 10,
   aiFilteringEnabled: false,
   aiFilteringInstructions: "",
   aiFilteringThreshold: 70,
@@ -420,15 +422,25 @@ export function LinkedinFeedConfigForm({
             <Slider value={formData.maxSharesPerSession} onChange={(value) => setFormData((prev) => ({ ...prev, maxSharesPerSession: value }))} min={1} max={10} label="Shares" />
           </div>
           <div className="mt-4 pt-4 border-t">
-            <Slider
-              value={formData.authorCooldownMinutes}
-              onChange={(value) => setFormData((prev) => ({ ...prev, authorCooldownMinutes: value }))}
-              min={0}
-              max={30}
-              label="Cooldown por Autor (min)"
-            />
-            <p className="text-xs text-muted-foreground mt-1">
-              Tiempo minimo antes de interactuar con posts del mismo autor. 0 = deshabilitado.
+            <p className="text-sm font-medium mb-3">Rate Limit por Autor</p>
+            <div className="grid gap-4 md:grid-cols-2">
+              <Slider
+                value={formData.maxInteractionsPerAuthor}
+                onChange={(value) => setFormData((prev) => ({ ...prev, maxInteractionsPerAuthor: value }))}
+                min={0}
+                max={10}
+                label="Max Interacciones"
+              />
+              <Slider
+                value={formData.authorInteractionWindowMinutes}
+                onChange={(value) => setFormData((prev) => ({ ...prev, authorInteractionWindowMinutes: value }))}
+                min={1}
+                max={60}
+                label="Ventana (min)"
+              />
+            </div>
+            <p className="text-xs text-muted-foreground mt-2">
+              Maximo de interacciones permitidas con el mismo autor dentro de la ventana de tiempo. 0 interacciones = deshabilitado.
             </p>
           </div>
         </div>

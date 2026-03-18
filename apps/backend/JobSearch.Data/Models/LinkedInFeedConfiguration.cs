@@ -41,11 +41,16 @@ public class LinkedInFeedConfiguration
     public int MaxPostsToProcess { get; set; } = 100;
 
     /// <summary>
-    /// Minimum time in minutes before performing actions on posts from the same author again.
-    /// This helps appear more human by not engaging too frequently with the same person.
-    /// Default: 5 minutes. Set to 0 to disable.
+    /// Maximum number of interactions allowed with the same author within the time window.
+    /// Default: 3 interactions. Set to 0 to disable the limit.
     /// </summary>
-    public int AuthorCooldownMinutes { get; set; } = 5;
+    public int MaxInteractionsPerAuthor { get; set; } = 3;
+
+    /// <summary>
+    /// Time window in minutes for counting interactions with the same author.
+    /// Default: 10 minutes.
+    /// </summary>
+    public int AuthorInteractionWindowMinutes { get; set; } = 10;
 
     /// <summary>
     /// Optional custom LinkedIn URL to navigate to instead of the default feed.

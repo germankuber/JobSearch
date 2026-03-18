@@ -312,7 +312,7 @@ namespace JobSearch.Data.Migrations
                     b.Property<int>("AiFilteringThreshold")
                         .HasColumnType("integer");
 
-                    b.Property<int>("AuthorCooldownMinutes")
+                    b.Property<int>("AuthorInteractionWindowMinutes")
                         .HasColumnType("integer");
 
                     b.Property<bool>("CommentEnabled")
@@ -350,6 +350,9 @@ namespace JobSearch.Data.Migrations
                         .HasColumnType("character varying(20)");
 
                     b.Property<int>("MaxCommentsPerSession")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("MaxInteractionsPerAuthor")
                         .HasColumnType("integer");
 
                     b.Property<int>("MaxLikesPerSession")

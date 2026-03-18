@@ -20,6 +20,7 @@ public class LinkedInFeedConfigurationExecutor(
     ApplicationDbContext dbContext,
     IFeedProcessingEventService eventService,
     IFeedActionHandler actionHandler,
+    ILinkedInFeedAuthorActionRepository authorActionRepository,
     ILinkedInFeedAiService aiService,
     IStructuredLogger<LinkedInFeedConfigurationExecutor> logger) : IConfigurationExecutor
 {
@@ -331,8 +332,38 @@ public class LinkedInFeedConfigurationExecutor(
             stats.PostsMatched++;
             await PublishPostProcessingAsync(process, stats, postText);
 
-            // Extract author info for cooldown tracking
+            // Extract author info for rate limiting
             var (authorUrn, authorName) = await GetPostAuthorInfoAsync(page, i, cancellationToken);
+
+            // Check author rate limit - skip post entirely if author has too many interactions
+            if (!string.IsNullOrEmpty(authorUrn) &&
+                feedConfig.MaxInteractionsPerAuthor > 0 &&
+                !await authorActionRepository.IsInteractionAllowedAsync(
+                    authorUrn,
+                    feedConfig.ConfigurationId,
+                    feedConfig.MaxInteractionsPerAuthor,
+                    feedConfig.AuthorInteractionWindowMinutes,
+                    cancellationToken))
+            {
+                var interactionCount = await authorActionRepository.GetInteractionCountInWindowAsync(
+                    authorUrn,
+                    feedConfig.ConfigurationId,
+                    feedConfig.AuthorInteractionWindowMinutes,
+                    cancellationToken);
+
+                logger.LogInformationEvent("linkedin-feed", "post_skipped_author_rate_limited",
+                    ("Index", i),
+                    ("PostUrn", postUrn ?? "unknown"),
+                    ("AuthorUrn", authorUrn),
+                    ("AuthorName", authorName ?? "unknown"),
+                    ("InteractionCount", interactionCount),
+                    ("MaxInteractions", feedConfig.MaxInteractionsPerAuthor),
+                    ("WindowMinutes", feedConfig.AuthorInteractionWindowMinutes));
+
+                // Skip this post without saving to DB - it can be processed later when the window resets
+                stats.PostsSkippedByAuthorRateLimit++;
+                continue;
+            }
 
             // Generate AI comment if enabled and instructions are configured
             string? aiGeneratedComment = null;
@@ -678,8 +709,12 @@ public class LinkedInFeedConfigurationExecutor(
             ? $" (AI filtered: {stats.PostsFilteredByAi})"
             : "";
 
+        var rateLimitedInfo = stats.PostsSkippedByAuthorRateLimit > 0
+            ? $" (rate limited: {stats.PostsSkippedByAuthorRateLimit})"
+            : "";
+
         return $"Feed navigation completed. " +
-               $"Posts: {stats.PostsProcessed} processed, {stats.PostsMatched} matched filters, {stats.PostsSkipped} skipped{aiFilteredInfo}. " +
+               $"Posts: {stats.PostsProcessed} processed, {stats.PostsMatched} matched filters, {stats.PostsSkipped} skipped{aiFilteredInfo}{rateLimitedInfo}. " +
                $"Actions: {stats.LikesCount} likes, {stats.CommentsCount} comments, {stats.SharesCount} shares. " +
                $"Pending approval: {stats.ApprovalsCount}.";
     }
@@ -690,6 +725,7 @@ public class LinkedInFeedConfigurationExecutor(
             ("PostsMatched", stats.PostsMatched),
             ("PostsSkipped", stats.PostsSkipped),
             ("PostsFilteredByAi", stats.PostsFilteredByAi),
+            ("PostsSkippedByAuthorRateLimit", stats.PostsSkippedByAuthorRateLimit),
             ("LikesCount", stats.LikesCount),
             ("CommentsCount", stats.CommentsCount),
             ("SharesCount", stats.SharesCount),
@@ -805,6 +841,7 @@ internal class FeedProcessingStats
     public int PostsMatched { get; set; }
     public int PostsSkipped { get; set; }
     public int PostsFilteredByAi { get; set; }
+    public int PostsSkippedByAuthorRateLimit { get; set; }
     public int LikesCount { get; set; }
     public int CommentsCount { get; set; }
     public int SharesCount { get; set; }

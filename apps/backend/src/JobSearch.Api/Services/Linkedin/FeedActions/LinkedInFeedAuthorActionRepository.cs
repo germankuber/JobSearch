@@ -9,27 +9,34 @@ namespace JobSearch.Api.Services.Linkedin.FeedActions;
 /// </summary>
 public class LinkedInFeedAuthorActionRepository(ApplicationDbContext dbContext) : ILinkedInFeedAuthorActionRepository
 {
-    public async Task<bool> IsActionAllowedAsync(
+    public async Task<bool> IsInteractionAllowedAsync(
         string authorUrn,
         Guid configurationId,
-        LinkedInFeedActionType actionType,
-        int cooldownMinutes,
+        int maxInteractions,
+        int windowMinutes,
         CancellationToken cancellationToken)
     {
-        if (cooldownMinutes <= 0)
-            return true; // Cooldown disabled
+        if (maxInteractions <= 0)
+            return true; // Rate limit disabled
 
-        var cutoffTime = DateTime.UtcNow.AddMinutes(-cooldownMinutes);
+        var count = await GetInteractionCountInWindowAsync(authorUrn, configurationId, windowMinutes, cancellationToken);
+        return count < maxInteractions;
+    }
 
-        var recentAction = await dbContext.LinkedInFeedAuthorActions
-            .AnyAsync(a =>
+    public async Task<int> GetInteractionCountInWindowAsync(
+        string authorUrn,
+        Guid configurationId,
+        int windowMinutes,
+        CancellationToken cancellationToken)
+    {
+        var cutoffTime = DateTime.UtcNow.AddMinutes(-windowMinutes);
+
+        return await dbContext.LinkedInFeedAuthorActions
+            .CountAsync(a =>
                 a.AuthorUrn == authorUrn &&
                 a.ConfigurationId == configurationId &&
-                a.ActionType == actionType &&
                 a.PerformedAt > cutoffTime,
                 cancellationToken);
-
-        return !recentAction; // Allow if no recent action found
     }
 
     public async Task RecordActionAsync(
@@ -54,26 +61,5 @@ public class LinkedInFeedAuthorActionRepository(ApplicationDbContext dbContext) 
         });
 
         await dbContext.SaveChangesAsync(cancellationToken);
-    }
-
-    public async Task<TimeSpan?> GetTimeSinceLastActionAsync(
-        string authorUrn,
-        Guid configurationId,
-        LinkedInFeedActionType actionType,
-        CancellationToken cancellationToken)
-    {
-        var lastAction = await dbContext.LinkedInFeedAuthorActions
-            .Where(a =>
-                a.AuthorUrn == authorUrn &&
-                a.ConfigurationId == configurationId &&
-                a.ActionType == actionType)
-            .OrderByDescending(a => a.PerformedAt)
-            .Select(a => (DateTime?)a.PerformedAt)
-            .FirstOrDefaultAsync(cancellationToken);
-
-        if (lastAction == null)
-            return null;
-
-        return DateTime.UtcNow - lastAction.Value;
     }
 }
