@@ -54,6 +54,15 @@ export function LinkedInPublishDetailPage() {
   const [confirmPublishOpen, setConfirmPublishOpen] = useState(false);
   const [selectedLinkId, setSelectedLinkId] = useState<string | null>(null);
 
+  // Reorder state
+  const [orderedLinks, setOrderedLinks] = useState<LinkedInPublishLinkDto[]>([]);
+  const [isReordering, setIsReordering] = useState(false);
+
+  // Quick publish state (insert + publish in one action)
+  const [showQuickPublish, setShowQuickPublish] = useState(false);
+  const [quickPublishUrl, setQuickPublishUrl] = useState("");
+  const [quickPublishing, setQuickPublishing] = useState(false);
+
   const fetchConfiguration = async () => {
     if (!id) return;
     try {
@@ -70,6 +79,76 @@ export function LinkedInPublishDetailPage() {
   useEffect(() => {
     fetchConfiguration();
   }, [id]);
+
+  // Update ordered links when configuration changes
+  useEffect(() => {
+    if (configuration?.links) {
+      setOrderedLinks([...configuration.links]);
+    }
+  }, [configuration?.links]);
+
+  const handleReorder = (newOrder: LinkedInPublishLinkDto[]) => {
+    setOrderedLinks(newOrder);
+  };
+
+  const saveNewOrder = async () => {
+    if (!id || orderedLinks.length === 0) return;
+
+    setIsReordering(true);
+    setError(null);
+
+    try {
+      const linkIds = orderedLinks.map((link) => link.id!);
+      const command = new ReorderLinkedInPublishLinksCommand({
+        configurationId: id,
+        linkIds,
+      });
+      await apiClient.reorderLinkedInPublishLinks(id, command);
+      await fetchConfiguration();
+    } catch (err) {
+      setError("Error al reordenar los links");
+      console.error(err);
+    } finally {
+      setIsReordering(false);
+    }
+  };
+
+  // Check if order has changed
+  const hasOrderChanged = () => {
+    if (!configuration?.links || orderedLinks.length === 0) return false;
+    return orderedLinks.some((link, index) => link.id !== configuration.links?.[index]?.id);
+  };
+
+  // Quick publish: insert link and publish immediately
+  const handleQuickPublish = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!id || !quickPublishUrl.trim()) return;
+
+    setQuickPublishing(true);
+    setError(null);
+
+    try {
+      // Step 1: Create the link
+      const createCommand = new CreateLinkedInPublishLinkCommand({
+        configurationId: id,
+        url: quickPublishUrl.trim(),
+      });
+      const createdLink = await apiClient.createLinkedInPublishLink(id, createCommand);
+
+      // Step 2: Publish it immediately
+      await apiClient.publishNowLinkedInPublishLink(id, createdLink.id!);
+
+      // Refresh and close
+      await fetchConfiguration();
+      setQuickPublishUrl("");
+      setShowQuickPublish(false);
+    } catch (err) {
+      setError("Error al publicar el link");
+      console.error(err);
+    } finally {
+      setQuickPublishing(false);
+    }
+  };
 
   const handleAddLink = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -232,6 +311,10 @@ export function LinkedInPublishDetailPage() {
           </div>
         </div>
         <div className="flex items-center gap-2">
+          <Button onClick={() => setShowQuickPublish(true)}>
+            <Play className="h-4 w-4 mr-2" />
+            Publicar Ahora
+          </Button>
           <Button variant="outline" onClick={() => setShowTestModal(true)}>
             <Sparkles className="h-4 w-4 mr-2" />
             Probar Generación
@@ -330,6 +413,17 @@ export function LinkedInPublishDetailPage() {
           </form>
         )}
 
+        {/* Save Order Button */}
+        {hasOrderChanged() && (
+          <div className="mb-4 p-3 rounded-lg border border-blue-500/50 bg-blue-500/10 flex items-center justify-between">
+            <span className="text-sm text-blue-600">Has cambiado el orden de los links</span>
+            <Button size="sm" onClick={saveNewOrder} disabled={isReordering}>
+              {isReordering && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              Guardar Orden
+            </Button>
+          </div>
+        )}
+
         {/* Links List */}
         {(!configuration.links || configuration.links.length === 0) && !showAddLink && (
           <p className="text-sm text-muted-foreground text-center py-8">
@@ -337,62 +431,71 @@ export function LinkedInPublishDetailPage() {
           </p>
         )}
 
-        {configuration.links && configuration.links.length > 0 && (
-          <div className="space-y-3">
-            {configuration.links.map((link: LinkedInPublishLinkDto) => (
-              <div
+        {orderedLinks.length > 0 && (
+          <Reorder.Group axis="y" values={orderedLinks} onReorder={handleReorder} className="space-y-3">
+            {orderedLinks.map((link: LinkedInPublishLinkDto) => (
+              <Reorder.Item
                 key={link.id}
-                className={`rounded-lg border p-4 ${
+                value={link}
+                className={`rounded-lg border p-4 cursor-grab active:cursor-grabbing ${
                   link.isPublished ? "bg-green-500/5 border-green-500/20" : "bg-muted/30"
                 }`}
               >
                 <div className="flex items-start justify-between">
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      {link.isPublished ? (
-                        <CheckCircle className="h-4 w-4 text-green-500 shrink-0" />
-                      ) : (
-                        <Circle className="h-4 w-4 text-muted-foreground shrink-0" />
-                      )}
-                      <span className="font-medium truncate">
-                        {link.title || link.url}
-                      </span>
+                  <div className="flex items-start gap-3 flex-1 min-w-0">
+                    <div className="flex items-center gap-2 pt-1">
+                      <GripVertical className="h-4 w-4 text-muted-foreground shrink-0" />
+                      <span className="text-xs text-muted-foreground font-mono w-6">#{link.order}</span>
                     </div>
-                    <a
-                      href={link.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-sm text-blue-500 hover:underline flex items-center gap-1 mt-1"
-                    >
-                      {link.url}
-                      <ExternalLink className="h-3 w-3" />
-                    </a>
-                    {link.isPublished && link.publishedAt && (
-                      <p className="text-xs text-muted-foreground mt-2">
-                        Publicado: {formatDate(link.publishedAt)}
-                      </p>
-                    )}
-                    {link.isPublished && link.linkedInPostUrl && (
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2">
+                        {link.isPublished ? (
+                          <CheckCircle className="h-4 w-4 text-green-500 shrink-0" />
+                        ) : (
+                          <Circle className="h-4 w-4 text-muted-foreground shrink-0" />
+                        )}
+                        <span className="font-medium truncate">
+                          {link.title || link.url}
+                        </span>
+                      </div>
                       <a
-                        href={link.linkedInPostUrl}
+                        href={link.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-xs text-blue-500 hover:underline flex items-center gap-1 mt-1"
+                        className="text-sm text-blue-500 hover:underline flex items-center gap-1 mt-1"
+                        onClick={(e) => e.stopPropagation()}
                       >
-                        Ver publicación en LinkedIn
+                        {link.url}
                         <ExternalLink className="h-3 w-3" />
                       </a>
-                    )}
-                    {link.isPublished && link.publishedContent && (
-                      <details className="mt-2">
-                        <summary className="text-xs text-muted-foreground cursor-pointer hover:text-foreground">
-                          Ver contenido publicado
-                        </summary>
-                        <p className="mt-2 text-sm text-muted-foreground whitespace-pre-wrap p-3 rounded bg-muted">
-                          {link.publishedContent}
+                      {link.isPublished && link.publishedAt && (
+                        <p className="text-xs text-muted-foreground mt-2">
+                          Publicado: {formatDate(link.publishedAt)}
                         </p>
-                      </details>
-                    )}
+                      )}
+                      {link.isPublished && link.linkedInPostUrl && (
+                        <a
+                          href={link.linkedInPostUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-xs text-blue-500 hover:underline flex items-center gap-1 mt-1"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          Ver publicación en LinkedIn
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      )}
+                      {link.isPublished && link.publishedContent && (
+                        <details className="mt-2" onClick={(e) => e.stopPropagation()}>
+                          <summary className="text-xs text-muted-foreground cursor-pointer hover:text-foreground">
+                            Ver contenido publicado
+                          </summary>
+                          <p className="mt-2 text-sm text-muted-foreground whitespace-pre-wrap p-3 rounded bg-muted">
+                            {link.publishedContent}
+                          </p>
+                        </details>
+                      )}
+                    </div>
                   </div>
                   {!link.isPublished && (
                     <div className="flex items-center gap-1">
@@ -400,7 +503,10 @@ export function LinkedInPublishDetailPage() {
                         variant="ghost"
                         size="icon"
                         disabled={publishingLinkId === link.id || deletingLinkId === link.id}
-                        onClick={() => openPublishConfirm(link.id!)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openPublishConfirm(link.id!);
+                        }}
                         title="Publicar ahora"
                       >
                         {publishingLinkId === link.id ? (
@@ -413,7 +519,10 @@ export function LinkedInPublishDetailPage() {
                         variant="ghost"
                         size="icon"
                         disabled={deletingLinkId === link.id || publishingLinkId === link.id}
-                        onClick={() => openDeleteConfirm(link.id!)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openDeleteConfirm(link.id!);
+                        }}
                         title="Eliminar"
                       >
                         {deletingLinkId === link.id ? (
@@ -425,9 +534,9 @@ export function LinkedInPublishDetailPage() {
                     </div>
                   )}
                 </div>
-              </div>
+              </Reorder.Item>
             ))}
-          </div>
+          </Reorder.Group>
         )}
       </div>
 
@@ -456,6 +565,61 @@ export function LinkedInPublishDetailPage() {
         onConfirm={handlePublishNow}
         loading={publishingLinkId !== null}
       />
+
+      {/* Quick Publish Modal */}
+      {showQuickPublish && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+          <div className="w-full max-w-md mx-4 rounded-xl border bg-card p-6 shadow-lg">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-semibold flex items-center gap-2">
+                <Play className="h-5 w-5 text-green-500" />
+                Publicar Ahora
+              </h2>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => {
+                  setShowQuickPublish(false);
+                  setQuickPublishUrl("");
+                }}
+                disabled={quickPublishing}
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+
+            <form onSubmit={handleQuickPublish}>
+              <div className="space-y-2 mb-4">
+                <label htmlFor="quickPublishUrl" className="text-sm font-medium">
+                  URL del artículo
+                </label>
+                <input
+                  id="quickPublishUrl"
+                  type="url"
+                  required
+                  value={quickPublishUrl}
+                  onChange={(e) => setQuickPublishUrl(e.target.value)}
+                  className="w-full rounded-lg border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                  placeholder="https://ejemplo.com/articulo"
+                  disabled={quickPublishing}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Se generará el contenido con AI y se publicará directamente en LinkedIn.
+                </p>
+              </div>
+
+              <Button
+                type="submit"
+                disabled={quickPublishing}
+                className="w-full bg-green-600 hover:bg-green-700"
+              >
+                {quickPublishing && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                {quickPublishing ? "Publicando..." : "Publicar en LinkedIn"}
+              </Button>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Test Generation Modal */}
       {showTestModal && (
