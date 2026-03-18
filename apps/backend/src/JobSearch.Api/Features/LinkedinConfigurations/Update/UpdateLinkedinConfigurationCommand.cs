@@ -1,3 +1,4 @@
+using JobSearch.Api.Features.LinkedinConfigurations.Shared;
 using JobSearch.Api.Interfaces;
 
 namespace JobSearch.Api.Features.LinkedinConfigurations.Update;
@@ -12,4 +13,5 @@ public record UpdateLinkedinConfigurationCommand(
     string? City,
     string? Country,
     bool EasyApply,
-    int MaxNeedsAnswersBeforeStop) : IRequest<IResult>;
+    int MaxNeedsAnswersBeforeStop,
+    SearchFilterDto? SearchFilter) : IRequest<IResult>;

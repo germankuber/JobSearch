@@ -1,3 +1,4 @@
+using JobSearch.Api.Features.LinkedinConfigurations.Shared;
 using JobSearch.Api.Interfaces;
 using JobSearch.Data;
 using JobSearch.Data.Models;
@@ -36,6 +37,31 @@ public class CreateLinkedinConfigurationHandler(ApplicationDbContext dbContext)
 
         dbContext.Configurations.Add(configuration);
         dbContext.LinkedinConfigurations.Add(linkedinConfiguration);
+
+        // Create SearchFilter if provided
+        SearchFilterDto? searchFilterDto = null;
+        if (request.SearchFilter != null)
+        {
+            var searchFilter = new SearchFilter
+            {
+                Id = Guid.NewGuid(),
+                ConfigurationId = configuration.Id,
+                IncludeKeywords = request.SearchFilter.IncludeKeywords,
+                ExcludeKeywords = request.SearchFilter.ExcludeKeywords,
+                AiFilteringEnabled = request.SearchFilter.AiFilteringEnabled,
+                AiFilteringInstructions = request.SearchFilter.AiFilteringInstructions,
+                AiFilteringThreshold = request.SearchFilter.AiFilteringThreshold
+            };
+            dbContext.SearchFilters.Add(searchFilter);
+
+            searchFilterDto = new SearchFilterDto(
+                searchFilter.IncludeKeywords,
+                searchFilter.ExcludeKeywords,
+                searchFilter.AiFilteringEnabled,
+                searchFilter.AiFilteringInstructions,
+                searchFilter.AiFilteringThreshold);
+        }
+
         await dbContext.SaveChangesAsync(cancellationToken);
 
         var response = new CreateLinkedinConfigurationResponse(
@@ -49,7 +75,8 @@ public class CreateLinkedinConfigurationHandler(ApplicationDbContext dbContext)
             linkedinConfiguration.Country,
             linkedinConfiguration.EasyApply,
             linkedinConfiguration.MaxNeedsAnswersBeforeStop,
-            configuration.CreatedAt);
+            configuration.CreatedAt,
+            searchFilterDto);
 
         return Results.Created($"/api/linkedin-configurations/{configuration.Id}", response);
     }

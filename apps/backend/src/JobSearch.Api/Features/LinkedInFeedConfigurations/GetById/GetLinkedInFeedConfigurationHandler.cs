@@ -30,6 +30,7 @@ public class GetLinkedInFeedConfigurationHandler(ApplicationDbContext dbContext)
             feedConfig.LikeMode,
             feedConfig.CommentEnabled,
             feedConfig.CommentMode,
+            feedConfig.CommentOnBestResponse,
             feedConfig.ShareEnabled,
             feedConfig.ShareMode,
             feedConfig.ShareWithCommentEnabled,

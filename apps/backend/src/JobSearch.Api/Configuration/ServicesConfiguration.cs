@@ -14,6 +14,7 @@ using JobSearch.Api.Services.Linkedin.FieldDetectors;
 using JobSearch.Api.Services.Startup;
 using JobSearch.Api.Services.Storage;
 using JobSearch.Api.Services.AI;
+using JobSearch.Api.Services.SearchFiltering;
 using JobSearch.Api.Services.TextExtraction;
 using JobSearch.Api.Services.TextProcessing;
 
@@ -98,6 +99,9 @@ public static class ServicesConfiguration
 
         // Register LinkedIn Feed AI Service
         services.AddScoped<ILinkedInFeedAiService, LinkedInFeedAiService>();
+
+        // Register Search Filter Service (for job/content filtering with keywords and AI)
+        services.AddScoped<ISearchFilterService, SearchFilterService>();
 
         // Register Resume Text Extraction Service
         services.AddScoped<IResumeTextExtractorService, ResumeTextExtractorService>();

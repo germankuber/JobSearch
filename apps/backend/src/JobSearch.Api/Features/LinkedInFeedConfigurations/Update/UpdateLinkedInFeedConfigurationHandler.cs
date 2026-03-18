@@ -35,6 +35,7 @@ public class UpdateLinkedInFeedConfigurationHandler(ApplicationDbContext dbConte
         feedConfig.LikeMode = request.LikeMode;
         feedConfig.CommentEnabled = request.CommentEnabled;
         feedConfig.CommentMode = request.CommentMode;
+        feedConfig.CommentOnBestResponse = request.CommentOnBestResponse;
         feedConfig.ShareEnabled = request.ShareEnabled;
         feedConfig.ShareMode = request.ShareMode;
         feedConfig.ShareWithCommentEnabled = request.ShareWithCommentEnabled;
@@ -74,6 +75,7 @@ public class UpdateLinkedInFeedConfigurationHandler(ApplicationDbContext dbConte
             feedConfig.LikeMode,
             feedConfig.CommentEnabled,
             feedConfig.CommentMode,
+            feedConfig.CommentOnBestResponse,
             feedConfig.ShareEnabled,
             feedConfig.ShareMode,
             feedConfig.ShareWithCommentEnabled,

@@ -12,6 +12,7 @@ public record UpdateLinkedInFeedConfigurationResponse(
     ActionExecutionMode LikeMode,
     bool CommentEnabled,
     ActionExecutionMode CommentMode,
+    bool CommentOnBestResponse,
     bool ShareEnabled,
     ActionExecutionMode ShareMode,
     bool ShareWithCommentEnabled,

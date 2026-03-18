@@ -5,6 +5,7 @@ using JobSearch.Api.Services.Browser.Popups;
 using JobSearch.Api.Services.Events;
 using JobSearch.Api.Services.JobProcessing;
 using JobSearch.Api.Services.Linkedin;
+using JobSearch.Api.Services.SearchFiltering;
 using JobSearch.Data;
 using JobSearch.Data.Models;
 using Microsoft.EntityFrameworkCore;
@@ -36,6 +37,7 @@ public class LinkedinConfigurationExecutor(
     LinkedinFormExtractor formExtractor,
     LinkedinFormFiller formFiller,
     IJobFilteringService jobFilteringService,
+    ISearchFilterService searchFilterService,
     IJobProcessingTracker tracker,
     IJobProcessingEventService eventService,
     IStructuredLogger<LinkedinConfigurationExecutor> logger) : IConfigurationExecutor
@@ -53,6 +55,18 @@ public class LinkedinConfigurationExecutor(
             if (linkedinConfig == null)
             {
                 return new ExecutionResult(false, Error: "LinkedIn configuration not found");
+            }
+
+            // Load search filter (optional)
+            var searchFilter = await dbContext.SearchFilters
+                .FirstOrDefaultAsync(sf => sf.ConfigurationId == configuration.Id, cancellationToken);
+
+            if (searchFilter != null)
+            {
+                logger.LogInformationEvent("linkedin", "search_filter_loaded",
+                    ("IncludeKeywords", searchFilter.IncludeKeywords.Count),
+                    ("ExcludeKeywords", searchFilter.ExcludeKeywords.Count),
+                    ("AiFilteringEnabled", searchFilter.AiFilteringEnabled));
             }
 
             // Use default of 2 if MaxNeedsAnswersBeforeStop is 0 (not configured)
@@ -76,7 +90,7 @@ public class LinkedinConfigurationExecutor(
             // First, process pending jobs from previous processes that now have answers
             try
             {
-                await ProcessPendingJobsAsync(page, process, cancellationToken);
+                await ProcessPendingJobsAsync(page, process, searchFilter, cancellationToken);
                 logger.LogInformationEvent("linkedin", "pending_jobs_processed",
                     ("AppliedCount", tracker.AppliedCount),
                     ("StillNeedsAnswersCount", tracker.NeedsAnswersCount));
@@ -172,7 +186,7 @@ public class LinkedinConfigurationExecutor(
                     // Get current URL after clicking (should have currentJobId)
                     var currentJobUrl = await page.GetUrlAsync(cancellationToken);
 
-                    var jobResult = await ProcessCurrentJobAsync(page, process, currentJobUrl, cancellationToken);
+                    var jobResult = await ProcessCurrentJobAsync(page, process, currentJobUrl, searchFilter, cancellationToken);
 
                     switch (jobResult.Status)
                     {
@@ -233,8 +247,8 @@ public class LinkedinConfigurationExecutor(
                         break; // Re-scan jobs on this page
                     }
 
-                    // Small wait between jobs
-                    await page.WaitAsync(500, cancellationToken);
+                    // Wait before processing next job to avoid being flagged as bot
+                    await page.WaitAsync(2000, cancellationToken);
                 }
 
                 // Check if we should stop
@@ -375,6 +389,7 @@ public class LinkedinConfigurationExecutor(
     private async Task ProcessPendingJobsAsync(
         BrowserPage page,
         Process process,
+        SearchFilter? searchFilter,
         CancellationToken cancellationToken)
     {
         // Find jobs from previous processes that need answers and now have all answers
@@ -403,7 +418,7 @@ public class LinkedinConfigurationExecutor(
             await page.NavigateAsync(pendingJob.Url, cancellationToken);
             await page.WaitAsync(2000, cancellationToken);
 
-            var result = await ProcessCurrentJobAsync(page, process, pendingJob.Url, cancellationToken);
+            var result = await ProcessCurrentJobAsync(page, process, pendingJob.Url, searchFilter, cancellationToken);
 
             switch (result.Status)
             {
@@ -436,6 +451,7 @@ public class LinkedinConfigurationExecutor(
         BrowserPage page,
         Process process,
         string jobUrl,
+        SearchFilter? searchFilter,
         CancellationToken cancellationToken)
     {
         // FIRST: Check if already processed by URL hash - before any page interaction
@@ -462,6 +478,37 @@ public class LinkedinConfigurationExecutor(
             ("JobTitle", jobTitle ?? "Unknown"),
             ("Company", company ?? "Unknown"),
             ("Url", jobUrl));
+
+        // Apply search filters if configured
+        if (searchFilter != null && (searchFilter.IncludeKeywords.Count > 0 ||
+                                      searchFilter.ExcludeKeywords.Count > 0 ||
+                                      searchFilter.AiFilteringEnabled))
+        {
+            // Extract job description for filtering
+            var jobDescription = await page.GetTextContentAsync(LinkedinSelectors.JobDescription, cancellationToken);
+            var contentToFilter = $"{jobTitle} {company} {jobDescription}".Trim();
+
+            if (!string.IsNullOrEmpty(contentToFilter))
+            {
+                var filterResult = await searchFilterService.EvaluateAsync(searchFilter, contentToFilter, cancellationToken);
+
+                if (!filterResult.ShouldProcess)
+                {
+                    logger.LogInformationEvent("linkedin", "job_filtered",
+                        ("JobTitle", jobTitle ?? "Unknown"),
+                        ("Company", company ?? "Unknown"),
+                        ("Reason", filterResult.SkipReason ?? "Filter not passed"),
+                        ("AiScore", filterResult.AiScore?.ToString() ?? "N/A"));
+
+                    return new JobProcessResult(JobProcessStatus.Skipped, null, filterResult.SkipReason ?? "Filtered by search criteria");
+                }
+
+                logger.LogInformationEvent("linkedin", "job_passed_filters",
+                    ("JobTitle", jobTitle ?? "Unknown"),
+                    ("Company", company ?? "Unknown"),
+                    ("AiScore", filterResult.AiScore?.ToString() ?? "N/A"));
+            }
+        }
 
         // Check if already applied on LinkedIn (shows "Applied X minutes ago")
         // Use CountAsync instead of IsVisibleAsync to avoid strict mode violations

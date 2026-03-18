@@ -26,6 +26,7 @@ export interface LinkedinFeedConfigFormData {
   likeMode: ActionExecutionMode;
   commentEnabled: boolean;
   commentMode: ActionExecutionMode;
+  commentOnBestResponse: boolean;
   shareEnabled: boolean;
   shareMode: ActionExecutionMode;
   shareWithCommentEnabled: boolean;
@@ -61,6 +62,7 @@ export const defaultFormData: LinkedinFeedConfigFormData = {
   likeMode: ActionExecutionMode.RequireApproval,
   commentEnabled: false,
   commentMode: ActionExecutionMode.RequireApproval,
+  commentOnBestResponse: false,
   shareEnabled: false,
   shareMode: ActionExecutionMode.RequireApproval,
   shareWithCommentEnabled: false,
@@ -354,13 +356,23 @@ export function LinkedinFeedConfigForm({
                 />
               </div>
               {formData.commentEnabled && (
-                <RadioGroup
-                  options={executionModeOptions}
-                  value={formData.commentMode}
-                  onChange={(value) => setFormData((prev) => ({ ...prev, commentMode: value }))}
-                  direction="horizontal"
-                  size="sm"
-                />
+                <>
+                  <RadioGroup
+                    options={executionModeOptions}
+                    value={formData.commentMode}
+                    onChange={(value) => setFormData((prev) => ({ ...prev, commentMode: value }))}
+                    direction="horizontal"
+                    size="sm"
+                  />
+                  <div className="pt-2 border-t">
+                    <Switch
+                      checked={formData.commentOnBestResponse}
+                      onChange={(checked) => setFormData((prev) => ({ ...prev, commentOnBestResponse: checked }))}
+                      label="Responder al mejor comentario"
+                      description="En lugar de comentar el post, responde al comentario con mas reacciones"
+                    />
+                  </div>
+                </>
               )}
             </div>
 

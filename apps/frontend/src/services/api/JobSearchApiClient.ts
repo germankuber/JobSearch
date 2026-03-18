@@ -2493,6 +2493,7 @@ export class CreateLinkedinConfigurationResponse implements ICreateLinkedinConfi
     easyApply?: boolean;
     maxNeedsAnswersBeforeStop?: number;
     createdAt?: Date;
+    searchFilter?: SearchFilterDto | undefined;
 
     constructor(data?: ICreateLinkedinConfigurationResponse) {
         if (data) {
@@ -2516,6 +2517,7 @@ export class CreateLinkedinConfigurationResponse implements ICreateLinkedinConfi
             this.easyApply = _data["easyApply"];
             this.maxNeedsAnswersBeforeStop = _data["maxNeedsAnswersBeforeStop"];
             this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : <any>undefined;
+            this.searchFilter = _data["searchFilter"] ? SearchFilterDto.fromJS(_data["searchFilter"]) : <any>undefined;
         }
     }
 
@@ -2539,6 +2541,7 @@ export class CreateLinkedinConfigurationResponse implements ICreateLinkedinConfi
         data["easyApply"] = this.easyApply;
         data["maxNeedsAnswersBeforeStop"] = this.maxNeedsAnswersBeforeStop;
         data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : <any>undefined;
+        data["searchFilter"] = this.searchFilter ? this.searchFilter.toJSON() : <any>undefined;
         return data;
     }
 }
@@ -2555,6 +2558,75 @@ export interface ICreateLinkedinConfigurationResponse {
     easyApply?: boolean;
     maxNeedsAnswersBeforeStop?: number;
     createdAt?: Date;
+    searchFilter?: SearchFilterDto | undefined;
+}
+
+export class SearchFilterDto implements ISearchFilterDto {
+    includeKeywords?: string[];
+    excludeKeywords?: string[];
+    aiFilteringEnabled?: boolean;
+    aiFilteringInstructions?: string | undefined;
+    aiFilteringThreshold?: number;
+
+    constructor(data?: ISearchFilterDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            if (Array.isArray(_data["includeKeywords"])) {
+                this.includeKeywords = [] as any;
+                for (let item of _data["includeKeywords"])
+                    this.includeKeywords!.push(item);
+            }
+            if (Array.isArray(_data["excludeKeywords"])) {
+                this.excludeKeywords = [] as any;
+                for (let item of _data["excludeKeywords"])
+                    this.excludeKeywords!.push(item);
+            }
+            this.aiFilteringEnabled = _data["aiFilteringEnabled"];
+            this.aiFilteringInstructions = _data["aiFilteringInstructions"];
+            this.aiFilteringThreshold = _data["aiFilteringThreshold"];
+        }
+    }
+
+    static fromJS(data: any): SearchFilterDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new SearchFilterDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        if (Array.isArray(this.includeKeywords)) {
+            data["includeKeywords"] = [];
+            for (let item of this.includeKeywords)
+                data["includeKeywords"].push(item);
+        }
+        if (Array.isArray(this.excludeKeywords)) {
+            data["excludeKeywords"] = [];
+            for (let item of this.excludeKeywords)
+                data["excludeKeywords"].push(item);
+        }
+        data["aiFilteringEnabled"] = this.aiFilteringEnabled;
+        data["aiFilteringInstructions"] = this.aiFilteringInstructions;
+        data["aiFilteringThreshold"] = this.aiFilteringThreshold;
+        return data;
+    }
+}
+
+export interface ISearchFilterDto {
+    includeKeywords?: string[];
+    excludeKeywords?: string[];
+    aiFilteringEnabled?: boolean;
+    aiFilteringInstructions?: string | undefined;
+    aiFilteringThreshold?: number;
 }
 
 export class CreateLinkedinConfigurationCommand implements ICreateLinkedinConfigurationCommand {
@@ -2567,6 +2639,7 @@ export class CreateLinkedinConfigurationCommand implements ICreateLinkedinConfig
     country?: string | undefined;
     easyApply?: boolean;
     maxNeedsAnswersBeforeStop?: number;
+    searchFilter?: SearchFilterDto | undefined;
 
     constructor(data?: ICreateLinkedinConfigurationCommand) {
         if (data) {
@@ -2588,6 +2661,7 @@ export class CreateLinkedinConfigurationCommand implements ICreateLinkedinConfig
             this.country = _data["country"];
             this.easyApply = _data["easyApply"];
             this.maxNeedsAnswersBeforeStop = _data["maxNeedsAnswersBeforeStop"];
+            this.searchFilter = _data["searchFilter"] ? SearchFilterDto.fromJS(_data["searchFilter"]) : <any>undefined;
         }
     }
 
@@ -2609,6 +2683,7 @@ export class CreateLinkedinConfigurationCommand implements ICreateLinkedinConfig
         data["country"] = this.country;
         data["easyApply"] = this.easyApply;
         data["maxNeedsAnswersBeforeStop"] = this.maxNeedsAnswersBeforeStop;
+        data["searchFilter"] = this.searchFilter ? this.searchFilter.toJSON() : <any>undefined;
         return data;
     }
 }
@@ -2623,6 +2698,7 @@ export interface ICreateLinkedinConfigurationCommand {
     country?: string | undefined;
     easyApply?: boolean;
     maxNeedsAnswersBeforeStop?: number;
+    searchFilter?: SearchFilterDto | undefined;
 }
 
 export class GetLinkedinConfigurationResponse implements IGetLinkedinConfigurationResponse {
@@ -2637,6 +2713,7 @@ export class GetLinkedinConfigurationResponse implements IGetLinkedinConfigurati
     easyApply?: boolean;
     maxNeedsAnswersBeforeStop?: number;
     createdAt?: Date;
+    searchFilter?: SearchFilterDto | undefined;
 
     constructor(data?: IGetLinkedinConfigurationResponse) {
         if (data) {
@@ -2660,6 +2737,7 @@ export class GetLinkedinConfigurationResponse implements IGetLinkedinConfigurati
             this.easyApply = _data["easyApply"];
             this.maxNeedsAnswersBeforeStop = _data["maxNeedsAnswersBeforeStop"];
             this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : <any>undefined;
+            this.searchFilter = _data["searchFilter"] ? SearchFilterDto.fromJS(_data["searchFilter"]) : <any>undefined;
         }
     }
 
@@ -2683,6 +2761,7 @@ export class GetLinkedinConfigurationResponse implements IGetLinkedinConfigurati
         data["easyApply"] = this.easyApply;
         data["maxNeedsAnswersBeforeStop"] = this.maxNeedsAnswersBeforeStop;
         data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : <any>undefined;
+        data["searchFilter"] = this.searchFilter ? this.searchFilter.toJSON() : <any>undefined;
         return data;
     }
 }
@@ -2699,6 +2778,7 @@ export interface IGetLinkedinConfigurationResponse {
     easyApply?: boolean;
     maxNeedsAnswersBeforeStop?: number;
     createdAt?: Date;
+    searchFilter?: SearchFilterDto | undefined;
 }
 
 export class UpdateLinkedinConfigurationResponse implements IUpdateLinkedinConfigurationResponse {
@@ -2713,6 +2793,7 @@ export class UpdateLinkedinConfigurationResponse implements IUpdateLinkedinConfi
     easyApply?: boolean;
     maxNeedsAnswersBeforeStop?: number;
     createdAt?: Date;
+    searchFilter?: SearchFilterDto | undefined;
 
     constructor(data?: IUpdateLinkedinConfigurationResponse) {
         if (data) {
@@ -2736,6 +2817,7 @@ export class UpdateLinkedinConfigurationResponse implements IUpdateLinkedinConfi
             this.easyApply = _data["easyApply"];
             this.maxNeedsAnswersBeforeStop = _data["maxNeedsAnswersBeforeStop"];
             this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : <any>undefined;
+            this.searchFilter = _data["searchFilter"] ? SearchFilterDto.fromJS(_data["searchFilter"]) : <any>undefined;
         }
     }
 
@@ -2759,6 +2841,7 @@ export class UpdateLinkedinConfigurationResponse implements IUpdateLinkedinConfi
         data["easyApply"] = this.easyApply;
         data["maxNeedsAnswersBeforeStop"] = this.maxNeedsAnswersBeforeStop;
         data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : <any>undefined;
+        data["searchFilter"] = this.searchFilter ? this.searchFilter.toJSON() : <any>undefined;
         return data;
     }
 }
@@ -2775,6 +2858,7 @@ export interface IUpdateLinkedinConfigurationResponse {
     easyApply?: boolean;
     maxNeedsAnswersBeforeStop?: number;
     createdAt?: Date;
+    searchFilter?: SearchFilterDto | undefined;
 }
 
 export class UpdateLinkedinConfigurationCommand implements IUpdateLinkedinConfigurationCommand {
@@ -2788,6 +2872,7 @@ export class UpdateLinkedinConfigurationCommand implements IUpdateLinkedinConfig
     country?: string | undefined;
     easyApply?: boolean;
     maxNeedsAnswersBeforeStop?: number;
+    searchFilter?: SearchFilterDto | undefined;
 
     constructor(data?: IUpdateLinkedinConfigurationCommand) {
         if (data) {
@@ -2810,6 +2895,7 @@ export class UpdateLinkedinConfigurationCommand implements IUpdateLinkedinConfig
             this.country = _data["country"];
             this.easyApply = _data["easyApply"];
             this.maxNeedsAnswersBeforeStop = _data["maxNeedsAnswersBeforeStop"];
+            this.searchFilter = _data["searchFilter"] ? SearchFilterDto.fromJS(_data["searchFilter"]) : <any>undefined;
         }
     }
 
@@ -2832,6 +2918,7 @@ export class UpdateLinkedinConfigurationCommand implements IUpdateLinkedinConfig
         data["country"] = this.country;
         data["easyApply"] = this.easyApply;
         data["maxNeedsAnswersBeforeStop"] = this.maxNeedsAnswersBeforeStop;
+        data["searchFilter"] = this.searchFilter ? this.searchFilter.toJSON() : <any>undefined;
         return data;
     }
 }
@@ -2847,6 +2934,7 @@ export interface IUpdateLinkedinConfigurationCommand {
     country?: string | undefined;
     easyApply?: boolean;
     maxNeedsAnswersBeforeStop?: number;
+    searchFilter?: SearchFilterDto | undefined;
 }
 
 export class CreateLinkedInFeedConfigurationResponse implements ICreateLinkedInFeedConfigurationResponse {

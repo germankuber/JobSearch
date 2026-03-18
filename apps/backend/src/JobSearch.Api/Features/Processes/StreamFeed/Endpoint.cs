@@ -43,6 +43,15 @@ public static class Endpoint
                     }
                 }
             }
+            catch (OperationCanceledException)
+            {
+                // Client disconnected - this is expected behavior
+            }
+            catch (Exception)
+            {
+                // Silently handle other exceptions to prevent crashes
+                // The connection will be closed in the finally block
+            }
             finally
             {
                 eventService.Unsubscribe(processId, channel);

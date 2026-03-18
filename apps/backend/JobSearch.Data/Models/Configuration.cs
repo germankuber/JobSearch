@@ -25,5 +25,6 @@ public class Configuration
     public LinkedinConfiguration? LinkedinConfiguration { get; set; }
     public LinkedInFeedConfiguration? LinkedInFeedConfiguration { get; set; }
     public RemoteYeahConfiguration? RemoteYeahConfiguration { get; set; }
+    public SearchFilter? SearchFilter { get; set; }
     public ICollection<Process> Processes { get; set; } = [];
 }

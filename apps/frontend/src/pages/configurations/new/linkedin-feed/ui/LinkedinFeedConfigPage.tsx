@@ -25,6 +25,7 @@ export function LinkedinFeedConfigPage() {
         likeMode: formData.likeMode,
         commentEnabled: formData.commentEnabled,
         commentMode: formData.commentMode,
+        commentOnBestResponse: formData.commentOnBestResponse,
         shareEnabled: formData.shareEnabled,
         shareMode: formData.shareMode,
         shareWithCommentEnabled: formData.shareWithCommentEnabled,

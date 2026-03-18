@@ -2,7 +2,16 @@ import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Loader2, Linkedin } from "lucide-react";
 import { Button, Switch, Slider } from "@/shared/ui";
-import { apiClient, UpdateLinkedinConfigurationCommand } from "@/shared/api";
+import { apiClient, UpdateLinkedinConfigurationCommand, SearchFilterDto } from "@/shared/api";
+import { SearchFilterForm, SearchFilterData } from "@/shared/components";
+
+const defaultSearchFilter: SearchFilterData = {
+  includeKeywords: [],
+  excludeKeywords: [],
+  aiFilteringEnabled: false,
+  aiFilteringInstructions: "",
+  aiFilteringThreshold: 70,
+};
 
 export function LinkedinEditPage() {
   const navigate = useNavigate();
@@ -23,6 +32,8 @@ export function LinkedinEditPage() {
     maxNeedsAnswersBeforeStop: 2,
   });
 
+  const [searchFilter, setSearchFilter] = useState<SearchFilterData>(defaultSearchFilter);
+
   useEffect(() => {
     const loadConfiguration = async () => {
       if (!configurationId) return;
@@ -40,6 +51,16 @@ export function LinkedinEditPage() {
           easyApply: response.easyApply ?? true,
           maxNeedsAnswersBeforeStop: response.maxNeedsAnswersBeforeStop ?? 2,
         });
+
+        if (response.searchFilter) {
+          setSearchFilter({
+            includeKeywords: response.searchFilter.includeKeywords ?? [],
+            excludeKeywords: response.searchFilter.excludeKeywords ?? [],
+            aiFilteringEnabled: response.searchFilter.aiFilteringEnabled ?? false,
+            aiFilteringInstructions: response.searchFilter.aiFilteringInstructions ?? "",
+            aiFilteringThreshold: response.searchFilter.aiFilteringThreshold ?? 70,
+          });
+        }
       } catch (err) {
         setError("Error al cargar la configuracion");
         console.error(err);
@@ -74,6 +95,22 @@ export function LinkedinEditPage() {
     setError(null);
 
     try {
+      // Only include SearchFilter if it has any filtering configured
+      const hasSearchFilter =
+        searchFilter.includeKeywords.length > 0 ||
+        searchFilter.excludeKeywords.length > 0 ||
+        searchFilter.aiFilteringEnabled;
+
+      const searchFilterDto = hasSearchFilter
+        ? new SearchFilterDto({
+            includeKeywords: searchFilter.includeKeywords,
+            excludeKeywords: searchFilter.excludeKeywords,
+            aiFilteringEnabled: searchFilter.aiFilteringEnabled,
+            aiFilteringInstructions: searchFilter.aiFilteringInstructions || undefined,
+            aiFilteringThreshold: searchFilter.aiFilteringThreshold,
+          })
+        : undefined;
+
       const command = new UpdateLinkedinConfigurationCommand({
         id: configurationId,
         name: formData.name,
@@ -85,6 +122,7 @@ export function LinkedinEditPage() {
         country: formData.country || undefined,
         easyApply: formData.easyApply,
         maxNeedsAnswersBeforeStop: formData.maxNeedsAnswersBeforeStop,
+        searchFilter: searchFilterDto,
       });
 
       await apiClient.updateLinkedinConfiguration(configurationId, command);
@@ -271,6 +309,12 @@ export function LinkedinEditPage() {
               </p>
             </div>
           </div>
+        </div>
+
+        {/* Search Filters */}
+        <div>
+          <h2 className="mb-4 text-lg font-semibold">Filtros de Busqueda</h2>
+          <SearchFilterForm value={searchFilter} onChange={setSearchFilter} />
         </div>
 
         <div className="flex justify-end gap-3">

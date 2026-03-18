@@ -94,6 +94,24 @@ public static class LinkedInFeedSelectors
 
         /// <summary>Submit button to post the comment.</summary>
         public const string SubmitButton = "button.comments-comment-box__submit-button--cr";
+
+        /// <summary>Container for all comments on a post.</summary>
+        public const string ListContainer = "div.comments-comments-list";
+
+        /// <summary>Individual comment item.</summary>
+        public const string Item = "article.comments-comment-item";
+
+        /// <summary>Comment reaction/like button (shows count).</summary>
+        public const string ReactionButton = "button.comments-comment-social-bar__reactions-count";
+
+        /// <summary>Reply button on a comment.</summary>
+        public const string ReplyButton = "button.comments-comment-social-bar__reply-action-button";
+
+        /// <summary>Reply text area (appears after clicking reply).</summary>
+        public const string ReplyTextArea = "div.comments-reply-comment-box div.ql-editor[contenteditable='true']";
+
+        /// <summary>Reply submit button.</summary>
+        public const string ReplySubmitButton = "div.comments-reply-comment-box button.comments-comment-box__submit-button--cr";
     }
 
     /// <summary>

@@ -1,3 +1,4 @@
+using JobSearch.Api.Features.LinkedinConfigurations.Shared;
 using JobSearch.Api.Interfaces;
 using JobSearch.Data;
 using Microsoft.EntityFrameworkCore;
@@ -11,6 +12,7 @@ public class GetLinkedinConfigurationHandler(ApplicationDbContext dbContext)
     {
         var configuration = await dbContext.Configurations
             .Include(c => c.LinkedinConfiguration)
+            .Include(c => c.SearchFilter)
             .FirstOrDefaultAsync(c => c.Id == request.Id, cancellationToken);
 
         if (configuration?.LinkedinConfiguration == null)
@@ -19,6 +21,16 @@ public class GetLinkedinConfigurationHandler(ApplicationDbContext dbContext)
         }
 
         var linkedinConfig = configuration.LinkedinConfiguration;
+        var searchFilter = configuration.SearchFilter;
+
+        var searchFilterDto = searchFilter != null
+            ? new SearchFilterDto(
+                searchFilter.IncludeKeywords,
+                searchFilter.ExcludeKeywords,
+                searchFilter.AiFilteringEnabled,
+                searchFilter.AiFilteringInstructions,
+                searchFilter.AiFilteringThreshold)
+            : null;
 
         var response = new GetLinkedinConfigurationResponse(
             configuration.Id,
@@ -31,7 +43,8 @@ public class GetLinkedinConfigurationHandler(ApplicationDbContext dbContext)
             linkedinConfig.Country,
             linkedinConfig.EasyApply,
             linkedinConfig.MaxNeedsAnswersBeforeStop,
-            configuration.CreatedAt);
+            configuration.CreatedAt,
+            searchFilterDto);
 
         return Results.Ok(response);
     }

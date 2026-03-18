@@ -1,3 +1,5 @@
+using JobSearch.Api.Features.LinkedinConfigurations.Shared;
+
 namespace JobSearch.Api.Features.LinkedinConfigurations.Update;
 
 public record UpdateLinkedinConfigurationResponse(
@@ -11,4 +13,5 @@ public record UpdateLinkedinConfigurationResponse(
     string? Country,
     bool EasyApply,
     int MaxNeedsAnswersBeforeStop,
-    DateTime CreatedAt);
+    DateTime CreatedAt,
+    SearchFilterDto? SearchFilter);

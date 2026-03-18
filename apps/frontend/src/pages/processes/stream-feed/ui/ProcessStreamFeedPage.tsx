@@ -1,4 +1,5 @@
 import { useNavigate, useParams } from "react-router-dom";
+import { useMemo } from "react";
 import {
   ArrowLeft,
   Loader2,
@@ -13,6 +14,7 @@ import {
   Heart,
   MessageCircle,
   Share2,
+  ThumbsUp,
 } from "lucide-react";
 import {
   Button,
@@ -37,6 +39,21 @@ export function ProcessStreamFeedPage() {
 
   const { feedPosts, isConnected, isCompleted, error, stats, events } =
     useFeedProcessStream(processId);
+
+  // Calculate action counts from feedPosts
+  const actionCounts = useMemo(() => {
+    const executedPosts = feedPosts.filter(
+      (p) => p.status === LinkedInProcessedFeedPostStatus.Executed
+    );
+    return {
+      likes: executedPosts.filter((p) => p.actionType === LinkedInFeedActionType.Like).length,
+      comments: executedPosts.filter((p) => p.actionType === LinkedInFeedActionType.Comment).length,
+      shares: executedPosts.filter(
+        (p) => p.actionType === LinkedInFeedActionType.Repost ||
+               p.actionType === LinkedInFeedActionType.RepostWithComment
+      ).length,
+    };
+  }, [feedPosts]);
 
   const getLastEventMessage = () => {
     if (events.length === 0) return "Esperando eventos...";
@@ -187,11 +204,11 @@ export function ProcessStreamFeedPage() {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
         <div className="rounded-xl border bg-card p-4">
           <div className="flex items-center gap-2 text-muted-foreground mb-1">
             <Clock className="h-4 w-4" />
-            <span className="text-sm">Posts Procesados</span>
+            <span className="text-sm">Procesados</span>
           </div>
           <p className="text-2xl font-bold">{stats.totalProcessed}</p>
         </div>
@@ -207,25 +224,32 @@ export function ProcessStreamFeedPage() {
         <div className="rounded-xl border bg-card p-4">
           <div className="flex items-center gap-2 text-orange-500 mb-1">
             <AlertTriangle className="h-4 w-4" />
-            <span className="text-sm">Pendientes Aprobacion</span>
+            <span className="text-sm">Pendientes</span>
           </div>
           <p className="text-2xl font-bold text-orange-500">
             {stats.pendingApprovalCount}
           </p>
         </div>
         <div className="rounded-xl border bg-card p-4">
-          <div className="flex items-center gap-2 text-muted-foreground mb-1">
-            <XCircle className="h-4 w-4" />
-            <span className="text-sm">Omitidos</span>
+          <div className="flex items-center gap-2 text-blue-500 mb-1">
+            <ThumbsUp className="h-4 w-4" />
+            <span className="text-sm">Me Gusta</span>
           </div>
-          <p className="text-2xl font-bold">{stats.skippedCount}</p>
+          <p className="text-2xl font-bold text-blue-500">{actionCounts.likes}</p>
         </div>
         <div className="rounded-xl border bg-card p-4">
-          <div className="flex items-center gap-2 text-muted-foreground mb-1">
-            <Rss className="h-4 w-4" />
-            <span className="text-sm">Scroll</span>
+          <div className="flex items-center gap-2 text-emerald-500 mb-1">
+            <MessageCircle className="h-4 w-4" />
+            <span className="text-sm">Comentarios</span>
           </div>
-          <p className="text-2xl font-bold">{stats.currentScroll}</p>
+          <p className="text-2xl font-bold text-emerald-500">{actionCounts.comments}</p>
+        </div>
+        <div className="rounded-xl border bg-card p-4">
+          <div className="flex items-center gap-2 text-purple-500 mb-1">
+            <Share2 className="h-4 w-4" />
+            <span className="text-sm">Compartidos</span>
+          </div>
+          <p className="text-2xl font-bold text-purple-500">{actionCounts.shares}</p>
         </div>
       </div>
 

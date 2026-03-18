@@ -8,6 +8,7 @@ public static class LinkedinSelectors
     public const string JobTitle = ".job-details-jobs-unified-top-card__job-title";
     public const string Company = ".job-details-jobs-unified-top-card__company-name";
     public const string JobDetailPanel = ".jobs-search__job-details";
+    public const string JobDescription = ".jobs-description__content";
     public const string EasyApplyButton = ".jobs-apply-button--top-card .jobs-apply-button";
     public const string AlreadyApplied = ".artdeco-inline-feedback--success";
 

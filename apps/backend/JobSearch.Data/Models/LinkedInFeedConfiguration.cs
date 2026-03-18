@@ -22,6 +22,12 @@ public class LinkedInFeedConfiguration
     public bool CommentEnabled { get; set; }
     public ActionExecutionMode CommentMode { get; set; } = ActionExecutionMode.RequireApproval;
 
+    /// <summary>
+    /// When enabled, instead of commenting directly on the post, find the comment
+    /// with the most reactions/likes and reply to that comment.
+    /// </summary>
+    public bool CommentOnBestResponse { get; set; }
+
     // Share action settings
     public bool ShareEnabled { get; set; }
     public ActionExecutionMode ShareMode { get; set; } = ActionExecutionMode.RequireApproval;

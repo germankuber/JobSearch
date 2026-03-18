@@ -1,3 +1,4 @@
+using JobSearch.Api.Features.LinkedinConfigurations.Shared;
 using JobSearch.Api.Interfaces;
 
 namespace JobSearch.Api.Features.LinkedinConfigurations.Create;
@@ -11,4 +12,5 @@ public record CreateLinkedinConfigurationCommand(
     string? City,
     string? Country,
     bool EasyApply,
-    int MaxNeedsAnswersBeforeStop = 2) : IRequest<IResult>;
+    int MaxNeedsAnswersBeforeStop = 2,
+    SearchFilterDto? SearchFilter = null) : IRequest<IResult>;

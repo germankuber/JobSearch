@@ -323,6 +323,9 @@ namespace JobSearch.Data.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
+                    b.Property<bool>("CommentOnBestResponse")
+                        .HasColumnType("boolean");
+
                     b.PrimitiveCollection<List<string>>("CommentTemplates")
                         .IsRequired()
                         .HasColumnType("text[]");
@@ -650,6 +653,43 @@ namespace JobSearch.Data.Migrations
                     b.ToTable("RewriteConfigurations");
                 });
 
+            modelBuilder.Entity("JobSearch.Data.Models.SearchFilter", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("AiFilteringEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("AiFilteringInstructions")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<int>("AiFilteringThreshold")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(70);
+
+                    b.Property<Guid>("ConfigurationId")
+                        .HasColumnType("uuid");
+
+                    b.PrimitiveCollection<string>("ExcludeKeywords")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.PrimitiveCollection<string>("IncludeKeywords")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConfigurationId")
+                        .IsUnique();
+
+                    b.ToTable("SearchFilters", (string)null);
+                });
+
             modelBuilder.Entity("JobSearch.Data.Models.AppliedJob", b =>
                 {
                     b.HasOne("JobSearch.Data.Models.Process", "Process")
@@ -790,6 +830,17 @@ namespace JobSearch.Data.Migrations
                     b.Navigation("Configuration");
                 });
 
+            modelBuilder.Entity("JobSearch.Data.Models.SearchFilter", b =>
+                {
+                    b.HasOne("JobSearch.Data.Models.Configuration", "Configuration")
+                        .WithOne("SearchFilter")
+                        .HasForeignKey("JobSearch.Data.Models.SearchFilter", "ConfigurationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Configuration");
+                });
+
             modelBuilder.Entity("JobSearch.Data.Models.AppliedJob", b =>
                 {
                     b.Navigation("AppliedJobQuestions");
@@ -804,6 +855,8 @@ namespace JobSearch.Data.Migrations
                     b.Navigation("Processes");
 
                     b.Navigation("RemoteYeahConfiguration");
+
+                    b.Navigation("SearchFilter");
                 });
 
             modelBuilder.Entity("JobSearch.Data.Models.FormQuestion", b =>
