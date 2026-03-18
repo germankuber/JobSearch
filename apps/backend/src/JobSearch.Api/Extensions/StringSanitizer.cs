@@ -186,4 +186,43 @@ public static partial class StringSanitizer
 
         return null;
     }
+
+    /// <summary>
+    /// Sanitizes a string for use in AI prompts by removing characters that can break JSON serialization.
+    /// This includes database sanitization plus additional control character removal.
+    /// </summary>
+    public static string? SanitizeForAi(this string? text)
+    {
+        if (string.IsNullOrEmpty(text))
+            return text;
+
+        // First apply database sanitization (removes emojis, fancy unicode, etc.)
+        var sanitized = text.SanitizeForDatabase();
+
+        if (string.IsNullOrEmpty(sanitized))
+            return sanitized;
+
+        var sb = new StringBuilder(sanitized.Length);
+
+        foreach (var c in sanitized)
+        {
+            // Skip control characters except newlines and tabs
+            if (char.IsControl(c) && c != '\n' && c != '\r' && c != '\t')
+                continue;
+
+            // Replace characters that can break JSON
+            switch (c)
+            {
+                case '\u0000': // Null character
+                case '\u001F': // Unit separator
+                case '\u007F': // DEL character
+                    continue;
+                default:
+                    sb.Append(c);
+                    break;
+            }
+        }
+
+        return sb.ToString();
+    }
 }

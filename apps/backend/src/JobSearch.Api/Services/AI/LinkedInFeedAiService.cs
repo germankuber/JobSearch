@@ -1,3 +1,4 @@
+using JobSearch.Api.Extensions;
 using JobSearch.Api.Interfaces;
 using JobSearch.Data;
 using Microsoft.EntityFrameworkCore;
@@ -19,8 +20,11 @@ public class LinkedInFeedAiService(
         string instructions,
         CancellationToken cancellationToken = default)
     {
+        // Sanitize input text to prevent JSON serialization issues
+        var sanitizedPostText = postText.SanitizeForAi() ?? string.Empty;
+
         logger.LogInformationEvent(ModuleName, "EvaluateRelevance_Started",
-            ("PostTextLength", postText?.Length ?? 0),
+            ("PostTextLength", sanitizedPostText.Length),
             ("InstructionsLength", instructions?.Length ?? 0));
 
         var kernel = await CreateKernelAsync(FilteringModelId, cancellationToken);
@@ -62,7 +66,7 @@ public class LinkedInFeedAiService(
         var result = await kernel.InvokeAsync(function, new KernelArguments(executionSettings)
         {
             ["instructions"] = instructions,
-            ["postText"] = postText
+            ["postText"] = sanitizedPostText
         }, cancellationToken);
 
         var resultText = result.GetValue<string>()?.Trim() ?? "0";
@@ -98,8 +102,11 @@ public class LinkedInFeedAiService(
             return new MultiFilterResult(null, null, null, null, null);
         }
 
+        // Sanitize input text to prevent JSON serialization issues
+        var sanitizedPostText = postText.SanitizeForAi() ?? string.Empty;
+
         logger.LogInformationEvent(ModuleName, "MultiFilter_Started",
-            ("PostTextLength", postText?.Length ?? 0),
+            ("PostTextLength", sanitizedPostText.Length),
             ("HasGeneral", !string.IsNullOrWhiteSpace(request.GeneralInstructions)),
             ("HasLike", !string.IsNullOrWhiteSpace(request.LikeInstructions)),
             ("HasComment", !string.IsNullOrWhiteSpace(request.CommentInstructions)),
@@ -175,7 +182,7 @@ public class LinkedInFeedAiService(
         var result = await kernel.InvokeAsync(function, new KernelArguments(executionSettings)
         {
             ["instructions"] = instructionsText,
-            ["postText"] = postText
+            ["postText"] = sanitizedPostText
         }, cancellationToken);
 
         var resultText = result.GetValue<string>()?.Trim() ?? "{}";
@@ -228,8 +235,11 @@ public class LinkedInFeedAiService(
         string instructions,
         CancellationToken cancellationToken = default)
     {
+        // Sanitize input text to prevent JSON serialization issues
+        var sanitizedPostText = postText.SanitizeForAi() ?? string.Empty;
+
         logger.LogInformationEvent(ModuleName, "GenerateComment_Started",
-            ("PostTextLength", postText?.Length ?? 0),
+            ("PostTextLength", sanitizedPostText.Length),
             ("InstructionsLength", instructions?.Length ?? 0),
             ("Model", CommentModelId));
 
@@ -264,7 +274,7 @@ public class LinkedInFeedAiService(
             var result = await kernel.InvokeAsync(function, new KernelArguments
             {
                 ["instructions"] = instructions,
-                ["postText"] = postText
+                ["postText"] = sanitizedPostText
             }, cancellationToken);
 
             var comment = result.GetValue<string>()?.Trim() ?? string.Empty;
@@ -293,9 +303,13 @@ public class LinkedInFeedAiService(
         string instructions,
         CancellationToken cancellationToken = default)
     {
+        // Sanitize input text to prevent JSON serialization issues
+        var sanitizedPostText = postText.SanitizeForAi() ?? string.Empty;
+        var sanitizedCommentText = commentText.SanitizeForAi() ?? string.Empty;
+
         logger.LogInformationEvent(ModuleName, "GenerateCommentReply_Started",
-            ("PostTextLength", postText?.Length ?? 0),
-            ("CommentTextLength", commentText?.Length ?? 0),
+            ("PostTextLength", sanitizedPostText.Length),
+            ("CommentTextLength", sanitizedCommentText.Length),
             ("CommentAuthor", commentAuthor ?? "unknown"),
             ("InstructionsLength", instructions?.Length ?? 0),
             ("Model", CommentModelId));
@@ -346,8 +360,8 @@ public class LinkedInFeedAiService(
             var result = await kernel.InvokeAsync(function, new KernelArguments
             {
                 ["instructions"] = instructions,
-                ["postText"] = postText,
-                ["commentText"] = commentText,
+                ["postText"] = sanitizedPostText,
+                ["commentText"] = sanitizedCommentText,
                 ["authorContext"] = authorContext
             }, cancellationToken);
 

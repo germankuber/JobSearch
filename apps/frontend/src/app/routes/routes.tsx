@@ -23,6 +23,10 @@ import { ProcessStreamFeedPage } from "@/pages/processes/stream-feed";
 import { SettingsPage } from "@/pages/settings";
 import { FuzzyTestPage } from "@/pages/fuzzy-test";
 import { InteractionsPage } from "@/pages/interactions";
+import { LinkedInPublishPage } from "@/pages/linkedin-publish";
+import { LinkedInPublishNewPage } from "@/pages/linkedin-publish/new";
+import { LinkedInPublishEditPage } from "@/pages/linkedin-publish/edit";
+import { LinkedInPublishDetailPage } from "@/pages/linkedin-publish/detail";
 
 export const router = createBrowserRouter([
   {
@@ -128,6 +132,22 @@ export const router = createBrowserRouter([
       {
         path: "fuzzy-test",
         element: <FuzzyTestPage />,
+      },
+      {
+        path: "linkedin-publish",
+        element: <LinkedInPublishPage />,
+      },
+      {
+        path: "linkedin-publish/new",
+        element: <LinkedInPublishNewPage />,
+      },
+      {
+        path: "linkedin-publish/:id",
+        element: <LinkedInPublishDetailPage />,
+      },
+      {
+        path: "linkedin-publish/:id/edit",
+        element: <LinkedInPublishEditPage />,
       },
     ],
   },

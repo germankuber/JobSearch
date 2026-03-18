@@ -14,6 +14,7 @@ using JobSearch.Api.Services.Linkedin.FieldDetectors;
 using JobSearch.Api.Services.Startup;
 using JobSearch.Api.Services.Storage;
 using JobSearch.Api.Services.AI;
+using JobSearch.Api.Services.LinkedInPublish;
 using JobSearch.Api.Services.SearchFiltering;
 using JobSearch.Api.Services.TextExtraction;
 using JobSearch.Api.Services.TextProcessing;
@@ -94,11 +95,23 @@ public static class ServicesConfiguration
         // Register Startup Cleanup Service
         services.AddHostedService<StartupCleanupService>();
 
+        // Register LinkedIn Publish Scheduler Service
+        services.AddHostedService<LinkedInPublishSchedulerService>();
+
+        // Register LinkedIn Post Publisher (uses browser automation)
+        services.AddScoped<ILinkedInPostPublisher, LinkedInPostPublisher>();
+
         // Register AI Text Processing Service
         services.AddScoped<ITextProcessingService, SemanticKernelTextProcessingService>();
 
         // Register LinkedIn Feed AI Service
         services.AddScoped<ILinkedInFeedAiService, LinkedInFeedAiService>();
+
+        // Register HttpClient for external API calls
+        services.AddHttpClient();
+
+        // Register LinkedIn Publish AI Service
+        services.AddScoped<ILinkedInPublishAiService, LinkedInPublishAiService>();
 
         // Register Search Filter Service (for job/content filtering with keywords and AI)
         services.AddScoped<ISearchFilterService, SearchFilterService>();

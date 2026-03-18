@@ -56,3 +56,4 @@ export {
   useSidebar,
 } from "./sidebar";
 export { ThemeToggle } from "./theme-toggle";
+export { ConfirmDialog, type ConfirmDialogProps, type ConfirmDialogVariant } from "./confirm-dialog";

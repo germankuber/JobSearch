@@ -70,6 +70,13 @@ public class CommentFeedAction(
 
         try
         {
+            // Log the decision for debugging
+            logger.LogInformationEvent("feed-action", "comment_mode_decision",
+                ("PostIndex", context.PostIndex),
+                ("CommentOnBestResponse", context.Config.CommentOnBestResponse),
+                ("HasAiComment", hasAiComment),
+                ("HasTemplates", hasTemplates));
+
             // Check if we should reply to the best comment instead of posting directly
             if (context.Config.CommentOnBestResponse)
             {
@@ -216,14 +223,15 @@ public class CommentFeedAction(
         await context.Page.WaitAsync(2000, cancellationToken);
 
         // Step 2: Find all comments and their reaction counts, plus extract best comment info
-        var (bestCommentIndex, bestCommentText, bestCommentAuthor) =
+        var (bestCommentIndex, bestCommentText, bestCommentAuthor, bestReactionCount) =
             await FindBestCommentWithContentAsync(context, cancellationToken);
 
         if (bestCommentIndex < 0)
         {
-            // No comments found, fall back to direct comment
-            logger.LogInformationEvent("feed-action", "no_comments_found_fallback_direct",
-                ("PostIndex", context.PostIndex));
+            // No comments found OR no comments have reactions, fall back to direct comment
+            logger.LogInformationEvent("feed-action", "fallback_to_direct_comment",
+                ("PostIndex", context.PostIndex),
+                ("Reason", "No comments with reactions found"));
 
             return await ExecuteDirectCommentAsync(context, hasAiComment, cancellationToken);
         }
@@ -231,6 +239,7 @@ public class CommentFeedAction(
         logger.LogInformationEvent("feed-action", "found_best_comment",
             ("PostIndex", context.PostIndex),
             ("BestCommentIndex", bestCommentIndex),
+            ("BestReactionCount", bestReactionCount),
             ("BestCommentAuthor", bestCommentAuthor ?? "unknown"),
             ("BestCommentTextLength", bestCommentText?.Length ?? 0));
 
@@ -367,7 +376,7 @@ public class CommentFeedAction(
             Message: $"Replied to best comment ({_currentCount}/{GetMaxCount(context.Config)})");
     }
 
-    private async Task<(int Index, string? Text, string? Author)> FindBestCommentWithContentAsync(
+    private async Task<(int Index, string? Text, string? Author, int ReactionCount)> FindBestCommentWithContentAsync(
         FeedActionContext context,
         CancellationToken cancellationToken)
     {
@@ -381,7 +390,7 @@ public class CommentFeedAction(
         {
             logger.LogInformationEvent("feed-action", "no_comments_on_post",
                 ("PostIndex", context.PostIndex));
-            return (-1, null, null);
+            return (-1, null, null, 0);
         }
 
         logger.LogInformationEvent("feed-action", "found_comments",
@@ -395,13 +404,22 @@ public class CommentFeedAction(
         {
             var reactionButtonSelector = $"{commentSelector}:nth-of-type({i + 1}) {LinkedInFeedSelectors.Comment.ReactionButton}";
 
-            var reactionText = await context.Page.GetTextContentAsync(reactionButtonSelector, cancellationToken);
+            // First check if the reaction button exists (comments with 0 reactions may not have this element)
+            var reactionButtonCount = await context.Page.CountAsync(reactionButtonSelector, cancellationToken);
 
-            var reactionCount = ParseReactionCount(reactionText);
+            var reactionCount = 0;
+            string? reactionText = null;
+
+            if (reactionButtonCount > 0)
+            {
+                reactionText = await context.Page.GetTextContentAsync(reactionButtonSelector, cancellationToken);
+                reactionCount = ParseReactionCount(reactionText);
+            }
 
             logger.LogInformationEvent("feed-action", "comment_reaction_count",
                 ("PostIndex", context.PostIndex),
                 ("CommentIndex", i),
+                ("ReactionButtonFound", reactionButtonCount > 0),
                 ("ReactionText", reactionText ?? "null"),
                 ("ParsedCount", reactionCount));
 
@@ -412,14 +430,31 @@ public class CommentFeedAction(
             }
         }
 
+        // If no comments have reactions, return -1 to signal fallback to direct comment
+        if (bestReactionCount == 0)
+        {
+            logger.LogInformationEvent("feed-action", "no_comments_with_reactions",
+                ("PostIndex", context.PostIndex),
+                ("CommentCount", commentCount));
+            return (-1, null, null, 0);
+        }
+
         // Extract the best comment's text and author
         var bestCommentBaseSelector = $"{commentSelector}:nth-of-type({bestIndex + 1})";
 
         var commentTextSelector = $"{bestCommentBaseSelector} {LinkedInFeedSelectors.Comment.ItemContent}";
         var commentAuthorSelector = $"{bestCommentBaseSelector} {LinkedInFeedSelectors.Comment.ItemAuthor}";
 
-        var bestCommentText = await context.Page.GetTextContentAsync(commentTextSelector, cancellationToken);
-        var bestCommentAuthor = await context.Page.GetTextContentAsync(commentAuthorSelector, cancellationToken);
+        // Check if elements exist before getting text
+        var textCount = await context.Page.CountAsync(commentTextSelector, cancellationToken);
+        var authorCount = await context.Page.CountAsync(commentAuthorSelector, cancellationToken);
+
+        var bestCommentText = textCount > 0
+            ? await context.Page.GetTextContentAsync(commentTextSelector, cancellationToken)
+            : null;
+        var bestCommentAuthor = authorCount > 0
+            ? await context.Page.GetTextContentAsync(commentAuthorSelector, cancellationToken)
+            : null;
 
         // Clean up the text
         bestCommentText = bestCommentText?.Trim();
@@ -432,7 +467,7 @@ public class CommentFeedAction(
             ("BestCommentAuthor", bestCommentAuthor ?? "unknown"),
             ("BestCommentTextLength", bestCommentText?.Length ?? 0));
 
-        return (bestIndex, bestCommentText, bestCommentAuthor);
+        return (bestIndex, bestCommentText, bestCommentAuthor, bestReactionCount);
     }
 
     private static int ParseReactionCount(string? text)

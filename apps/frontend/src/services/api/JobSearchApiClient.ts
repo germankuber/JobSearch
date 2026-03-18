@@ -38,6 +38,32 @@ export interface IJobSearchApiClient {
 
     getAuthorActions(configurationId?: string | null | undefined, page?: number | undefined, pageSize?: number | undefined): Promise<GetAuthorActionsResponse>;
 
+    getAllLinkedInPublishConfigurations(): Promise<GetAllLinkedInPublishConfigurationsResponse>;
+
+    createLinkedInPublishConfiguration(command: CreateLinkedInPublishConfigurationCommand): Promise<CreateLinkedInPublishConfigurationResponse>;
+
+    getLinkedInPublishConfiguration(id: string): Promise<GetLinkedInPublishConfigurationResponse>;
+
+    updateLinkedInPublishConfiguration(id: string, command: UpdateLinkedInPublishConfigurationCommand): Promise<UpdateLinkedInPublishConfigurationResponse>;
+
+    deleteLinkedInPublishConfiguration(id: string): Promise<void>;
+
+    testGenerateLinkedInPublishContent(configurationId: string, command: TestGenerateLinkedInPublishContentCommand): Promise<TestGenerateLinkedInPublishContentResponse>;
+
+    testGeneratePreview(command: TestGeneratePreviewCommand): Promise<TestGeneratePreviewResponse>;
+
+    getAllLinkedInPublishLinks(configurationId: string): Promise<GetAllLinkedInPublishLinksResponse>;
+
+    createLinkedInPublishLink(configurationId: string, command: CreateLinkedInPublishLinkCommand): Promise<CreateLinkedInPublishLinkResponse>;
+
+    updateLinkedInPublishLink(configurationId: string, id: string, command: UpdateLinkedInPublishLinkCommand): Promise<UpdateLinkedInPublishLinkResponse>;
+
+    deleteLinkedInPublishLink(configurationId: string, id: string): Promise<void>;
+
+    publishNowLinkedInPublishLink(configurationId: string, linkId: string): Promise<PublishNowLinkedInPublishLinkResponse>;
+
+    reorderLinkedInPublishLinks(configurationId: string, command: ReorderLinkedInPublishLinksCommand): Promise<void>;
+
     createRemoteYeahConfiguration(command: CreateRemoteYeahConfigurationCommand): Promise<CreateRemoteYeahConfigurationResponse>;
 
     getRemoteYeahConfiguration(id: string): Promise<GetRemoteYeahConfigurationResponse>;
@@ -710,6 +736,588 @@ export class JobSearchApiClient implements IJobSearchApiClient {
             });
         }
         return Promise.resolve<GetAuthorActionsResponse>(null as any);
+    }
+
+    getAllLinkedInPublishConfigurations(signal?: AbortSignal): Promise<GetAllLinkedInPublishConfigurationsResponse> {
+        let url_ = this.baseUrl + "/api/linkedin-publish/configurations";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            signal,
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processGetAllLinkedInPublishConfigurations(_response);
+        });
+    }
+
+    protected processGetAllLinkedInPublishConfigurations(response: Response): Promise<GetAllLinkedInPublishConfigurationsResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = GetAllLinkedInPublishConfigurationsResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<GetAllLinkedInPublishConfigurationsResponse>(null as any);
+    }
+
+    createLinkedInPublishConfiguration(command: CreateLinkedInPublishConfigurationCommand, signal?: AbortSignal): Promise<CreateLinkedInPublishConfigurationResponse> {
+        let url_ = this.baseUrl + "/api/linkedin-publish/configurations";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(command);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            signal,
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processCreateLinkedInPublishConfiguration(_response);
+        });
+    }
+
+    protected processCreateLinkedInPublishConfiguration(response: Response): Promise<CreateLinkedInPublishConfigurationResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 201) {
+            return response.text().then((_responseText) => {
+            let result201: any = null;
+            let resultData201 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result201 = CreateLinkedInPublishConfigurationResponse.fromJS(resultData201);
+            return result201;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<CreateLinkedInPublishConfigurationResponse>(null as any);
+    }
+
+    getLinkedInPublishConfiguration(id: string, signal?: AbortSignal): Promise<GetLinkedInPublishConfigurationResponse> {
+        let url_ = this.baseUrl + "/api/linkedin-publish/configurations/{id}";
+        if (id === undefined || id === null)
+            throw new Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            signal,
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processGetLinkedInPublishConfiguration(_response);
+        });
+    }
+
+    protected processGetLinkedInPublishConfiguration(response: Response): Promise<GetLinkedInPublishConfigurationResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = GetLinkedInPublishConfigurationResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<GetLinkedInPublishConfigurationResponse>(null as any);
+    }
+
+    updateLinkedInPublishConfiguration(id: string, command: UpdateLinkedInPublishConfigurationCommand, signal?: AbortSignal): Promise<UpdateLinkedInPublishConfigurationResponse> {
+        let url_ = this.baseUrl + "/api/linkedin-publish/configurations/{id}";
+        if (id === undefined || id === null)
+            throw new Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(command);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "PUT",
+            signal,
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processUpdateLinkedInPublishConfiguration(_response);
+        });
+    }
+
+    protected processUpdateLinkedInPublishConfiguration(response: Response): Promise<UpdateLinkedInPublishConfigurationResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = UpdateLinkedInPublishConfigurationResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<UpdateLinkedInPublishConfigurationResponse>(null as any);
+    }
+
+    deleteLinkedInPublishConfiguration(id: string, signal?: AbortSignal): Promise<void> {
+        let url_ = this.baseUrl + "/api/linkedin-publish/configurations/{id}";
+        if (id === undefined || id === null)
+            throw new Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "DELETE",
+            signal,
+            headers: {
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processDeleteLinkedInPublishConfiguration(_response);
+        });
+    }
+
+    protected processDeleteLinkedInPublishConfiguration(response: Response): Promise<void> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 204) {
+            return response.text().then((_responseText) => {
+            return;
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<void>(null as any);
+    }
+
+    testGenerateLinkedInPublishContent(configurationId: string, command: TestGenerateLinkedInPublishContentCommand, signal?: AbortSignal): Promise<TestGenerateLinkedInPublishContentResponse> {
+        let url_ = this.baseUrl + "/api/linkedin-publish/configurations/{configurationId}/test-generate";
+        if (configurationId === undefined || configurationId === null)
+            throw new Error("The parameter 'configurationId' must be defined.");
+        url_ = url_.replace("{configurationId}", encodeURIComponent("" + configurationId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(command);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            signal,
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processTestGenerateLinkedInPublishContent(_response);
+        });
+    }
+
+    protected processTestGenerateLinkedInPublishContent(response: Response): Promise<TestGenerateLinkedInPublishContentResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = TestGenerateLinkedInPublishContentResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<TestGenerateLinkedInPublishContentResponse>(null as any);
+    }
+
+    testGeneratePreview(command: TestGeneratePreviewCommand, signal?: AbortSignal): Promise<TestGeneratePreviewResponse> {
+        let url_ = this.baseUrl + "/api/linkedin-publish/test-generate-preview";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(command);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            signal,
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processTestGeneratePreview(_response);
+        });
+    }
+
+    protected processTestGeneratePreview(response: Response): Promise<TestGeneratePreviewResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = TestGeneratePreviewResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<TestGeneratePreviewResponse>(null as any);
+    }
+
+    getAllLinkedInPublishLinks(configurationId: string, signal?: AbortSignal): Promise<GetAllLinkedInPublishLinksResponse> {
+        let url_ = this.baseUrl + "/api/linkedin-publish/configurations/{configurationId}/links";
+        if (configurationId === undefined || configurationId === null)
+            throw new Error("The parameter 'configurationId' must be defined.");
+        url_ = url_.replace("{configurationId}", encodeURIComponent("" + configurationId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            signal,
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processGetAllLinkedInPublishLinks(_response);
+        });
+    }
+
+    protected processGetAllLinkedInPublishLinks(response: Response): Promise<GetAllLinkedInPublishLinksResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = GetAllLinkedInPublishLinksResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<GetAllLinkedInPublishLinksResponse>(null as any);
+    }
+
+    createLinkedInPublishLink(configurationId: string, command: CreateLinkedInPublishLinkCommand, signal?: AbortSignal): Promise<CreateLinkedInPublishLinkResponse> {
+        let url_ = this.baseUrl + "/api/linkedin-publish/configurations/{configurationId}/links";
+        if (configurationId === undefined || configurationId === null)
+            throw new Error("The parameter 'configurationId' must be defined.");
+        url_ = url_.replace("{configurationId}", encodeURIComponent("" + configurationId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(command);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            signal,
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processCreateLinkedInPublishLink(_response);
+        });
+    }
+
+    protected processCreateLinkedInPublishLink(response: Response): Promise<CreateLinkedInPublishLinkResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 201) {
+            return response.text().then((_responseText) => {
+            let result201: any = null;
+            let resultData201 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result201 = CreateLinkedInPublishLinkResponse.fromJS(resultData201);
+            return result201;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<CreateLinkedInPublishLinkResponse>(null as any);
+    }
+
+    updateLinkedInPublishLink(configurationId: string, id: string, command: UpdateLinkedInPublishLinkCommand, signal?: AbortSignal): Promise<UpdateLinkedInPublishLinkResponse> {
+        let url_ = this.baseUrl + "/api/linkedin-publish/configurations/{configurationId}/links/{id}";
+        if (configurationId === undefined || configurationId === null)
+            throw new Error("The parameter 'configurationId' must be defined.");
+        url_ = url_.replace("{configurationId}", encodeURIComponent("" + configurationId));
+        if (id === undefined || id === null)
+            throw new Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(command);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "PUT",
+            signal,
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processUpdateLinkedInPublishLink(_response);
+        });
+    }
+
+    protected processUpdateLinkedInPublishLink(response: Response): Promise<UpdateLinkedInPublishLinkResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = UpdateLinkedInPublishLinkResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<UpdateLinkedInPublishLinkResponse>(null as any);
+    }
+
+    deleteLinkedInPublishLink(configurationId: string, id: string, signal?: AbortSignal): Promise<void> {
+        let url_ = this.baseUrl + "/api/linkedin-publish/configurations/{configurationId}/links/{id}";
+        if (configurationId === undefined || configurationId === null)
+            throw new Error("The parameter 'configurationId' must be defined.");
+        url_ = url_.replace("{configurationId}", encodeURIComponent("" + configurationId));
+        if (id === undefined || id === null)
+            throw new Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "DELETE",
+            signal,
+            headers: {
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processDeleteLinkedInPublishLink(_response);
+        });
+    }
+
+    protected processDeleteLinkedInPublishLink(response: Response): Promise<void> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 204) {
+            return response.text().then((_responseText) => {
+            return;
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<void>(null as any);
+    }
+
+    publishNowLinkedInPublishLink(configurationId: string, linkId: string, signal?: AbortSignal): Promise<PublishNowLinkedInPublishLinkResponse> {
+        let url_ = this.baseUrl + "/api/linkedin-publish/{configurationId}/links/{linkId}/publish-now";
+        if (configurationId === undefined || configurationId === null)
+            throw new Error("The parameter 'configurationId' must be defined.");
+        url_ = url_.replace("{configurationId}", encodeURIComponent("" + configurationId));
+        if (linkId === undefined || linkId === null)
+            throw new Error("The parameter 'linkId' must be defined.");
+        url_ = url_.replace("{linkId}", encodeURIComponent("" + linkId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "POST",
+            signal,
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processPublishNowLinkedInPublishLink(_response);
+        });
+    }
+
+    protected processPublishNowLinkedInPublishLink(response: Response): Promise<PublishNowLinkedInPublishLinkResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = PublishNowLinkedInPublishLinkResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<PublishNowLinkedInPublishLinkResponse>(null as any);
+    }
+
+    reorderLinkedInPublishLinks(configurationId: string, command: ReorderLinkedInPublishLinksCommand, signal?: AbortSignal): Promise<void> {
+        let url_ = this.baseUrl + "/api/linkedin-publish/configurations/{configurationId}/links/reorder";
+        if (configurationId === undefined || configurationId === null)
+            throw new Error("The parameter 'configurationId' must be defined.");
+        url_ = url_.replace("{configurationId}", encodeURIComponent("" + configurationId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(command);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "PUT",
+            signal,
+            headers: {
+                "Content-Type": "application/json",
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processReorderLinkedInPublishLinks(_response);
+        });
+    }
+
+    protected processReorderLinkedInPublishLinks(response: Response): Promise<void> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            return;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<void>(null as any);
     }
 
     createRemoteYeahConfiguration(command: CreateRemoteYeahConfigurationCommand, signal?: AbortSignal): Promise<CreateRemoteYeahConfigurationResponse> {
@@ -4502,6 +5110,1090 @@ export interface IAuthorSummaryDto {
     recentActions?: AuthorActionDto[];
 }
 
+export class GetAllLinkedInPublishConfigurationsResponse implements IGetAllLinkedInPublishConfigurationsResponse {
+    configurations?: LinkedInPublishConfigurationListDto[];
+
+    constructor(data?: IGetAllLinkedInPublishConfigurationsResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            if (Array.isArray(_data["configurations"])) {
+                this.configurations = [] as any;
+                for (let item of _data["configurations"])
+                    this.configurations!.push(LinkedInPublishConfigurationListDto.fromJS(item));
+            }
+        }
+    }
+
+    static fromJS(data: any): GetAllLinkedInPublishConfigurationsResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new GetAllLinkedInPublishConfigurationsResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        if (Array.isArray(this.configurations)) {
+            data["configurations"] = [];
+            for (let item of this.configurations)
+                data["configurations"].push(item ? item.toJSON() : <any>undefined);
+        }
+        return data;
+    }
+}
+
+export interface IGetAllLinkedInPublishConfigurationsResponse {
+    configurations?: LinkedInPublishConfigurationListDto[];
+}
+
+export class LinkedInPublishConfigurationListDto implements ILinkedInPublishConfigurationListDto {
+    id?: string;
+    name?: string;
+    comments?: string | undefined;
+    publishTime?: string;
+    isActive?: boolean;
+    createdAt?: Date;
+    lastPublishDate?: Date | undefined;
+    totalLinksCount?: number;
+    publishedLinksCount?: number;
+    pendingLinksCount?: number;
+
+    constructor(data?: ILinkedInPublishConfigurationListDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.name = _data["name"];
+            this.comments = _data["comments"];
+            this.publishTime = _data["publishTime"];
+            this.isActive = _data["isActive"];
+            this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : <any>undefined;
+            this.lastPublishDate = _data["lastPublishDate"] ? new Date(_data["lastPublishDate"].toString()) : <any>undefined;
+            this.totalLinksCount = _data["totalLinksCount"];
+            this.publishedLinksCount = _data["publishedLinksCount"];
+            this.pendingLinksCount = _data["pendingLinksCount"];
+        }
+    }
+
+    static fromJS(data: any): LinkedInPublishConfigurationListDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new LinkedInPublishConfigurationListDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["name"] = this.name;
+        data["comments"] = this.comments;
+        data["publishTime"] = this.publishTime;
+        data["isActive"] = this.isActive;
+        data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : <any>undefined;
+        data["lastPublishDate"] = this.lastPublishDate ? formatDate(this.lastPublishDate) : <any>undefined;
+        data["totalLinksCount"] = this.totalLinksCount;
+        data["publishedLinksCount"] = this.publishedLinksCount;
+        data["pendingLinksCount"] = this.pendingLinksCount;
+        return data;
+    }
+}
+
+export interface ILinkedInPublishConfigurationListDto {
+    id?: string;
+    name?: string;
+    comments?: string | undefined;
+    publishTime?: string;
+    isActive?: boolean;
+    createdAt?: Date;
+    lastPublishDate?: Date | undefined;
+    totalLinksCount?: number;
+    publishedLinksCount?: number;
+    pendingLinksCount?: number;
+}
+
+export class GetLinkedInPublishConfigurationResponse implements IGetLinkedInPublishConfigurationResponse {
+    id?: string;
+    name?: string;
+    comments?: string | undefined;
+    instructions?: string;
+    publishTime?: string;
+    isActive?: boolean;
+    createdAt?: Date;
+    updatedAt?: Date | undefined;
+    lastPublishDate?: Date | undefined;
+    links?: LinkedInPublishLinkDto[];
+
+    constructor(data?: IGetLinkedInPublishConfigurationResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.name = _data["name"];
+            this.comments = _data["comments"];
+            this.instructions = _data["instructions"];
+            this.publishTime = _data["publishTime"];
+            this.isActive = _data["isActive"];
+            this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : <any>undefined;
+            this.updatedAt = _data["updatedAt"] ? new Date(_data["updatedAt"].toString()) : <any>undefined;
+            this.lastPublishDate = _data["lastPublishDate"] ? new Date(_data["lastPublishDate"].toString()) : <any>undefined;
+            if (Array.isArray(_data["links"])) {
+                this.links = [] as any;
+                for (let item of _data["links"])
+                    this.links!.push(LinkedInPublishLinkDto.fromJS(item));
+            }
+        }
+    }
+
+    static fromJS(data: any): GetLinkedInPublishConfigurationResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new GetLinkedInPublishConfigurationResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["name"] = this.name;
+        data["comments"] = this.comments;
+        data["instructions"] = this.instructions;
+        data["publishTime"] = this.publishTime;
+        data["isActive"] = this.isActive;
+        data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : <any>undefined;
+        data["updatedAt"] = this.updatedAt ? this.updatedAt.toISOString() : <any>undefined;
+        data["lastPublishDate"] = this.lastPublishDate ? formatDate(this.lastPublishDate) : <any>undefined;
+        if (Array.isArray(this.links)) {
+            data["links"] = [];
+            for (let item of this.links)
+                data["links"].push(item ? item.toJSON() : <any>undefined);
+        }
+        return data;
+    }
+}
+
+export interface IGetLinkedInPublishConfigurationResponse {
+    id?: string;
+    name?: string;
+    comments?: string | undefined;
+    instructions?: string;
+    publishTime?: string;
+    isActive?: boolean;
+    createdAt?: Date;
+    updatedAt?: Date | undefined;
+    lastPublishDate?: Date | undefined;
+    links?: LinkedInPublishLinkDto[];
+}
+
+export class LinkedInPublishLinkDto implements ILinkedInPublishLinkDto {
+    id?: string;
+    url?: string;
+    title?: string | undefined;
+    isPublished?: boolean;
+    publishedAt?: Date | undefined;
+    linkedInPostUrl?: string | undefined;
+    publishedContent?: string | undefined;
+    createdAt?: Date;
+    order?: number;
+
+    constructor(data?: ILinkedInPublishLinkDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.url = _data["url"];
+            this.title = _data["title"];
+            this.isPublished = _data["isPublished"];
+            this.publishedAt = _data["publishedAt"] ? new Date(_data["publishedAt"].toString()) : <any>undefined;
+            this.linkedInPostUrl = _data["linkedInPostUrl"];
+            this.publishedContent = _data["publishedContent"];
+            this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : <any>undefined;
+            this.order = _data["order"];
+        }
+    }
+
+    static fromJS(data: any): LinkedInPublishLinkDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new LinkedInPublishLinkDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["url"] = this.url;
+        data["title"] = this.title;
+        data["isPublished"] = this.isPublished;
+        data["publishedAt"] = this.publishedAt ? this.publishedAt.toISOString() : <any>undefined;
+        data["linkedInPostUrl"] = this.linkedInPostUrl;
+        data["publishedContent"] = this.publishedContent;
+        data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : <any>undefined;
+        data["order"] = this.order;
+        return data;
+    }
+}
+
+export interface ILinkedInPublishLinkDto {
+    id?: string;
+    url?: string;
+    title?: string | undefined;
+    isPublished?: boolean;
+    publishedAt?: Date | undefined;
+    linkedInPostUrl?: string | undefined;
+    publishedContent?: string | undefined;
+    createdAt?: Date;
+    order?: number;
+}
+
+export class CreateLinkedInPublishConfigurationResponse implements ICreateLinkedInPublishConfigurationResponse {
+    id?: string;
+    name?: string;
+    comments?: string | undefined;
+    instructions?: string;
+    publishTime?: string;
+    isActive?: boolean;
+    createdAt?: Date;
+
+    constructor(data?: ICreateLinkedInPublishConfigurationResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.name = _data["name"];
+            this.comments = _data["comments"];
+            this.instructions = _data["instructions"];
+            this.publishTime = _data["publishTime"];
+            this.isActive = _data["isActive"];
+            this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : <any>undefined;
+        }
+    }
+
+    static fromJS(data: any): CreateLinkedInPublishConfigurationResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new CreateLinkedInPublishConfigurationResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["name"] = this.name;
+        data["comments"] = this.comments;
+        data["instructions"] = this.instructions;
+        data["publishTime"] = this.publishTime;
+        data["isActive"] = this.isActive;
+        data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : <any>undefined;
+        return data;
+    }
+}
+
+export interface ICreateLinkedInPublishConfigurationResponse {
+    id?: string;
+    name?: string;
+    comments?: string | undefined;
+    instructions?: string;
+    publishTime?: string;
+    isActive?: boolean;
+    createdAt?: Date;
+}
+
+export class CreateLinkedInPublishConfigurationCommand implements ICreateLinkedInPublishConfigurationCommand {
+    name?: string;
+    comments?: string | undefined;
+    instructions?: string;
+    publishTime?: string;
+    isActive?: boolean;
+
+    constructor(data?: ICreateLinkedInPublishConfigurationCommand) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.name = _data["name"];
+            this.comments = _data["comments"];
+            this.instructions = _data["instructions"];
+            this.publishTime = _data["publishTime"];
+            this.isActive = _data["isActive"];
+        }
+    }
+
+    static fromJS(data: any): CreateLinkedInPublishConfigurationCommand {
+        data = typeof data === 'object' ? data : {};
+        let result = new CreateLinkedInPublishConfigurationCommand();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["name"] = this.name;
+        data["comments"] = this.comments;
+        data["instructions"] = this.instructions;
+        data["publishTime"] = this.publishTime;
+        data["isActive"] = this.isActive;
+        return data;
+    }
+}
+
+export interface ICreateLinkedInPublishConfigurationCommand {
+    name?: string;
+    comments?: string | undefined;
+    instructions?: string;
+    publishTime?: string;
+    isActive?: boolean;
+}
+
+export class UpdateLinkedInPublishConfigurationResponse implements IUpdateLinkedInPublishConfigurationResponse {
+    id?: string;
+    name?: string;
+    comments?: string | undefined;
+    instructions?: string;
+    publishTime?: string;
+    isActive?: boolean;
+    createdAt?: Date;
+    updatedAt?: Date | undefined;
+
+    constructor(data?: IUpdateLinkedInPublishConfigurationResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.name = _data["name"];
+            this.comments = _data["comments"];
+            this.instructions = _data["instructions"];
+            this.publishTime = _data["publishTime"];
+            this.isActive = _data["isActive"];
+            this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : <any>undefined;
+            this.updatedAt = _data["updatedAt"] ? new Date(_data["updatedAt"].toString()) : <any>undefined;
+        }
+    }
+
+    static fromJS(data: any): UpdateLinkedInPublishConfigurationResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new UpdateLinkedInPublishConfigurationResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["name"] = this.name;
+        data["comments"] = this.comments;
+        data["instructions"] = this.instructions;
+        data["publishTime"] = this.publishTime;
+        data["isActive"] = this.isActive;
+        data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : <any>undefined;
+        data["updatedAt"] = this.updatedAt ? this.updatedAt.toISOString() : <any>undefined;
+        return data;
+    }
+}
+
+export interface IUpdateLinkedInPublishConfigurationResponse {
+    id?: string;
+    name?: string;
+    comments?: string | undefined;
+    instructions?: string;
+    publishTime?: string;
+    isActive?: boolean;
+    createdAt?: Date;
+    updatedAt?: Date | undefined;
+}
+
+export class UpdateLinkedInPublishConfigurationCommand implements IUpdateLinkedInPublishConfigurationCommand {
+    id?: string;
+    name?: string;
+    comments?: string | undefined;
+    instructions?: string;
+    publishTime?: string;
+    isActive?: boolean;
+
+    constructor(data?: IUpdateLinkedInPublishConfigurationCommand) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.name = _data["name"];
+            this.comments = _data["comments"];
+            this.instructions = _data["instructions"];
+            this.publishTime = _data["publishTime"];
+            this.isActive = _data["isActive"];
+        }
+    }
+
+    static fromJS(data: any): UpdateLinkedInPublishConfigurationCommand {
+        data = typeof data === 'object' ? data : {};
+        let result = new UpdateLinkedInPublishConfigurationCommand();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["name"] = this.name;
+        data["comments"] = this.comments;
+        data["instructions"] = this.instructions;
+        data["publishTime"] = this.publishTime;
+        data["isActive"] = this.isActive;
+        return data;
+    }
+}
+
+export interface IUpdateLinkedInPublishConfigurationCommand {
+    id?: string;
+    name?: string;
+    comments?: string | undefined;
+    instructions?: string;
+    publishTime?: string;
+    isActive?: boolean;
+}
+
+export class TestGenerateLinkedInPublishContentResponse implements ITestGenerateLinkedInPublishContentResponse {
+    generatedContent?: string;
+    url?: string;
+    instructions?: string;
+
+    constructor(data?: ITestGenerateLinkedInPublishContentResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.generatedContent = _data["generatedContent"];
+            this.url = _data["url"];
+            this.instructions = _data["instructions"];
+        }
+    }
+
+    static fromJS(data: any): TestGenerateLinkedInPublishContentResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new TestGenerateLinkedInPublishContentResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["generatedContent"] = this.generatedContent;
+        data["url"] = this.url;
+        data["instructions"] = this.instructions;
+        return data;
+    }
+}
+
+export interface ITestGenerateLinkedInPublishContentResponse {
+    generatedContent?: string;
+    url?: string;
+    instructions?: string;
+}
+
+export class TestGenerateLinkedInPublishContentCommand implements ITestGenerateLinkedInPublishContentCommand {
+    configurationId?: string;
+    url?: string;
+
+    constructor(data?: ITestGenerateLinkedInPublishContentCommand) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.configurationId = _data["configurationId"];
+            this.url = _data["url"];
+        }
+    }
+
+    static fromJS(data: any): TestGenerateLinkedInPublishContentCommand {
+        data = typeof data === 'object' ? data : {};
+        let result = new TestGenerateLinkedInPublishContentCommand();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["configurationId"] = this.configurationId;
+        data["url"] = this.url;
+        return data;
+    }
+}
+
+export interface ITestGenerateLinkedInPublishContentCommand {
+    configurationId?: string;
+    url?: string;
+}
+
+export class TestGeneratePreviewResponse implements ITestGeneratePreviewResponse {
+    generatedContent?: string;
+    url?: string;
+
+    constructor(data?: ITestGeneratePreviewResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.generatedContent = _data["generatedContent"];
+            this.url = _data["url"];
+        }
+    }
+
+    static fromJS(data: any): TestGeneratePreviewResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new TestGeneratePreviewResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["generatedContent"] = this.generatedContent;
+        data["url"] = this.url;
+        return data;
+    }
+}
+
+export interface ITestGeneratePreviewResponse {
+    generatedContent?: string;
+    url?: string;
+}
+
+export class TestGeneratePreviewCommand implements ITestGeneratePreviewCommand {
+    url?: string;
+    instructions?: string;
+
+    constructor(data?: ITestGeneratePreviewCommand) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.url = _data["url"];
+            this.instructions = _data["instructions"];
+        }
+    }
+
+    static fromJS(data: any): TestGeneratePreviewCommand {
+        data = typeof data === 'object' ? data : {};
+        let result = new TestGeneratePreviewCommand();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["url"] = this.url;
+        data["instructions"] = this.instructions;
+        return data;
+    }
+}
+
+export interface ITestGeneratePreviewCommand {
+    url?: string;
+    instructions?: string;
+}
+
+export class GetAllLinkedInPublishLinksResponse implements IGetAllLinkedInPublishLinksResponse {
+    links?: LinkedInPublishLinkListDto[];
+
+    constructor(data?: IGetAllLinkedInPublishLinksResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            if (Array.isArray(_data["links"])) {
+                this.links = [] as any;
+                for (let item of _data["links"])
+                    this.links!.push(LinkedInPublishLinkListDto.fromJS(item));
+            }
+        }
+    }
+
+    static fromJS(data: any): GetAllLinkedInPublishLinksResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new GetAllLinkedInPublishLinksResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        if (Array.isArray(this.links)) {
+            data["links"] = [];
+            for (let item of this.links)
+                data["links"].push(item ? item.toJSON() : <any>undefined);
+        }
+        return data;
+    }
+}
+
+export interface IGetAllLinkedInPublishLinksResponse {
+    links?: LinkedInPublishLinkListDto[];
+}
+
+export class LinkedInPublishLinkListDto implements ILinkedInPublishLinkListDto {
+    id?: string;
+    url?: string;
+    title?: string | undefined;
+    isPublished?: boolean;
+    publishedAt?: Date | undefined;
+    linkedInPostUrl?: string | undefined;
+    publishedContent?: string | undefined;
+    createdAt?: Date;
+
+    constructor(data?: ILinkedInPublishLinkListDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.url = _data["url"];
+            this.title = _data["title"];
+            this.isPublished = _data["isPublished"];
+            this.publishedAt = _data["publishedAt"] ? new Date(_data["publishedAt"].toString()) : <any>undefined;
+            this.linkedInPostUrl = _data["linkedInPostUrl"];
+            this.publishedContent = _data["publishedContent"];
+            this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : <any>undefined;
+        }
+    }
+
+    static fromJS(data: any): LinkedInPublishLinkListDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new LinkedInPublishLinkListDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["url"] = this.url;
+        data["title"] = this.title;
+        data["isPublished"] = this.isPublished;
+        data["publishedAt"] = this.publishedAt ? this.publishedAt.toISOString() : <any>undefined;
+        data["linkedInPostUrl"] = this.linkedInPostUrl;
+        data["publishedContent"] = this.publishedContent;
+        data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : <any>undefined;
+        return data;
+    }
+}
+
+export interface ILinkedInPublishLinkListDto {
+    id?: string;
+    url?: string;
+    title?: string | undefined;
+    isPublished?: boolean;
+    publishedAt?: Date | undefined;
+    linkedInPostUrl?: string | undefined;
+    publishedContent?: string | undefined;
+    createdAt?: Date;
+}
+
+export class CreateLinkedInPublishLinkResponse implements ICreateLinkedInPublishLinkResponse {
+    id?: string;
+    url?: string;
+    title?: string | undefined;
+    isPublished?: boolean;
+    createdAt?: Date;
+    order?: number;
+
+    constructor(data?: ICreateLinkedInPublishLinkResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.url = _data["url"];
+            this.title = _data["title"];
+            this.isPublished = _data["isPublished"];
+            this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : <any>undefined;
+            this.order = _data["order"];
+        }
+    }
+
+    static fromJS(data: any): CreateLinkedInPublishLinkResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new CreateLinkedInPublishLinkResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["url"] = this.url;
+        data["title"] = this.title;
+        data["isPublished"] = this.isPublished;
+        data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : <any>undefined;
+        data["order"] = this.order;
+        return data;
+    }
+}
+
+export interface ICreateLinkedInPublishLinkResponse {
+    id?: string;
+    url?: string;
+    title?: string | undefined;
+    isPublished?: boolean;
+    createdAt?: Date;
+    order?: number;
+}
+
+export class CreateLinkedInPublishLinkCommand implements ICreateLinkedInPublishLinkCommand {
+    configurationId?: string;
+    url?: string;
+    title?: string | undefined;
+
+    constructor(data?: ICreateLinkedInPublishLinkCommand) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.configurationId = _data["configurationId"];
+            this.url = _data["url"];
+            this.title = _data["title"];
+        }
+    }
+
+    static fromJS(data: any): CreateLinkedInPublishLinkCommand {
+        data = typeof data === 'object' ? data : {};
+        let result = new CreateLinkedInPublishLinkCommand();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["configurationId"] = this.configurationId;
+        data["url"] = this.url;
+        data["title"] = this.title;
+        return data;
+    }
+}
+
+export interface ICreateLinkedInPublishLinkCommand {
+    configurationId?: string;
+    url?: string;
+    title?: string | undefined;
+}
+
+export class UpdateLinkedInPublishLinkResponse implements IUpdateLinkedInPublishLinkResponse {
+    id?: string;
+    url?: string;
+    title?: string | undefined;
+    isPublished?: boolean;
+    publishedAt?: Date | undefined;
+    linkedInPostUrl?: string | undefined;
+    createdAt?: Date;
+
+    constructor(data?: IUpdateLinkedInPublishLinkResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.url = _data["url"];
+            this.title = _data["title"];
+            this.isPublished = _data["isPublished"];
+            this.publishedAt = _data["publishedAt"] ? new Date(_data["publishedAt"].toString()) : <any>undefined;
+            this.linkedInPostUrl = _data["linkedInPostUrl"];
+            this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : <any>undefined;
+        }
+    }
+
+    static fromJS(data: any): UpdateLinkedInPublishLinkResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new UpdateLinkedInPublishLinkResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["url"] = this.url;
+        data["title"] = this.title;
+        data["isPublished"] = this.isPublished;
+        data["publishedAt"] = this.publishedAt ? this.publishedAt.toISOString() : <any>undefined;
+        data["linkedInPostUrl"] = this.linkedInPostUrl;
+        data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : <any>undefined;
+        return data;
+    }
+}
+
+export interface IUpdateLinkedInPublishLinkResponse {
+    id?: string;
+    url?: string;
+    title?: string | undefined;
+    isPublished?: boolean;
+    publishedAt?: Date | undefined;
+    linkedInPostUrl?: string | undefined;
+    createdAt?: Date;
+}
+
+export class UpdateLinkedInPublishLinkCommand implements IUpdateLinkedInPublishLinkCommand {
+    configurationId?: string;
+    id?: string;
+    url?: string;
+    title?: string | undefined;
+
+    constructor(data?: IUpdateLinkedInPublishLinkCommand) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.configurationId = _data["configurationId"];
+            this.id = _data["id"];
+            this.url = _data["url"];
+            this.title = _data["title"];
+        }
+    }
+
+    static fromJS(data: any): UpdateLinkedInPublishLinkCommand {
+        data = typeof data === 'object' ? data : {};
+        let result = new UpdateLinkedInPublishLinkCommand();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["configurationId"] = this.configurationId;
+        data["id"] = this.id;
+        data["url"] = this.url;
+        data["title"] = this.title;
+        return data;
+    }
+}
+
+export interface IUpdateLinkedInPublishLinkCommand {
+    configurationId?: string;
+    id?: string;
+    url?: string;
+    title?: string | undefined;
+}
+
+export class PublishNowLinkedInPublishLinkResponse implements IPublishNowLinkedInPublishLinkResponse {
+    id?: string;
+    url?: string;
+    title?: string | undefined;
+    isPublished?: boolean;
+    publishedAt?: Date | undefined;
+    publishedContent?: string | undefined;
+    linkedInPostUrl?: string | undefined;
+
+    constructor(data?: IPublishNowLinkedInPublishLinkResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.url = _data["url"];
+            this.title = _data["title"];
+            this.isPublished = _data["isPublished"];
+            this.publishedAt = _data["publishedAt"] ? new Date(_data["publishedAt"].toString()) : <any>undefined;
+            this.publishedContent = _data["publishedContent"];
+            this.linkedInPostUrl = _data["linkedInPostUrl"];
+        }
+    }
+
+    static fromJS(data: any): PublishNowLinkedInPublishLinkResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new PublishNowLinkedInPublishLinkResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["url"] = this.url;
+        data["title"] = this.title;
+        data["isPublished"] = this.isPublished;
+        data["publishedAt"] = this.publishedAt ? this.publishedAt.toISOString() : <any>undefined;
+        data["publishedContent"] = this.publishedContent;
+        data["linkedInPostUrl"] = this.linkedInPostUrl;
+        return data;
+    }
+}
+
+export interface IPublishNowLinkedInPublishLinkResponse {
+    id?: string;
+    url?: string;
+    title?: string | undefined;
+    isPublished?: boolean;
+    publishedAt?: Date | undefined;
+    publishedContent?: string | undefined;
+    linkedInPostUrl?: string | undefined;
+}
+
+export class ReorderLinkedInPublishLinksCommand implements IReorderLinkedInPublishLinksCommand {
+    configurationId?: string;
+    linkIds?: string[];
+
+    constructor(data?: IReorderLinkedInPublishLinksCommand) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.configurationId = _data["configurationId"];
+            if (Array.isArray(_data["linkIds"])) {
+                this.linkIds = [] as any;
+                for (let item of _data["linkIds"])
+                    this.linkIds!.push(item);
+            }
+        }
+    }
+
+    static fromJS(data: any): ReorderLinkedInPublishLinksCommand {
+        data = typeof data === 'object' ? data : {};
+        let result = new ReorderLinkedInPublishLinksCommand();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["configurationId"] = this.configurationId;
+        if (Array.isArray(this.linkIds)) {
+            data["linkIds"] = [];
+            for (let item of this.linkIds)
+                data["linkIds"].push(item);
+        }
+        return data;
+    }
+}
+
+export interface IReorderLinkedInPublishLinksCommand {
+    configurationId?: string;
+    linkIds?: string[];
+}
+
 export class CreateRemoteYeahConfigurationResponse implements ICreateRemoteYeahConfigurationResponse {
     id?: string;
     name?: string;
@@ -7840,6 +9532,12 @@ export class TestRemoteYeahRequest implements ITestRemoteYeahRequest {
 export interface ITestRemoteYeahRequest {
     url?: string;
     configurationId?: string;
+}
+
+function formatDate(d: Date) {
+    return d.getFullYear() + '-' + 
+        (d.getMonth() < 9 ? ('0' + (d.getMonth()+1)) : (d.getMonth()+1)) + '-' +
+        (d.getDate() < 10 ? ('0' + d.getDate()) : d.getDate());
 }
 
 export interface FileParameter {

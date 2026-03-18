@@ -293,40 +293,52 @@ public class LinkedInFeedConfigurationExecutor(
                     ("Index", i),
                     ("PostUrn", postUrn ?? "unknown"));
 
-                var filterRequest = BuildMultiFilterRequest(feedConfig);
-                aiFilterScores = await aiService.EvaluatePostMultiFilterAsync(
-                    postText,
-                    filterRequest,
-                    cancellationToken);
-
-                logger.LogInformationEvent("linkedin-feed", "ai_multi_filtering_result",
-                    ("Index", i),
-                    ("GeneralScore", aiFilterScores.GeneralScore?.ToString() ?? "null"),
-                    ("LikeScore", aiFilterScores.LikeScore?.ToString() ?? "null"),
-                    ("CommentScore", aiFilterScores.CommentScore?.ToString() ?? "null"),
-                    ("ShareScore", aiFilterScores.ShareScore?.ToString() ?? "null"),
-                    ("ShareWithCommentScore", aiFilterScores.ShareWithCommentScore?.ToString() ?? "null"),
-                    ("Threshold", feedConfig.AiFilteringThreshold));
-
-                // Check general filter - if enabled and fails, skip the entire post
-                if (feedConfig.AiFilteringEnabled &&
-                    !string.IsNullOrWhiteSpace(feedConfig.AiFilteringInstructions) &&
-                    aiFilterScores.GeneralScore.HasValue &&
-                    aiFilterScores.GeneralScore.Value < feedConfig.AiFilteringThreshold)
+                try
                 {
-                    logger.LogInformationEvent("linkedin-feed", "post_filtered_by_ai",
+                    var filterRequest = BuildMultiFilterRequest(feedConfig);
+                    aiFilterScores = await aiService.EvaluatePostMultiFilterAsync(
+                        postText,
+                        filterRequest,
+                        cancellationToken);
+
+                    logger.LogInformationEvent("linkedin-feed", "ai_multi_filtering_result",
                         ("Index", i),
-                        ("GeneralScore", aiFilterScores.GeneralScore.Value),
+                        ("GeneralScore", aiFilterScores.GeneralScore?.ToString() ?? "null"),
+                        ("LikeScore", aiFilterScores.LikeScore?.ToString() ?? "null"),
+                        ("CommentScore", aiFilterScores.CommentScore?.ToString() ?? "null"),
+                        ("ShareScore", aiFilterScores.ShareScore?.ToString() ?? "null"),
+                        ("ShareWithCommentScore", aiFilterScores.ShareWithCommentScore?.ToString() ?? "null"),
                         ("Threshold", feedConfig.AiFilteringThreshold));
 
-                    await SaveSkippedPostAsync(
-                        postUrn, postText, process.Id, feedConfig.ConfigurationId,
-                        LinkedInProcessedFeedPostStatus.FilteredByAi,
-                        processedPostActions, cancellationToken);
+                    // Check general filter - if enabled and fails, skip the entire post
+                    if (feedConfig.AiFilteringEnabled &&
+                        !string.IsNullOrWhiteSpace(feedConfig.AiFilteringInstructions) &&
+                        aiFilterScores.GeneralScore.HasValue &&
+                        aiFilterScores.GeneralScore.Value < feedConfig.AiFilteringThreshold)
+                    {
+                        logger.LogInformationEvent("linkedin-feed", "post_filtered_by_ai",
+                            ("Index", i),
+                            ("GeneralScore", aiFilterScores.GeneralScore.Value),
+                            ("Threshold", feedConfig.AiFilteringThreshold));
 
-                    stats.PostsFilteredByAi++;
-                    stats.PostsSkipped++;
-                    continue;
+                        await SaveSkippedPostAsync(
+                            postUrn, postText, process.Id, feedConfig.ConfigurationId,
+                            LinkedInProcessedFeedPostStatus.FilteredByAi,
+                            processedPostActions, cancellationToken);
+
+                        stats.PostsFilteredByAi++;
+                        stats.PostsSkipped++;
+                        continue;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    // AI filtering failed - log and continue without filtering
+                    logger.LogWarningEvent("linkedin-feed", "ai_multi_filtering_failed",
+                        ("Index", i),
+                        ("PostUrn", postUrn ?? "unknown"),
+                        ("Error", ex.Message));
+                    // Continue processing this post without AI filter scores
                 }
             }
 

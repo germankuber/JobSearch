@@ -444,6 +444,97 @@ namespace JobSearch.Data.Migrations
                     b.ToTable("LinkedInProcessedFeedPosts");
                 });
 
+            modelBuilder.Entity("JobSearch.Data.Models.LinkedInPublishConfiguration", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Comments")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Instructions")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateOnly?>("LastPublishDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<TimeOnly>("PublishTime")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IsActive");
+
+                    b.HasIndex("LastPublishDate");
+
+                    b.ToTable("LinkedInPublishConfigurations", (string)null);
+                });
+
+            modelBuilder.Entity("JobSearch.Data.Models.LinkedInPublishLink", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ConfigurationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsPublished")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("LinkedInPostUrl")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("PublishedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("PublishedContent")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Title")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConfigurationId");
+
+                    b.HasIndex("IsPublished");
+
+                    b.HasIndex("ConfigurationId", "IsPublished");
+
+                    b.ToTable("LinkedInPublishLinks", (string)null);
+                });
+
             modelBuilder.Entity("JobSearch.Data.Models.LinkedinConfiguration", b =>
                 {
                     b.Property<Guid>("Id")
@@ -797,6 +888,17 @@ namespace JobSearch.Data.Migrations
                     b.Navigation("Process");
                 });
 
+            modelBuilder.Entity("JobSearch.Data.Models.LinkedInPublishLink", b =>
+                {
+                    b.HasOne("JobSearch.Data.Models.LinkedInPublishConfiguration", "Configuration")
+                        .WithMany("Links")
+                        .HasForeignKey("ConfigurationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Configuration");
+                });
+
             modelBuilder.Entity("JobSearch.Data.Models.LinkedinConfiguration", b =>
                 {
                     b.HasOne("JobSearch.Data.Models.Configuration", "Configuration")
@@ -862,6 +964,11 @@ namespace JobSearch.Data.Migrations
             modelBuilder.Entity("JobSearch.Data.Models.FormQuestion", b =>
                 {
                     b.Navigation("AppliedJobQuestions");
+                });
+
+            modelBuilder.Entity("JobSearch.Data.Models.LinkedInPublishConfiguration", b =>
+                {
+                    b.Navigation("Links");
                 });
 
             modelBuilder.Entity("JobSearch.Data.Models.Process", b =>
