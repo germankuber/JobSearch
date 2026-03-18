@@ -1,3 +1,4 @@
+using JobSearch.Api.Extensions;
 using JobSearch.Api.Interfaces;
 using JobSearch.Api.Services.AI;
 using JobSearch.Api.Services.Browser;
@@ -684,7 +685,7 @@ public class LinkedInFeedConfigurationExecutor(
 
     private static FeedPostEvent CreateFeedPostEvent(FeedActionContext context, string actionName, LinkedInProcessedFeedPostStatus status)
     {
-        var postPreview = TruncateText(context.PostText ?? "", 100);
+        var postPreview = TruncateText(context.PostText?.SanitizeForDatabase() ?? "", 100);
         var actionType = actionName switch
         {
             "Like" => LinkedInFeedActionType.Like,
@@ -784,8 +785,9 @@ public class LinkedInFeedConfigurationExecutor(
         }
         actions.Add(LinkedInFeedActionType.Skipped);
 
-        // Save to database
-        var postTextPreview = postText?.Length > 200 ? postText[..200] : postText;
+        // Save to database - sanitize text to remove problematic Unicode characters
+        var sanitizedText = postText?.SanitizeForDatabase();
+        var postTextPreview = sanitizedText?.Length > 200 ? sanitizedText[..200] : sanitizedText;
 
         var skippedPost = new LinkedInProcessedFeedPost
         {

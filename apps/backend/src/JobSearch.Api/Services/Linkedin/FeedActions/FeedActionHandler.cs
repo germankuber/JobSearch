@@ -1,3 +1,4 @@
+using JobSearch.Api.Extensions;
 using JobSearch.Api.Interfaces;
 using JobSearch.Data.Models;
 
@@ -141,9 +142,10 @@ public class FeedActionHandler(
                     ? LinkedInProcessedFeedPostStatus.PendingApproval
                     : LinkedInProcessedFeedPostStatus.Executed;
 
-                var postTextPreview = context.PostText?.Length > 200
-                    ? context.PostText[..200]
-                    : context.PostText;
+                var sanitizedText = context.PostText?.SanitizeForDatabase();
+                var postTextPreview = sanitizedText?.Length > 200
+                    ? sanitizedText[..200]
+                    : sanitizedText;
 
                 await processedPostRepository.MarkAsProcessedAsync(
                     context.PostUrn,
