@@ -38,6 +38,23 @@ public interface ILinkedInFeedAiService
         string postText,
         string instructions,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Generates a reply to a specific comment on a LinkedIn post.
+    /// The reply should address both the original post context and the comment being replied to.
+    /// </summary>
+    /// <param name="postText">The text content of the original LinkedIn post</param>
+    /// <param name="commentText">The text content of the comment being replied to</param>
+    /// <param name="commentAuthor">The name of the comment author (optional)</param>
+    /// <param name="instructions">Custom instructions for generating the reply</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <returns>Generated reply text</returns>
+    Task<string> GenerateCommentReplyAsync(
+        string postText,
+        string commentText,
+        string? commentAuthor,
+        string instructions,
+        CancellationToken cancellationToken = default);
 }
 
 /// <summary>

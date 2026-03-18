@@ -2947,6 +2947,7 @@ export class CreateLinkedInFeedConfigurationResponse implements ICreateLinkedInF
     likeMode?: ActionExecutionMode;
     commentEnabled?: boolean;
     commentMode?: ActionExecutionMode;
+    commentOnBestResponse?: boolean;
     shareEnabled?: boolean;
     shareMode?: ActionExecutionMode;
     shareWithCommentEnabled?: boolean;
@@ -3003,6 +3004,7 @@ export class CreateLinkedInFeedConfigurationResponse implements ICreateLinkedInF
             this.likeMode = _data["likeMode"];
             this.commentEnabled = _data["commentEnabled"];
             this.commentMode = _data["commentMode"];
+            this.commentOnBestResponse = _data["commentOnBestResponse"];
             this.shareEnabled = _data["shareEnabled"];
             this.shareMode = _data["shareMode"];
             this.shareWithCommentEnabled = _data["shareWithCommentEnabled"];
@@ -3067,6 +3069,7 @@ export class CreateLinkedInFeedConfigurationResponse implements ICreateLinkedInF
         data["likeMode"] = this.likeMode;
         data["commentEnabled"] = this.commentEnabled;
         data["commentMode"] = this.commentMode;
+        data["commentOnBestResponse"] = this.commentOnBestResponse;
         data["shareEnabled"] = this.shareEnabled;
         data["shareMode"] = this.shareMode;
         data["shareWithCommentEnabled"] = this.shareWithCommentEnabled;
@@ -3116,6 +3119,7 @@ export interface ICreateLinkedInFeedConfigurationResponse {
     likeMode?: ActionExecutionMode;
     commentEnabled?: boolean;
     commentMode?: ActionExecutionMode;
+    commentOnBestResponse?: boolean;
     shareEnabled?: boolean;
     shareMode?: ActionExecutionMode;
     shareWithCommentEnabled?: boolean;
@@ -3159,6 +3163,7 @@ export class CreateLinkedInFeedConfigurationCommand implements ICreateLinkedInFe
     likeMode?: ActionExecutionMode;
     commentEnabled?: boolean;
     commentMode?: ActionExecutionMode;
+    commentOnBestResponse?: boolean;
     shareEnabled?: boolean;
     shareMode?: ActionExecutionMode;
     shareWithCommentEnabled?: boolean;
@@ -3213,6 +3218,7 @@ export class CreateLinkedInFeedConfigurationCommand implements ICreateLinkedInFe
             this.likeMode = _data["likeMode"];
             this.commentEnabled = _data["commentEnabled"];
             this.commentMode = _data["commentMode"];
+            this.commentOnBestResponse = _data["commentOnBestResponse"];
             this.shareEnabled = _data["shareEnabled"];
             this.shareMode = _data["shareMode"];
             this.shareWithCommentEnabled = _data["shareWithCommentEnabled"];
@@ -3275,6 +3281,7 @@ export class CreateLinkedInFeedConfigurationCommand implements ICreateLinkedInFe
         data["likeMode"] = this.likeMode;
         data["commentEnabled"] = this.commentEnabled;
         data["commentMode"] = this.commentMode;
+        data["commentOnBestResponse"] = this.commentOnBestResponse;
         data["shareEnabled"] = this.shareEnabled;
         data["shareMode"] = this.shareMode;
         data["shareWithCommentEnabled"] = this.shareWithCommentEnabled;
@@ -3322,6 +3329,7 @@ export interface ICreateLinkedInFeedConfigurationCommand {
     likeMode?: ActionExecutionMode;
     commentEnabled?: boolean;
     commentMode?: ActionExecutionMode;
+    commentOnBestResponse?: boolean;
     shareEnabled?: boolean;
     shareMode?: ActionExecutionMode;
     shareWithCommentEnabled?: boolean;
@@ -3360,6 +3368,7 @@ export class GetLinkedInFeedConfigurationResponse implements IGetLinkedInFeedCon
     likeMode?: ActionExecutionMode;
     commentEnabled?: boolean;
     commentMode?: ActionExecutionMode;
+    commentOnBestResponse?: boolean;
     shareEnabled?: boolean;
     shareMode?: ActionExecutionMode;
     shareWithCommentEnabled?: boolean;
@@ -3416,6 +3425,7 @@ export class GetLinkedInFeedConfigurationResponse implements IGetLinkedInFeedCon
             this.likeMode = _data["likeMode"];
             this.commentEnabled = _data["commentEnabled"];
             this.commentMode = _data["commentMode"];
+            this.commentOnBestResponse = _data["commentOnBestResponse"];
             this.shareEnabled = _data["shareEnabled"];
             this.shareMode = _data["shareMode"];
             this.shareWithCommentEnabled = _data["shareWithCommentEnabled"];
@@ -3480,6 +3490,7 @@ export class GetLinkedInFeedConfigurationResponse implements IGetLinkedInFeedCon
         data["likeMode"] = this.likeMode;
         data["commentEnabled"] = this.commentEnabled;
         data["commentMode"] = this.commentMode;
+        data["commentOnBestResponse"] = this.commentOnBestResponse;
         data["shareEnabled"] = this.shareEnabled;
         data["shareMode"] = this.shareMode;
         data["shareWithCommentEnabled"] = this.shareWithCommentEnabled;
@@ -3529,6 +3540,7 @@ export interface IGetLinkedInFeedConfigurationResponse {
     likeMode?: ActionExecutionMode;
     commentEnabled?: boolean;
     commentMode?: ActionExecutionMode;
+    commentOnBestResponse?: boolean;
     shareEnabled?: boolean;
     shareMode?: ActionExecutionMode;
     shareWithCommentEnabled?: boolean;
@@ -3568,6 +3580,7 @@ export class UpdateLinkedInFeedConfigurationResponse implements IUpdateLinkedInF
     likeMode?: ActionExecutionMode;
     commentEnabled?: boolean;
     commentMode?: ActionExecutionMode;
+    commentOnBestResponse?: boolean;
     shareEnabled?: boolean;
     shareMode?: ActionExecutionMode;
     shareWithCommentEnabled?: boolean;
@@ -3624,6 +3637,7 @@ export class UpdateLinkedInFeedConfigurationResponse implements IUpdateLinkedInF
             this.likeMode = _data["likeMode"];
             this.commentEnabled = _data["commentEnabled"];
             this.commentMode = _data["commentMode"];
+            this.commentOnBestResponse = _data["commentOnBestResponse"];
             this.shareEnabled = _data["shareEnabled"];
             this.shareMode = _data["shareMode"];
             this.shareWithCommentEnabled = _data["shareWithCommentEnabled"];
@@ -3688,6 +3702,7 @@ export class UpdateLinkedInFeedConfigurationResponse implements IUpdateLinkedInF
         data["likeMode"] = this.likeMode;
         data["commentEnabled"] = this.commentEnabled;
         data["commentMode"] = this.commentMode;
+        data["commentOnBestResponse"] = this.commentOnBestResponse;
         data["shareEnabled"] = this.shareEnabled;
         data["shareMode"] = this.shareMode;
         data["shareWithCommentEnabled"] = this.shareWithCommentEnabled;
@@ -3737,6 +3752,7 @@ export interface IUpdateLinkedInFeedConfigurationResponse {
     likeMode?: ActionExecutionMode;
     commentEnabled?: boolean;
     commentMode?: ActionExecutionMode;
+    commentOnBestResponse?: boolean;
     shareEnabled?: boolean;
     shareMode?: ActionExecutionMode;
     shareWithCommentEnabled?: boolean;
@@ -3776,6 +3792,7 @@ export class UpdateLinkedInFeedConfigurationCommand implements IUpdateLinkedInFe
     likeMode?: ActionExecutionMode;
     commentEnabled?: boolean;
     commentMode?: ActionExecutionMode;
+    commentOnBestResponse?: boolean;
     shareEnabled?: boolean;
     shareMode?: ActionExecutionMode;
     shareWithCommentEnabled?: boolean;
@@ -3831,6 +3848,7 @@ export class UpdateLinkedInFeedConfigurationCommand implements IUpdateLinkedInFe
             this.likeMode = _data["likeMode"];
             this.commentEnabled = _data["commentEnabled"];
             this.commentMode = _data["commentMode"];
+            this.commentOnBestResponse = _data["commentOnBestResponse"];
             this.shareEnabled = _data["shareEnabled"];
             this.shareMode = _data["shareMode"];
             this.shareWithCommentEnabled = _data["shareWithCommentEnabled"];
@@ -3894,6 +3912,7 @@ export class UpdateLinkedInFeedConfigurationCommand implements IUpdateLinkedInFe
         data["likeMode"] = this.likeMode;
         data["commentEnabled"] = this.commentEnabled;
         data["commentMode"] = this.commentMode;
+        data["commentOnBestResponse"] = this.commentOnBestResponse;
         data["shareEnabled"] = this.shareEnabled;
         data["shareMode"] = this.shareMode;
         data["shareWithCommentEnabled"] = this.shareWithCommentEnabled;
@@ -3942,6 +3961,7 @@ export interface IUpdateLinkedInFeedConfigurationCommand {
     likeMode?: ActionExecutionMode;
     commentEnabled?: boolean;
     commentMode?: ActionExecutionMode;
+    commentOnBestResponse?: boolean;
     shareEnabled?: boolean;
     shareMode?: ActionExecutionMode;
     shareWithCommentEnabled?: boolean;

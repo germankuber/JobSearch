@@ -1,4 +1,5 @@
 using JobSearch.Api.Interfaces;
+using JobSearch.Api.Services.AI;
 using JobSearch.Data.Models;
 
 namespace JobSearch.Api.Services.Linkedin.FeedActions;
@@ -8,7 +9,9 @@ namespace JobSearch.Api.Services.Linkedin.FeedActions;
 /// Opens the comment section, fills the comment, and submits.
 /// Supports replying to the best comment (most reactions) when enabled.
 /// </summary>
-public class CommentFeedAction(IStructuredLogger<CommentFeedAction> logger) : IFeedAction
+public class CommentFeedAction(
+    IStructuredLogger<CommentFeedAction> logger,
+    ILinkedInFeedAiService aiService) : IFeedAction
 {
     private int _currentCount;
     private int _templateIndex;
@@ -212,8 +215,9 @@ public class CommentFeedAction(IStructuredLogger<CommentFeedAction> logger) : IF
 
         await context.Page.WaitAsync(2000, cancellationToken);
 
-        // Step 2: Find all comments and their reaction counts
-        var bestCommentIndex = await FindBestCommentIndexAsync(context, cancellationToken);
+        // Step 2: Find all comments and their reaction counts, plus extract best comment info
+        var (bestCommentIndex, bestCommentText, bestCommentAuthor) =
+            await FindBestCommentWithContentAsync(context, cancellationToken);
 
         if (bestCommentIndex < 0)
         {
@@ -226,7 +230,9 @@ public class CommentFeedAction(IStructuredLogger<CommentFeedAction> logger) : IF
 
         logger.LogInformationEvent("feed-action", "found_best_comment",
             ("PostIndex", context.PostIndex),
-            ("BestCommentIndex", bestCommentIndex));
+            ("BestCommentIndex", bestCommentIndex),
+            ("BestCommentAuthor", bestCommentAuthor ?? "unknown"),
+            ("BestCommentTextLength", bestCommentText?.Length ?? 0));
 
         // Step 3: Click reply on the best comment
         var replyButtonSelector = $"{LinkedInFeedSelectors.Feed.Post}:nth-of-type({context.PostIndex + 1}) {LinkedInFeedSelectors.Comment.Item}:nth-of-type({bestCommentIndex + 1}) {LinkedInFeedSelectors.Comment.ReplyButton}";
@@ -271,23 +277,71 @@ public class CommentFeedAction(IStructuredLogger<CommentFeedAction> logger) : IF
                 Error: "Reply box did not appear");
         }
 
-        // Step 5: Get comment text and type it
-        var commentText = hasAiComment
-            ? context.AiGeneratedComment!
-            : GetNextTemplate(context.Config);
+        // Step 5: Generate contextual reply using AI or fallback to templates
+        string replyText;
+        string replySource;
 
-        var commentSource = hasAiComment ? "AI" : "Template";
+        // Try to generate AI reply with full context (post + comment)
+        var hasAiInstructions = context.Config.AiCommentEnabled &&
+                                !string.IsNullOrWhiteSpace(context.Config.AiCommentInstructions);
+
+        if (hasAiInstructions && !string.IsNullOrWhiteSpace(bestCommentText) && !string.IsNullOrWhiteSpace(context.PostText))
+        {
+            try
+            {
+                logger.LogInformationEvent("feed-action", "generating_contextual_reply",
+                    ("PostIndex", context.PostIndex),
+                    ("CommentIndex", bestCommentIndex),
+                    ("PostTextLength", context.PostText.Length),
+                    ("CommentTextLength", bestCommentText.Length));
+
+                replyText = await aiService.GenerateCommentReplyAsync(
+                    context.PostText,
+                    bestCommentText,
+                    bestCommentAuthor,
+                    context.Config.AiCommentInstructions!,
+                    cancellationToken);
+
+                replySource = "AI-Contextual";
+
+                logger.LogInformationEvent("feed-action", "contextual_reply_generated",
+                    ("PostIndex", context.PostIndex),
+                    ("ReplyLength", replyText.Length));
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarningEvent("feed-action", "contextual_reply_generation_failed",
+                    ("PostIndex", context.PostIndex),
+                    ("Error", ex.Message));
+
+                // Fallback to pre-generated AI comment or templates
+                replyText = hasAiComment ? context.AiGeneratedComment! : GetNextTemplate(context.Config);
+                replySource = hasAiComment ? "AI-Pregenerated" : "Template";
+            }
+        }
+        else if (hasAiComment)
+        {
+            // Use pre-generated comment if no contextual generation possible
+            replyText = context.AiGeneratedComment!;
+            replySource = "AI-Pregenerated";
+        }
+        else
+        {
+            // Fallback to templates
+            replyText = GetNextTemplate(context.Config);
+            replySource = "Template";
+        }
 
         logger.LogInformationEvent("feed-action", "filling_reply",
             ("PostIndex", context.PostIndex),
             ("CommentIndex", bestCommentIndex),
-            ("Source", commentSource),
-            ("Comment", commentText.Length > 50 ? commentText[..50] + "..." : commentText));
+            ("Source", replySource),
+            ("Reply", replyText.Length > 50 ? replyText[..50] + "..." : replyText));
 
         // Type using FillAsync since we don't have a TypeHumanLikeAsync for global selectors
         await context.Page.FillAsync(
             LinkedInFeedSelectors.Comment.ReplyTextArea,
-            commentText,
+            replyText,
             cancellationToken);
 
         await context.Page.WaitAsync(500, cancellationToken);
@@ -303,6 +357,7 @@ public class CommentFeedAction(IStructuredLogger<CommentFeedAction> logger) : IF
         logger.LogInformationEvent("feed-action", "replied_to_best_comment",
             ("PostIndex", context.PostIndex),
             ("CommentIndex", bestCommentIndex),
+            ("Source", replySource),
             ("TotalComments", _currentCount),
             ("MaxComments", GetMaxCount(context.Config)));
 
@@ -312,7 +367,7 @@ public class CommentFeedAction(IStructuredLogger<CommentFeedAction> logger) : IF
             Message: $"Replied to best comment ({_currentCount}/{GetMaxCount(context.Config)})");
     }
 
-    private async Task<int> FindBestCommentIndexAsync(
+    private async Task<(int Index, string? Text, string? Author)> FindBestCommentWithContentAsync(
         FeedActionContext context,
         CancellationToken cancellationToken)
     {
@@ -326,7 +381,7 @@ public class CommentFeedAction(IStructuredLogger<CommentFeedAction> logger) : IF
         {
             logger.LogInformationEvent("feed-action", "no_comments_on_post",
                 ("PostIndex", context.PostIndex));
-            return -1;
+            return (-1, null, null);
         }
 
         logger.LogInformationEvent("feed-action", "found_comments",
@@ -357,12 +412,27 @@ public class CommentFeedAction(IStructuredLogger<CommentFeedAction> logger) : IF
             }
         }
 
+        // Extract the best comment's text and author
+        var bestCommentBaseSelector = $"{commentSelector}:nth-of-type({bestIndex + 1})";
+
+        var commentTextSelector = $"{bestCommentBaseSelector} {LinkedInFeedSelectors.Comment.ItemContent}";
+        var commentAuthorSelector = $"{bestCommentBaseSelector} {LinkedInFeedSelectors.Comment.ItemAuthor}";
+
+        var bestCommentText = await context.Page.GetTextContentAsync(commentTextSelector, cancellationToken);
+        var bestCommentAuthor = await context.Page.GetTextContentAsync(commentAuthorSelector, cancellationToken);
+
+        // Clean up the text
+        bestCommentText = bestCommentText?.Trim();
+        bestCommentAuthor = bestCommentAuthor?.Trim();
+
         logger.LogInformationEvent("feed-action", "best_comment_selected",
             ("PostIndex", context.PostIndex),
             ("BestCommentIndex", bestIndex),
-            ("BestReactionCount", bestReactionCount));
+            ("BestReactionCount", bestReactionCount),
+            ("BestCommentAuthor", bestCommentAuthor ?? "unknown"),
+            ("BestCommentTextLength", bestCommentText?.Length ?? 0));
 
-        return bestIndex;
+        return (bestIndex, bestCommentText, bestCommentAuthor);
     }
 
     private static int ParseReactionCount(string? text)

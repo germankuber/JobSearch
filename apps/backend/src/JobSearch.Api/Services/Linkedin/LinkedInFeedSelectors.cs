@@ -99,13 +99,22 @@ public static class LinkedInFeedSelectors
         public const string ListContainer = "div.comments-comments-list";
 
         /// <summary>Individual comment item.</summary>
-        public const string Item = "article.comments-comment-item";
+        public const string Item = "article.comments-comment-entity";
+
+        /// <summary>Comment text content.</summary>
+        public const string ItemContent = "span.comments-comment-item__main-content";
+
+        /// <summary>Comment author name.</summary>
+        public const string ItemAuthor = "span.comments-comment-meta__description-title";
 
         /// <summary>Comment reaction/like button (shows count).</summary>
-        public const string ReactionButton = "button.comments-comment-social-bar__reactions-count";
+        public const string ReactionButton = "button.comments-comment-social-bar__reactions-count--cr";
 
         /// <summary>Reply button on a comment.</summary>
-        public const string ReplyButton = "button.comments-comment-social-bar__reply-action-button";
+        public const string ReplyButton = "button.comments-comment-social-bar__reply-action-button--cr";
+
+        /// <summary>Load more comments button.</summary>
+        public const string LoadMoreButton = "button.comments-comments-list__load-more-comments-button--cr";
 
         /// <summary>Reply text area (appears after clicking reply).</summary>
         public const string ReplyTextArea = "div.comments-reply-comment-box div.ql-editor[contenteditable='true']";

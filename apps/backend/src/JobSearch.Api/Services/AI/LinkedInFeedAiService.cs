@@ -286,6 +286,90 @@ public class LinkedInFeedAiService(
         }
     }
 
+    public async Task<string> GenerateCommentReplyAsync(
+        string postText,
+        string commentText,
+        string? commentAuthor,
+        string instructions,
+        CancellationToken cancellationToken = default)
+    {
+        logger.LogInformationEvent(ModuleName, "GenerateCommentReply_Started",
+            ("PostTextLength", postText?.Length ?? 0),
+            ("CommentTextLength", commentText?.Length ?? 0),
+            ("CommentAuthor", commentAuthor ?? "unknown"),
+            ("InstructionsLength", instructions?.Length ?? 0),
+            ("Model", CommentModelId));
+
+        try
+        {
+            var kernel = await CreateKernelAsync(CommentModelId, cancellationToken);
+
+            var authorContext = !string.IsNullOrWhiteSpace(commentAuthor)
+                ? $"You are replying to {commentAuthor}'s comment."
+                : "You are replying to another user's comment.";
+
+            var prompt = """
+                            You are a real LinkedIn user replying to a comment on a post in your feed.
+
+                            ## Your voice
+                            {{$instructions}}
+
+                            ## Context
+                            {{$authorContext}}
+
+                            ## The original post
+                            {{$postText}}
+
+                            ## The comment you are replying to
+                            {{$commentText}}
+
+                            ## How to reply
+                            Write exactly as a human would — imperfect, direct, specific.
+                            Your reply should:
+                            - Acknowledge or engage with the specific comment you're replying to
+                            - Connect it to the original post context when relevant
+                            - Invite further interaction or discussion naturally
+
+                            Pick ONE of these approaches (vary based on the comment):
+                            - Build on their point with your own perspective
+                            - Respectfully add nuance or a different angle
+                            - Share a relevant personal experience that relates to their comment
+                            - Ask a genuine follow-up question about something they said
+
+                            Avoid: generic openers, summarizing what they said back to them, sounding like a LinkedIn influencer,
+                            ending with hollow questions like "What do you think?", using em dashes.
+
+                            Output only the reply. No quotes, no labels.
+                        """;
+
+            var function = kernel.CreateFunctionFromPrompt(prompt);
+            var result = await kernel.InvokeAsync(function, new KernelArguments
+            {
+                ["instructions"] = instructions,
+                ["postText"] = postText,
+                ["commentText"] = commentText,
+                ["authorContext"] = authorContext
+            }, cancellationToken);
+
+            var reply = result.GetValue<string>()?.Trim() ?? string.Empty;
+
+            var replyPreview = reply.Length > 100 ? reply[..100] + "..." : reply;
+
+            logger.LogInformationEvent(ModuleName, "GenerateCommentReply_Completed",
+                ("ReplyLength", reply.Length),
+                ("ReplyPreview", replyPreview));
+
+            return reply;
+        }
+        catch (Exception ex)
+        {
+            logger.LogErrorEvent(ex, ModuleName, "GenerateCommentReply_Failed",
+                ("Error", ex.Message),
+                ("Model", CommentModelId));
+            throw;
+        }
+    }
+
     private async Task<Kernel> CreateKernelAsync(string modelId, CancellationToken cancellationToken)
     {
         var globalConfig = await dbContext.GlobalConfigurations
