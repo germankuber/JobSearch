@@ -984,13 +984,32 @@ public class LinkedInFeedConfigurationExecutor(
                 }
             }
 
-            // If no likes from span, try from aria-label (e.g., "Miranda Doberti and 19 others")
+            // If no likes from span, try from aria-label
             if (likes == 0 && !string.IsNullOrEmpty(reactionsBtnAriaLabel))
             {
-                var ariaMatch = System.Text.RegularExpressions.Regex.Match(reactionsBtnAriaLabel, @"(\d+)\s*(others|personas)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-                if (ariaMatch.Success)
+                // Try "X others" or "X personas" pattern (e.g., "Miranda Doberti and 19 others")
+                var othersMatch = System.Text.RegularExpressions.Regex.Match(reactionsBtnAriaLabel, @"(\d+)\s*(others|otras|personas)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                if (othersMatch.Success)
                 {
-                    likes = int.Parse(ariaMatch.Groups[1].Value) + 1; // +1 for the first person
+                    likes = int.Parse(othersMatch.Groups[1].Value) + 1; // +1 for the first person
+                }
+                else
+                {
+                    // Try "X reactions" or "X reacciones" pattern (e.g., "5 reactions")
+                    var reactionsMatch = System.Text.RegularExpressions.Regex.Match(reactionsBtnAriaLabel, @"(\d+)\s*(reactions?|reacciones?)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                    if (reactionsMatch.Success)
+                    {
+                        likes = int.Parse(reactionsMatch.Groups[1].Value);
+                    }
+                    else
+                    {
+                        // Fallback: just extract any number from the aria-label
+                        var numberMatch = System.Text.RegularExpressions.Regex.Match(reactionsBtnAriaLabel, @"(\d+)");
+                        if (numberMatch.Success)
+                        {
+                            likes = int.Parse(numberMatch.Groups[1].Value);
+                        }
+                    }
                 }
             }
 
