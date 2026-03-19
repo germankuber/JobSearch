@@ -861,72 +861,183 @@ public class LinkedInFeedConfigurationExecutor(
         int index,
         CancellationToken cancellationToken)
     {
-        // Based on actual LinkedIn HTML structure:
-        // Reactions: li.social-details-social-counts__reactions span.social-details-social-counts__social-proof-fallback-number
-        // Comments: li.social-details-social-counts__comments button (text like "4 comments")
-        var script = $@"(() => {{
+        // Detailed debug script to understand what's happening
+        // Returns a simple JSON object that Playwright can deserialize to JsonElement
+        var debugScript = $@"(() => {{
             const posts = document.querySelectorAll('{LinkedInFeedSelectors.Feed.Post}');
             const post = posts[{index}];
-            if (!post) return {{ likes: 0, comments: 0 }};
 
-            let likes = 0;
-            let comments = 0;
+            if (!post) {{
+                return {{
+                    error: 'post_not_found',
+                    totalPosts: posts.length
+                }};
+            }}
 
-            // Helper function to parse numbers
-            const parseCount = (text) => {{
-                if (!text) return 0;
-                // Remove non-numeric except dots and commas, then parse
-                const cleaned = text.replace(/[^\d.,]/g, '');
-                if (!cleaned) return 0;
-                // Handle thousands separators (both . and ,)
-                const normalized = cleaned.replace(/[.,]/g, '');
-                return parseInt(normalized, 10) || 0;
-            }};
+            // Check for social counts container
+            const socialCountsDiv = post.querySelector('div.social-details-social-counts');
 
-            // Get reactions/likes count from the fallback number span
+            // Check for reactions li
             const reactionsLi = post.querySelector('li.social-details-social-counts__reactions');
-            if (reactionsLi) {{
-                const numSpan = reactionsLi.querySelector('span.social-details-social-counts__social-proof-fallback-number');
-                if (numSpan) {{
-                    likes = parseCount(numSpan.textContent);
-                }}
-            }}
 
-            // Get comments count from the comments button text
+            // Check for the fallback number span
+            const numSpan = post.querySelector('span.social-details-social-counts__social-proof-fallback-number');
+            const numSpanInReactions = reactionsLi?.querySelector('span.social-details-social-counts__social-proof-fallback-number');
+
+            // Check for reactions button
+            const reactionsBtn = post.querySelector('button[data-reaction-details]');
+
+            // Check for comments li and button
             const commentsLi = post.querySelector('li.social-details-social-counts__comments');
-            if (commentsLi) {{
-                const btn = commentsLi.querySelector('button');
-                if (btn) {{
-                    // Text like '4 comments' or '64 comentarios'
-                    const text = btn.textContent || '';
-                    comments = parseCount(text);
-                }}
-            }}
+            const commentsBtn = commentsLi?.querySelector('button');
+            const commentsBtnDirect = post.querySelector('li.social-details-social-counts__comments button');
 
-            return {{ likes, comments }};
+            // Get actual values
+            const likesText = numSpan?.textContent?.trim() || numSpanInReactions?.textContent?.trim() || '';
+            const commentsText = commentsBtn?.textContent?.trim() || commentsBtnDirect?.textContent?.trim() || '';
+            const reactionsBtnAriaLabel = reactionsBtn?.getAttribute('aria-label') || '';
+            const commentsBtnAriaLabel = commentsBtn?.getAttribute('aria-label') || commentsBtnDirect?.getAttribute('aria-label') || '';
+
+            // Get innerHTML for debugging (first 500 chars)
+            const socialAreaHtml = socialCountsDiv?.innerHTML?.substring(0, 500) || 'not_found';
+
+            return {{
+                error: null,
+                hasSocialCountsDiv: !!socialCountsDiv,
+                hasReactionsLi: !!reactionsLi,
+                hasNumSpan: !!numSpan,
+                hasNumSpanInReactions: !!numSpanInReactions,
+                hasReactionsBtn: !!reactionsBtn,
+                hasCommentsLi: !!commentsLi,
+                hasCommentsBtn: !!commentsBtn,
+                likesText: likesText,
+                commentsText: commentsText,
+                reactionsBtnAriaLabel: (reactionsBtnAriaLabel || '').substring(0, 100),
+                commentsBtnAriaLabel: (commentsBtnAriaLabel || '').substring(0, 100),
+                socialAreaHtmlPreview: socialAreaHtml
+            }};
         }})()";
 
         try
         {
-            var result = await page.EvaluateAsync<PostMetrics?>(script, cancellationToken);
+            // Use JsonElement instead of a custom record - Playwright can deserialize this
+            var debugResult = await page.EvaluateAsync<System.Text.Json.JsonElement>(debugScript, cancellationToken);
 
-            logger.LogInformationEvent("linkedin-feed", "post_metrics_extracted_values",
+            // Check for error
+            if (debugResult.TryGetProperty("error", out var errorProp) && errorProp.ValueKind == System.Text.Json.JsonValueKind.String)
+            {
+                var error = errorProp.GetString();
+                if (error != null)
+                {
+                    var totalPosts = debugResult.TryGetProperty("totalPosts", out var tp) ? tp.GetInt32() : 0;
+                    logger.LogWarningEvent("linkedin-feed", "post_metrics_debug_error",
+                        ("Index", index),
+                        ("Error", error),
+                        ("TotalPosts", totalPosts));
+                    return (0, 0);
+                }
+            }
+
+            // Extract boolean flags
+            var hasSocialCountsDiv = GetBoolProperty(debugResult, "hasSocialCountsDiv");
+            var hasReactionsLi = GetBoolProperty(debugResult, "hasReactionsLi");
+            var hasNumSpan = GetBoolProperty(debugResult, "hasNumSpan");
+            var hasReactionsBtn = GetBoolProperty(debugResult, "hasReactionsBtn");
+            var hasCommentsLi = GetBoolProperty(debugResult, "hasCommentsLi");
+            var hasCommentsBtn = GetBoolProperty(debugResult, "hasCommentsBtn");
+
+            logger.LogInformationEvent("linkedin-feed", "post_metrics_debug_elements",
                 ("Index", index),
-                ("Likes", result?.Likes ?? 0),
-                ("Comments", result?.Comments ?? 0));
+                ("HasSocialCountsDiv", hasSocialCountsDiv),
+                ("HasReactionsLi", hasReactionsLi),
+                ("HasNumSpan", hasNumSpan),
+                ("HasReactionsBtn", hasReactionsBtn),
+                ("HasCommentsLi", hasCommentsLi),
+                ("HasCommentsBtn", hasCommentsBtn));
 
-            return (result?.Likes ?? 0, result?.Comments ?? 0);
+            // Extract string values
+            var likesText = GetStringProperty(debugResult, "likesText");
+            var commentsText = GetStringProperty(debugResult, "commentsText");
+            var reactionsBtnAriaLabel = GetStringProperty(debugResult, "reactionsBtnAriaLabel");
+            var commentsBtnAriaLabel = GetStringProperty(debugResult, "commentsBtnAriaLabel");
+            var socialAreaHtml = GetStringProperty(debugResult, "socialAreaHtmlPreview");
+
+            logger.LogInformationEvent("linkedin-feed", "post_metrics_debug_values",
+                ("Index", index),
+                ("LikesText", likesText),
+                ("CommentsText", commentsText),
+                ("ReactionsBtnAriaLabel", reactionsBtnAriaLabel),
+                ("CommentsBtnAriaLabel", commentsBtnAriaLabel),
+                ("SocialAreaHtmlPreview", socialAreaHtml.Length > 200 ? socialAreaHtml[..200] : socialAreaHtml));
+
+            // Now extract the actual values
+            int likes = 0;
+            int comments = 0;
+
+            // Parse likes from the text
+            if (!string.IsNullOrEmpty(likesText))
+            {
+                var likesMatch = System.Text.RegularExpressions.Regex.Match(likesText, @"(\d+)");
+                if (likesMatch.Success)
+                {
+                    likes = int.Parse(likesMatch.Groups[1].Value);
+                }
+            }
+
+            // If no likes from span, try from aria-label (e.g., "Miranda Doberti and 19 others")
+            if (likes == 0 && !string.IsNullOrEmpty(reactionsBtnAriaLabel))
+            {
+                var ariaMatch = System.Text.RegularExpressions.Regex.Match(reactionsBtnAriaLabel, @"(\d+)\s*(others|personas)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                if (ariaMatch.Success)
+                {
+                    likes = int.Parse(ariaMatch.Groups[1].Value) + 1; // +1 for the first person
+                }
+            }
+
+            // Parse comments from the text (e.g., "4 comments" or "64 comentarios")
+            if (!string.IsNullOrEmpty(commentsText))
+            {
+                var commentsMatch = System.Text.RegularExpressions.Regex.Match(commentsText, @"(\d+)");
+                if (commentsMatch.Success)
+                {
+                    comments = int.Parse(commentsMatch.Groups[1].Value);
+                }
+            }
+
+            // If no comments from text, try from aria-label
+            if (comments == 0 && !string.IsNullOrEmpty(commentsBtnAriaLabel))
+            {
+                var ariaMatch = System.Text.RegularExpressions.Regex.Match(commentsBtnAriaLabel, @"(\d+)");
+                if (ariaMatch.Success)
+                {
+                    comments = int.Parse(ariaMatch.Groups[1].Value);
+                }
+            }
+
+            logger.LogInformationEvent("linkedin-feed", "post_metrics_final_values",
+                ("Index", index),
+                ("Likes", likes),
+                ("Comments", comments));
+
+            return (likes, comments);
         }
         catch (Exception ex)
         {
-            logger.LogWarningEvent("linkedin-feed", "post_metrics_extraction_failed",
+            logger.LogErrorEvent(ex, "linkedin-feed", "post_metrics_extraction_failed",
                 ("Index", index),
-                ("Error", ex.Message));
+                ("Error", ex.Message),
+                ("StackTrace", ex.StackTrace ?? ""));
             return (0, 0);
         }
     }
 
-    private record PostMetrics(int Likes, int Comments);
+    private static bool GetBoolProperty(System.Text.Json.JsonElement element, string propertyName) =>
+        element.TryGetProperty(propertyName, out var prop) && prop.ValueKind == System.Text.Json.JsonValueKind.True;
+
+    private static string GetStringProperty(System.Text.Json.JsonElement element, string propertyName) =>
+        element.TryGetProperty(propertyName, out var prop) && prop.ValueKind == System.Text.Json.JsonValueKind.String
+            ? prop.GetString() ?? ""
+            : "";
 }
 
 /// <summary>

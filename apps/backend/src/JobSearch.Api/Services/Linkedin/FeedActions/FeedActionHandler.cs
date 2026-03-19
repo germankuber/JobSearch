@@ -266,7 +266,7 @@ public class FeedActionHandler(
     /// Checks if the action passes all its filters (AI, MinLikes, MinComments).
     /// Returns true if the action should proceed.
     /// </summary>
-    private static bool PassesActionFilters(string actionName, FeedActionContext context)
+    private bool PassesActionFilters(string actionName, FeedActionContext context)
     {
         var config = context.Config;
         var actionType = actionName.ToActionFilterType();
@@ -274,13 +274,63 @@ public class FeedActionHandler(
         // Get the AI score for this action type
         var aiScore = GetAiScoreForAction(actionName, context.AiFilterScores);
 
+        logger.LogInformationEvent("feed-action-handler", "checking_action_filters",
+            ("Action", actionName),
+            ("ActionType", actionType.ToString()),
+            ("PostLikeCount", context.PostLikeCount),
+            ("PostCommentCount", context.PostCommentCount),
+            ("AiScore", aiScore?.ToString() ?? "null"),
+            ("ActionFiltersCount", config.ActionFilters?.Count ?? 0));
+
+        // Log each filter check
+        var minLikesFilter = config.GetMinLikesFilter(actionType);
+        var minCommentsFilter = config.GetMinCommentsFilter(actionType);
+        var aiFilter = config.GetAiFilter(actionType);
+
+        logger.LogInformationEvent("feed-action-handler", "action_filters_details",
+            ("Action", actionName),
+            ("MinLikesFilter_Exists", minLikesFilter != null),
+            ("MinLikesFilter_Enabled", minLikesFilter?.Enabled ?? false),
+            ("MinLikesFilter_MinValue", minLikesFilter?.MinValue ?? 0),
+            ("MinCommentsFilter_Exists", minCommentsFilter != null),
+            ("MinCommentsFilter_Enabled", minCommentsFilter?.Enabled ?? false),
+            ("MinCommentsFilter_MinValue", minCommentsFilter?.MinValue ?? 0),
+            ("AiFilter_Exists", aiFilter != null),
+            ("AiFilter_Enabled", aiFilter?.Enabled ?? false));
+
+        // Check each filter individually with logging
+        var passesMinLikes = config.PassesMinLikesFilter(actionType, context.PostLikeCount);
+        var passesMinComments = config.PassesMinCommentsFilter(actionType, context.PostCommentCount);
+        var passesAi = config.PassesAiFilter(actionType, aiScore);
+
+        logger.LogInformationEvent("feed-action-handler", "action_filter_results",
+            ("Action", actionName),
+            ("PassesMinLikes", passesMinLikes),
+            ("PassesMinComments", passesMinComments),
+            ("PassesAi", passesAi));
+
         // Check new action filters (from ActionFilters collection)
-        if (!config.PassesAllFilters(actionType, aiScore, context.PostLikeCount, context.PostCommentCount))
+        if (!passesMinLikes || !passesMinComments || !passesAi)
+        {
+            logger.LogInformationEvent("feed-action-handler", "action_blocked_by_filter",
+                ("Action", actionName),
+                ("BlockedByMinLikes", !passesMinLikes),
+                ("BlockedByMinComments", !passesMinComments),
+                ("BlockedByAi", !passesAi),
+                ("PostLikes", context.PostLikeCount),
+                ("PostComments", context.PostCommentCount),
+                ("RequiredMinLikes", minLikesFilter?.MinValue ?? 0),
+                ("RequiredMinComments", minCommentsFilter?.MinValue ?? 0));
             return false;
+        }
 
         // Also check legacy per-action AI filtering for backward compatibility
         if (!PassesLegacyActionAiFilter(actionName, context))
+        {
+            logger.LogInformationEvent("feed-action-handler", "action_blocked_by_legacy_ai_filter",
+                ("Action", actionName));
             return false;
+        }
 
         return true;
     }
