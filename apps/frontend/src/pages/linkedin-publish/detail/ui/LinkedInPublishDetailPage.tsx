@@ -13,12 +13,19 @@ import {
   Trash2,
   ExternalLink,
   Sparkles,
-  X,
   Play,
   GripVertical,
 } from "lucide-react";
 import { Reorder } from "framer-motion";
-import { Button, ConfirmDialog } from "@/shared/ui";
+import {
+  Button,
+  ConfirmDialog,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/shared/ui";
 import {
   apiClient,
   GetLinkedInPublishConfigurationResponse,
@@ -62,6 +69,7 @@ export function LinkedInPublishDetailPage() {
   const [showQuickPublish, setShowQuickPublish] = useState(false);
   const [quickPublishUrl, setQuickPublishUrl] = useState("");
   const [quickPublishing, setQuickPublishing] = useState(false);
+  const [quickPublishError, setQuickPublishError] = useState<string | null>(null);
 
   // Success dialog state
   const [showSuccessDialog, setShowSuccessDialog] = useState(false);
@@ -129,7 +137,7 @@ export function LinkedInPublishDetailPage() {
     if (!id || !quickPublishUrl.trim()) return;
 
     setQuickPublishing(true);
-    setError(null);
+    setQuickPublishError(null);
 
     try {
       // Step 1: Create the link
@@ -145,13 +153,25 @@ export function LinkedInPublishDetailPage() {
       // Refresh and close quick publish modal
       await fetchConfiguration();
       setQuickPublishUrl("");
+      setQuickPublishError(null);
       setShowQuickPublish(false);
 
       // Show success dialog with the LinkedIn post URL
       setPublishedPostUrl(publishedResult.linkedInPostUrl || null);
       setShowSuccessDialog(true);
-    } catch (err) {
-      setError("Error al publicar el link");
+    } catch (err: unknown) {
+      // Extract error message from API response
+      let errorMessage = "Error al publicar el link";
+      if (err && typeof err === "object" && "message" in err) {
+        errorMessage = (err as { message: string }).message;
+      }
+      if (err && typeof err === "object" && "response" in err) {
+        const response = (err as { response: string }).response;
+        if (response) {
+          errorMessage = response;
+        }
+      }
+      setQuickPublishError(errorMessage);
       console.error(err);
     } finally {
       setQuickPublishing(false);
@@ -176,8 +196,18 @@ export function LinkedInPublishDetailPage() {
       setNewLinkUrl("");
       setNewLinkTitle("");
       setShowAddLink(false);
-    } catch (err) {
-      setError("Error al agregar el link");
+    } catch (err: unknown) {
+      let errorMessage = "Error al agregar el link";
+      if (err && typeof err === "object" && "message" in err) {
+        errorMessage = (err as { message: string }).message;
+      }
+      if (err && typeof err === "object" && "response" in err) {
+        const response = (err as { response: string }).response;
+        if (response) {
+          errorMessage = response;
+        }
+      }
+      setError(errorMessage);
       console.error(err);
     } finally {
       setAddingLink(false);
@@ -575,151 +605,161 @@ export function LinkedInPublishDetailPage() {
       />
 
       {/* Success Dialog */}
-      {showSuccessDialog && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div className="w-full max-w-md mx-4 rounded-xl border bg-card p-6 shadow-lg">
-            <div className="flex flex-col items-center text-center">
-              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-green-500/20 mb-4">
-                <CheckCircle className="h-8 w-8 text-green-500" />
-              </div>
-              <h2 className="text-xl font-semibold mb-2">¡Publicación Exitosa!</h2>
-              <p className="text-sm text-muted-foreground mb-4">
-                El contenido ha sido publicado en LinkedIn correctamente.
-              </p>
-
-              {publishedPostUrl && publishedPostUrl !== "https://www.linkedin.com/feed/" && (
-                <a
-                  href={publishedPostUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-2 text-blue-500 hover:underline mb-4"
-                >
-                  <ExternalLink className="h-4 w-4" />
-                  Ver publicación en LinkedIn
-                </a>
-              )}
-
-              <Button
-                onClick={() => {
-                  setShowSuccessDialog(false);
-                  setPublishedPostUrl(null);
-                }}
-                className="w-full"
-              >
-                Cerrar
-              </Button>
+      <Dialog
+        open={showSuccessDialog}
+        onOpenChange={(open) => {
+          if (!open) {
+            setShowSuccessDialog(false);
+            setPublishedPostUrl(null);
+          }
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <div className="flex flex-col items-center text-center">
+            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-green-500/20 mb-4">
+              <CheckCircle className="h-8 w-8 text-green-500" />
             </div>
+            <DialogHeader className="text-center">
+              <DialogTitle className="text-xl">¡Publicación Exitosa!</DialogTitle>
+              <DialogDescription>
+                El contenido ha sido publicado en LinkedIn correctamente.
+              </DialogDescription>
+            </DialogHeader>
+
+            {publishedPostUrl && publishedPostUrl !== "https://www.linkedin.com/feed/" && (
+              <a
+                href={publishedPostUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-2 text-blue-500 hover:underline my-4"
+              >
+                <ExternalLink className="h-4 w-4" />
+                Ver publicación en LinkedIn
+              </a>
+            )}
+
+            <Button
+              onClick={() => {
+                setShowSuccessDialog(false);
+                setPublishedPostUrl(null);
+              }}
+              className="w-full mt-4"
+            >
+              Cerrar
+            </Button>
           </div>
-        </div>
-      )}
+        </DialogContent>
+      </Dialog>
 
       {/* Quick Publish Modal */}
-      {showQuickPublish && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div className="w-full max-w-md mx-4 rounded-xl border bg-card p-6 shadow-lg">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold flex items-center gap-2">
-                <Play className="h-5 w-5 text-green-500" />
-                Publicar Ahora
-              </h2>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => {
-                  setShowQuickPublish(false);
-                  setQuickPublishUrl("");
-                }}
+      <Dialog
+        open={showQuickPublish}
+        onOpenChange={(open) => {
+          if (!open && !quickPublishing) {
+            setShowQuickPublish(false);
+            setQuickPublishUrl("");
+            setQuickPublishError(null);
+          }
+        }}
+      >
+        <DialogContent className="sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Play className="h-5 w-5 text-green-500" />
+              Publicar Ahora
+            </DialogTitle>
+            <DialogDescription>
+              Se generará el contenido con AI y se publicará directamente en LinkedIn.
+            </DialogDescription>
+          </DialogHeader>
+
+          {quickPublishError && (
+            <div className="p-3 rounded-lg border border-destructive bg-destructive/10">
+              <p className="text-sm text-destructive">{quickPublishError}</p>
+            </div>
+          )}
+
+          <form onSubmit={handleQuickPublish}>
+            <div className="space-y-2 mb-4">
+              <label htmlFor="quickPublishUrl" className="text-sm font-medium">
+                URL del artículo
+              </label>
+              <input
+                id="quickPublishUrl"
+                type="url"
+                required
+                value={quickPublishUrl}
+                onChange={(e) => setQuickPublishUrl(e.target.value)}
+                className="w-full rounded-lg border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                placeholder="https://ejemplo.com/articulo"
                 disabled={quickPublishing}
-              >
-                <X className="h-4 w-4" />
-              </Button>
+              />
             </div>
 
-            <form onSubmit={handleQuickPublish}>
-              <div className="space-y-2 mb-4">
-                <label htmlFor="quickPublishUrl" className="text-sm font-medium">
-                  URL del artículo
-                </label>
-                <input
-                  id="quickPublishUrl"
-                  type="url"
-                  required
-                  value={quickPublishUrl}
-                  onChange={(e) => setQuickPublishUrl(e.target.value)}
-                  className="w-full rounded-lg border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-                  placeholder="https://ejemplo.com/articulo"
-                  disabled={quickPublishing}
-                />
-                <p className="text-xs text-muted-foreground">
-                  Se generará el contenido con AI y se publicará directamente en LinkedIn.
-                </p>
-              </div>
-
-              <Button
-                type="submit"
-                disabled={quickPublishing}
-                className="w-full bg-green-600 hover:bg-green-700"
-              >
-                {quickPublishing && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                {quickPublishing ? "Publicando..." : "Publicar en LinkedIn"}
-              </Button>
-            </form>
-          </div>
-        </div>
-      )}
+            <Button
+              type="submit"
+              disabled={quickPublishing}
+              className="w-full bg-green-600 hover:bg-green-700"
+            >
+              {quickPublishing && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              {quickPublishing ? "Publicando..." : "Publicar en LinkedIn"}
+            </Button>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       {/* Test Generation Modal */}
-      {showTestModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div className="w-full max-w-2xl mx-4 rounded-xl border bg-card p-6 shadow-lg max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold flex items-center gap-2">
-                <Sparkles className="h-5 w-5 text-blue-500" />
-                Probar Generación de Contenido
-              </h2>
-              <Button variant="ghost" size="icon" onClick={() => {
-                setShowTestModal(false);
-                setTestUrl("");
-                setTestResult(null);
-              }}>
-                <X className="h-4 w-4" />
-              </Button>
+      <Dialog
+        open={showTestModal}
+        onOpenChange={(open) => {
+          if (!open) {
+            setShowTestModal(false);
+            setTestUrl("");
+            setTestResult(null);
+          }
+        }}
+      >
+        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Sparkles className="h-5 w-5 text-blue-500" />
+              Probar Generación de Contenido
+            </DialogTitle>
+            <DialogDescription>
+              Ingresa una URL para generar contenido de prueba usando las instrucciones de esta configuración.
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleTestGenerate}>
+            <div className="space-y-2 mb-4">
+              <label htmlFor="testUrl" className="text-sm font-medium">
+                URL de prueba
+              </label>
+              <input
+                id="testUrl"
+                type="url"
+                required
+                value={testUrl}
+                onChange={(e) => setTestUrl(e.target.value)}
+                className="w-full rounded-lg border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                placeholder="https://ejemplo.com/articulo"
+              />
             </div>
 
-            <form onSubmit={handleTestGenerate}>
-              <div className="space-y-2 mb-4">
-                <label htmlFor="testUrl" className="text-sm font-medium">
-                  URL de prueba
-                </label>
-                <input
-                  id="testUrl"
-                  type="url"
-                  required
-                  value={testUrl}
-                  onChange={(e) => setTestUrl(e.target.value)}
-                  className="w-full rounded-lg border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-                  placeholder="https://ejemplo.com/articulo"
-                />
-                <p className="text-xs text-muted-foreground">
-                  Ingresa una URL para generar contenido de prueba usando las instrucciones de esta configuración.
-                </p>
-              </div>
+            <Button type="submit" disabled={testGenerating} className="w-full">
+              {testGenerating && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              {testGenerating ? "Generando..." : "Generar Contenido"}
+            </Button>
+          </form>
 
-              <Button type="submit" disabled={testGenerating} className="w-full">
-                {testGenerating && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                {testGenerating ? "Generando..." : "Generar Contenido"}
-              </Button>
-            </form>
-
-            {testResult && (
-              <div className="mt-4 p-4 rounded-lg border bg-muted">
-                <h3 className="text-sm font-medium mb-2">Contenido Generado:</h3>
-                <p className="text-sm whitespace-pre-wrap">{testResult}</p>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+          {testResult && (
+            <div className="mt-4 p-4 rounded-lg border bg-muted">
+              <h3 className="text-sm font-medium mb-2">Contenido Generado:</h3>
+              <p className="text-sm whitespace-pre-wrap">{testResult}</p>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -428,10 +428,10 @@ export function LinkedinFeedConfigForm({
         <div className="rounded-xl border bg-card p-6">
           <h2 className="mb-4 text-lg font-semibold">Limites por Sesion</h2>
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-            <Slider value={formData.maxPostsToProcess} onChange={(value) => setFormData((prev) => ({ ...prev, maxPostsToProcess: value }))} min={10} max={500} label="Posts" />
-            <Slider value={formData.maxLikesPerSession} onChange={(value) => setFormData((prev) => ({ ...prev, maxLikesPerSession: value }))} min={1} max={50} label="Likes" />
-            <Slider value={formData.maxCommentsPerSession} onChange={(value) => setFormData((prev) => ({ ...prev, maxCommentsPerSession: value }))} min={1} max={20} label="Comentarios" />
-            <Slider value={formData.maxSharesPerSession} onChange={(value) => setFormData((prev) => ({ ...prev, maxSharesPerSession: value }))} min={1} max={10} label="Shares" />
+            <Slider value={formData.maxPostsToProcess} onChange={(value) => setFormData((prev) => ({ ...prev, maxPostsToProcess: value }))} min={10} max={750} label="Posts" />
+            <Slider value={formData.maxLikesPerSession} onChange={(value) => setFormData((prev) => ({ ...prev, maxLikesPerSession: value }))} min={1} max={200} label="Likes" />
+            <Slider value={formData.maxCommentsPerSession} onChange={(value) => setFormData((prev) => ({ ...prev, maxCommentsPerSession: value }))} min={1} max={50} label="Comentarios" />
+            <Slider value={formData.maxSharesPerSession} onChange={(value) => setFormData((prev) => ({ ...prev, maxSharesPerSession: value }))} min={1} max={50} label="Shares" />
           </div>
           <div className="mt-4 pt-4 border-t">
             <p className="text-sm font-medium mb-3">Rate Limit por Autor</p>

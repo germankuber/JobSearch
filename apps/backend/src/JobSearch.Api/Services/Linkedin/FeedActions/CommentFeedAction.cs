@@ -222,9 +222,12 @@ public class CommentFeedAction(
 
         await context.Page.WaitAsync(2000, cancellationToken);
 
-        // Step 2: Find all comments and their reaction counts, plus extract best comment info
+        // Step 2: Load ALL comments by clicking "Load more comments" repeatedly
+        await LoadAllCommentsAsync(context, cancellationToken);
+
+        // Step 3: Find all comments and their reaction counts using JavaScript for accuracy
         var (bestCommentIndex, bestCommentText, bestCommentAuthor, bestReactionCount) =
-            await FindBestCommentWithContentAsync(context, cancellationToken);
+            await FindBestCommentWithJavaScriptAsync(context, cancellationToken);
 
         if (bestCommentIndex < 0)
         {
@@ -243,13 +246,12 @@ public class CommentFeedAction(
             ("BestCommentAuthor", bestCommentAuthor ?? "unknown"),
             ("BestCommentTextLength", bestCommentText?.Length ?? 0));
 
-        // Step 3: Click reply on the best comment
-        var replyButtonSelector = $"{LinkedInFeedSelectors.Feed.Post}:nth-of-type({context.PostIndex + 1}) {LinkedInFeedSelectors.Comment.Item}:nth-of-type({bestCommentIndex + 1}) {LinkedInFeedSelectors.Comment.ReplyButton}";
+        // Step 4: Click reply on the best comment using JavaScript for accuracy
+        var replyClicked = await ClickReplyButtonOnCommentAsync(context, bestCommentIndex, cancellationToken);
 
-        var replyButtonVisible = await context.Page.IsVisibleAsync(replyButtonSelector, cancellationToken);
-        if (!replyButtonVisible)
+        if (!replyClicked)
         {
-            logger.LogWarningEvent("feed-action", "reply_button_not_visible",
+            logger.LogWarningEvent("feed-action", "reply_button_click_failed",
                 ("PostIndex", context.PostIndex),
                 ("CommentIndex", bestCommentIndex));
 
@@ -257,11 +259,9 @@ public class CommentFeedAction(
             return await ExecuteDirectCommentAsync(context, hasAiComment, cancellationToken);
         }
 
-        await context.Page.ClickAsync(replyButtonSelector, cancellationToken);
-
         await context.Page.WaitAsync(1500, cancellationToken);
 
-        // Step 4: Wait for reply text area to appear
+        // Step 5: Wait for reply text area to appear
         var replyBoxVisible = await context.Page.IsVisibleAsync(
             LinkedInFeedSelectors.Comment.ReplyTextArea,
             cancellationToken);
@@ -286,7 +286,7 @@ public class CommentFeedAction(
                 Error: "Reply box did not appear");
         }
 
-        // Step 5: Generate contextual reply using AI or fallback to templates
+        // Step 6: Generate contextual reply using AI or fallback to templates
         string replyText;
         string replySource;
 
@@ -347,15 +347,31 @@ public class CommentFeedAction(
             ("Source", replySource),
             ("Reply", replyText.Length > 50 ? replyText[..50] + "..." : replyText));
 
-        // Type using FillAsync since we don't have a TypeHumanLikeAsync for global selectors
-        await context.Page.FillAsync(
-            LinkedInFeedSelectors.Comment.ReplyTextArea,
-            replyText,
-            cancellationToken);
+        // Step 7: Click on the reply text area to focus it, then type human-like
+        await context.Page.ClickAsync(LinkedInFeedSelectors.Comment.ReplyTextArea, cancellationToken);
+        await context.Page.WaitAsync(300, cancellationToken);
+
+        // Use JavaScript to set content in Quill editor (same approach as post publishing)
+        var escapedContent = replyText
+            .Replace("&", "&amp;")
+            .Replace("<", "&lt;")
+            .Replace(">", "&gt;")
+            .Replace("\\", "\\\\")
+            .Replace("\"", "\\\"")
+            .Replace("\n", "\\n")
+            .Replace("\r", "");
+
+        await context.Page.EvaluateAsync($@"
+            const editor = document.querySelector(""{LinkedInFeedSelectors.Comment.ReplyTextArea}"");
+            if (editor) {{
+                editor.innerHTML = ""{escapedContent}"".split('\\n').map(line => '<p>' + (line || '<br>') + '</p>').join('');
+                editor.dispatchEvent(new Event('input', {{ bubbles: true }}));
+            }}
+        ", cancellationToken);
 
         await context.Page.WaitAsync(500, cancellationToken);
 
-        // Step 6: Submit the reply
+        // Step 8: Submit the reply
         await context.Page.ClickAsync(
             LinkedInFeedSelectors.Comment.ReplySubmitButton,
             cancellationToken);
@@ -376,110 +392,182 @@ public class CommentFeedAction(
             Message: $"Replied to best comment ({_currentCount}/{GetMaxCount(context.Config)})");
     }
 
-    private async Task<(int Index, string? Text, string? Author, int ReactionCount)> FindBestCommentWithContentAsync(
+    /// <summary>
+    /// Loads all comments by clicking "Load more comments" button repeatedly until no more comments to load.
+    /// </summary>
+    private async Task LoadAllCommentsAsync(FeedActionContext context, CancellationToken cancellationToken)
+    {
+        const int maxIterations = 10; // Safety limit to prevent infinite loops
+        var iteration = 0;
+
+        while (iteration < maxIterations)
+        {
+            // Check if "Load more comments" button is visible within the post
+            var loadMoreVisible = await context.Page.IsVisibleFirstInsideNthAsync(
+                LinkedInFeedSelectors.Feed.Post,
+                context.PostIndex,
+                LinkedInFeedSelectors.Comment.LoadMoreButton,
+                cancellationToken);
+
+            if (!loadMoreVisible)
+            {
+                logger.LogInformationEvent("feed-action", "all_comments_loaded",
+                    ("PostIndex", context.PostIndex),
+                    ("Iterations", iteration));
+                break;
+            }
+
+            logger.LogInformationEvent("feed-action", "loading_more_comments",
+                ("PostIndex", context.PostIndex),
+                ("Iteration", iteration + 1));
+
+            // Click "Load more comments"
+            await context.Page.ClickFirstInsideNthAsync(
+                LinkedInFeedSelectors.Feed.Post,
+                context.PostIndex,
+                LinkedInFeedSelectors.Comment.LoadMoreButton,
+                cancellationToken);
+
+            // Wait for comments to load
+            await context.Page.WaitAsync(2000, cancellationToken);
+            iteration++;
+        }
+
+        if (iteration >= maxIterations)
+        {
+            logger.LogWarningEvent("feed-action", "load_more_comments_max_iterations",
+                ("PostIndex", context.PostIndex),
+                ("MaxIterations", maxIterations));
+        }
+    }
+
+    /// <summary>
+    /// Uses JavaScript to accurately find the comment with most reactions within the specific post.
+    /// This avoids CSS :nth-of-type selector issues.
+    /// </summary>
+    private async Task<(int Index, string? Text, string? Author, int ReactionCount)> FindBestCommentWithJavaScriptAsync(
         FeedActionContext context,
         CancellationToken cancellationToken)
     {
-        // Get all comments within this post
-        var postSelector = $"{LinkedInFeedSelectors.Feed.Post}:nth-of-type({context.PostIndex + 1})";
-        var commentSelector = $"{postSelector} {LinkedInFeedSelectors.Comment.Item}";
+        // Use JavaScript to find best comment - more reliable than CSS selectors
+        var jsScript = $@"
+            (() => {{
+                const posts = document.querySelectorAll('{LinkedInFeedSelectors.Feed.Post}');
+                const post = posts[{context.PostIndex}];
+                if (!post) return JSON.stringify({{ index: -1, text: null, author: null, reactionCount: 0, totalComments: 0 }});
 
-        var commentCount = await context.Page.CountAsync(commentSelector, cancellationToken);
+                const comments = post.querySelectorAll('{LinkedInFeedSelectors.Comment.Item}');
+                if (comments.length === 0) return JSON.stringify({{ index: -1, text: null, author: null, reactionCount: 0, totalComments: 0 }});
 
-        if (commentCount == 0)
+                let bestIndex = -1;
+                let bestReactionCount = 0;
+                let bestText = null;
+                let bestAuthor = null;
+
+                comments.forEach((comment, index) => {{
+                    // Find reaction button within this comment
+                    const reactionBtn = comment.querySelector('{LinkedInFeedSelectors.Comment.ReactionButton}');
+                    if (reactionBtn) {{
+                        // Extract the number from the button text
+                        const text = reactionBtn.textContent || '';
+                        const match = text.match(/\\d+/);
+                        const count = match ? parseInt(match[0], 10) : 0;
+
+                        if (count > bestReactionCount) {{
+                            bestReactionCount = count;
+                            bestIndex = index;
+
+                            // Get comment text
+                            const contentEl = comment.querySelector('{LinkedInFeedSelectors.Comment.ItemContent}');
+                            bestText = contentEl ? contentEl.textContent.trim() : null;
+
+                            // Get author name
+                            const authorEl = comment.querySelector('{LinkedInFeedSelectors.Comment.ItemAuthor}');
+                            bestAuthor = authorEl ? authorEl.textContent.trim() : null;
+                        }}
+                    }}
+                }});
+
+                return JSON.stringify({{
+                    index: bestIndex,
+                    text: bestText,
+                    author: bestAuthor,
+                    reactionCount: bestReactionCount,
+                    totalComments: comments.length
+                }});
+            }})()
+        ";
+
+        var resultJson = await context.Page.EvaluateAsync<string>(jsScript, cancellationToken);
+
+        logger.LogInformationEvent("feed-action", "find_best_comment_js_result",
+            ("PostIndex", context.PostIndex),
+            ("Result", resultJson ?? "null"));
+
+        if (string.IsNullOrEmpty(resultJson))
+            return (-1, null, null, 0);
+
+        try
         {
-            logger.LogInformationEvent("feed-action", "no_comments_on_post",
-                ("PostIndex", context.PostIndex));
+            var result = System.Text.Json.JsonSerializer.Deserialize<BestCommentResult>(resultJson);
+            if (result == null)
+                return (-1, null, null, 0);
+
+            logger.LogInformationEvent("feed-action", "best_comment_found",
+                ("PostIndex", context.PostIndex),
+                ("BestIndex", result.Index),
+                ("ReactionCount", result.ReactionCount),
+                ("TotalComments", result.TotalComments));
+
+            return (result.Index, result.Text, result.Author, result.ReactionCount);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarningEvent("feed-action", "parse_best_comment_failed",
+                ("PostIndex", context.PostIndex),
+                ("Error", ex.Message),
+                ("Json", resultJson));
             return (-1, null, null, 0);
         }
-
-        logger.LogInformationEvent("feed-action", "found_comments",
-            ("PostIndex", context.PostIndex),
-            ("CommentCount", commentCount));
-
-        var bestIndex = 0;
-        var bestReactionCount = 0;
-
-        for (var i = 0; i < commentCount; i++)
-        {
-            var reactionButtonSelector = $"{commentSelector}:nth-of-type({i + 1}) {LinkedInFeedSelectors.Comment.ReactionButton}";
-
-            // First check if the reaction button exists (comments with 0 reactions may not have this element)
-            var reactionButtonCount = await context.Page.CountAsync(reactionButtonSelector, cancellationToken);
-
-            var reactionCount = 0;
-            string? reactionText = null;
-
-            if (reactionButtonCount > 0)
-            {
-                reactionText = await context.Page.GetTextContentAsync(reactionButtonSelector, cancellationToken);
-                reactionCount = ParseReactionCount(reactionText);
-            }
-
-            logger.LogInformationEvent("feed-action", "comment_reaction_count",
-                ("PostIndex", context.PostIndex),
-                ("CommentIndex", i),
-                ("ReactionButtonFound", reactionButtonCount > 0),
-                ("ReactionText", reactionText ?? "null"),
-                ("ParsedCount", reactionCount));
-
-            if (reactionCount > bestReactionCount)
-            {
-                bestReactionCount = reactionCount;
-                bestIndex = i;
-            }
-        }
-
-        // If no comments have reactions, return -1 to signal fallback to direct comment
-        if (bestReactionCount == 0)
-        {
-            logger.LogInformationEvent("feed-action", "no_comments_with_reactions",
-                ("PostIndex", context.PostIndex),
-                ("CommentCount", commentCount));
-            return (-1, null, null, 0);
-        }
-
-        // Extract the best comment's text and author
-        var bestCommentBaseSelector = $"{commentSelector}:nth-of-type({bestIndex + 1})";
-
-        var commentTextSelector = $"{bestCommentBaseSelector} {LinkedInFeedSelectors.Comment.ItemContent}";
-        var commentAuthorSelector = $"{bestCommentBaseSelector} {LinkedInFeedSelectors.Comment.ItemAuthor}";
-
-        // Check if elements exist before getting text
-        var textCount = await context.Page.CountAsync(commentTextSelector, cancellationToken);
-        var authorCount = await context.Page.CountAsync(commentAuthorSelector, cancellationToken);
-
-        var bestCommentText = textCount > 0
-            ? await context.Page.GetTextContentAsync(commentTextSelector, cancellationToken)
-            : null;
-        var bestCommentAuthor = authorCount > 0
-            ? await context.Page.GetTextContentAsync(commentAuthorSelector, cancellationToken)
-            : null;
-
-        // Clean up the text
-        bestCommentText = bestCommentText?.Trim();
-        bestCommentAuthor = bestCommentAuthor?.Trim();
-
-        logger.LogInformationEvent("feed-action", "best_comment_selected",
-            ("PostIndex", context.PostIndex),
-            ("BestCommentIndex", bestIndex),
-            ("BestReactionCount", bestReactionCount),
-            ("BestCommentAuthor", bestCommentAuthor ?? "unknown"),
-            ("BestCommentTextLength", bestCommentText?.Length ?? 0));
-
-        return (bestIndex, bestCommentText, bestCommentAuthor, bestReactionCount);
     }
 
-    private static int ParseReactionCount(string? text)
+    /// <summary>
+    /// Clicks the reply button on a specific comment using JavaScript for accuracy.
+    /// </summary>
+    private async Task<bool> ClickReplyButtonOnCommentAsync(
+        FeedActionContext context,
+        int commentIndex,
+        CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(text))
-            return 0;
+        var jsScript = $@"
+            (() => {{
+                const posts = document.querySelectorAll('{LinkedInFeedSelectors.Feed.Post}');
+                const post = posts[{context.PostIndex}];
+                if (!post) return false;
 
-        // The text might be like "5 reactions" or just "5"
-        var digits = new string(text.Where(char.IsDigit).ToArray());
+                const comments = post.querySelectorAll('{LinkedInFeedSelectors.Comment.Item}');
+                const comment = comments[{commentIndex}];
+                if (!comment) return false;
 
-        return int.TryParse(digits, out var count) ? count : 0;
+                const replyBtn = comment.querySelector('{LinkedInFeedSelectors.Comment.ReplyButton}');
+                if (!replyBtn) return false;
+
+                replyBtn.click();
+                return true;
+            }})()
+        ";
+
+        var clicked = await context.Page.EvaluateAsync<bool>(jsScript, cancellationToken);
+
+        logger.LogInformationEvent("feed-action", "reply_button_click_result",
+            ("PostIndex", context.PostIndex),
+            ("CommentIndex", commentIndex),
+            ("Clicked", clicked));
+
+        return clicked;
     }
+
+    private record BestCommentResult(int Index, string? Text, string? Author, int ReactionCount, int TotalComments);
 
     private string GetNextTemplate(LinkedInFeedConfiguration config)
     {
