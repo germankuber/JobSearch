@@ -246,7 +246,14 @@ public class CommentFeedAction(
             ("BestCommentAuthor", bestCommentAuthor ?? "unknown"),
             ("BestCommentTextLength", bestCommentText?.Length ?? 0));
 
-        // Step 4: Click reply on the best comment using JavaScript for accuracy
+        // Step 4: Count editors BEFORE clicking reply
+        var editorCountBefore = await CountEditorsInPostAsync(context, cancellationToken);
+
+        logger.LogInformationEvent("feed-action", "editors_before_reply",
+            ("PostIndex", context.PostIndex),
+            ("EditorCount", editorCountBefore));
+
+        // Step 5: Click reply on the best comment
         var replyClicked = await ClickReplyButtonOnCommentAsync(context, bestCommentIndex, cancellationToken);
 
         if (!replyClicked)
@@ -255,36 +262,34 @@ public class CommentFeedAction(
                 ("PostIndex", context.PostIndex),
                 ("CommentIndex", bestCommentIndex));
 
-            // Fall back to direct comment
             return await ExecuteDirectCommentAsync(context, hasAiComment, cancellationToken);
         }
 
-        await context.Page.WaitAsync(1500, cancellationToken);
+        await context.Page.WaitAsync(2000, cancellationToken);
 
-        // Step 5: Wait for reply text area to appear
-        var replyBoxVisible = await context.Page.IsVisibleAsync(
-            LinkedInFeedSelectors.Comment.ReplyTextArea,
-            cancellationToken);
+        // Step 6: Find the NEW editor that appeared (the reply box)
+        var replyEditorIndex = await FindNewEditorIndexAsync(context, editorCountBefore, cancellationToken);
 
-        if (!replyBoxVisible)
+        if (replyEditorIndex < 0)
         {
-            await context.Page.WaitAsync(1000, cancellationToken);
-            replyBoxVisible = await context.Page.IsVisibleAsync(
-                LinkedInFeedSelectors.Comment.ReplyTextArea,
-                cancellationToken);
+            // Try waiting more
+            await context.Page.WaitAsync(1500, cancellationToken);
+            replyEditorIndex = await FindNewEditorIndexAsync(context, editorCountBefore, cancellationToken);
         }
 
-        if (!replyBoxVisible)
+        if (replyEditorIndex < 0)
         {
-            logger.LogWarningEvent("feed-action", "reply_box_not_visible",
+            logger.LogWarningEvent("feed-action", "reply_editor_not_found",
                 ("PostIndex", context.PostIndex),
-                ("CommentIndex", bestCommentIndex));
+                ("CommentIndex", bestCommentIndex),
+                ("EditorCountBefore", editorCountBefore));
 
-            return new FeedActionResult(
-                Success: false,
-                ActionName: Name,
-                Error: "Reply box did not appear");
+            return await ExecuteDirectCommentAsync(context, hasAiComment, cancellationToken);
         }
+
+        logger.LogInformationEvent("feed-action", "reply_editor_found",
+            ("PostIndex", context.PostIndex),
+            ("ReplyEditorIndex", replyEditorIndex));
 
         // Step 6: Generate contextual reply using AI or fallback to templates
         string replyText;
@@ -344,37 +349,40 @@ public class CommentFeedAction(
         logger.LogInformationEvent("feed-action", "filling_reply",
             ("PostIndex", context.PostIndex),
             ("CommentIndex", bestCommentIndex),
+            ("ReplyEditorIndex", replyEditorIndex),
             ("Source", replySource),
             ("Reply", replyText.Length > 50 ? replyText[..50] + "..." : replyText));
 
-        // Step 7: Click on the reply text area to focus it, then type human-like
-        await context.Page.ClickAsync(LinkedInFeedSelectors.Comment.ReplyTextArea, cancellationToken);
-        await context.Page.WaitAsync(300, cancellationToken);
+        // Step 8: Fill the reply editor by its index (the new editor that appeared)
+        var fillSuccess = await FillEditorByIndexAsync(context, replyEditorIndex, replyText, cancellationToken);
 
-        // Use JavaScript to set content in Quill editor (same approach as post publishing)
-        var escapedContent = replyText
-            .Replace("&", "&amp;")
-            .Replace("<", "&lt;")
-            .Replace(">", "&gt;")
-            .Replace("\\", "\\\\")
-            .Replace("\"", "\\\"")
-            .Replace("\n", "\\n")
-            .Replace("\r", "");
+        if (!fillSuccess)
+        {
+            logger.LogWarningEvent("feed-action", "fill_reply_failed",
+                ("PostIndex", context.PostIndex),
+                ("ReplyEditorIndex", replyEditorIndex));
 
-        await context.Page.EvaluateAsync($@"
-            const editor = document.querySelector(""{LinkedInFeedSelectors.Comment.ReplyTextArea}"");
-            if (editor) {{
-                editor.innerHTML = ""{escapedContent}"".split('\\n').map(line => '<p>' + (line || '<br>') + '</p>').join('');
-                editor.dispatchEvent(new Event('input', {{ bubbles: true }}));
-            }}
-        ", cancellationToken);
+            return new FeedActionResult(
+                Success: false,
+                ActionName: Name,
+                Error: "Failed to fill reply text area");
+        }
 
         await context.Page.WaitAsync(500, cancellationToken);
 
-        // Step 8: Submit the reply
-        await context.Page.ClickAsync(
-            LinkedInFeedSelectors.Comment.ReplySubmitButton,
-            cancellationToken);
+        // Step 9: Submit the reply by clicking the submit button near the reply editor
+        var submitSuccess = await ClickSubmitButtonNearEditorAsync(context, replyEditorIndex, cancellationToken);
+
+        if (!submitSuccess)
+        {
+            // Fallback to global selector
+            logger.LogInformationEvent("feed-action", "submit_reply_fallback",
+                ("PostIndex", context.PostIndex));
+
+            await context.Page.ClickAsync(
+                LinkedInFeedSelectors.Comment.ReplySubmitButton,
+                cancellationToken);
+        }
 
         _currentCount++;
         await context.Page.WaitAsync(1000, cancellationToken);
@@ -509,7 +517,11 @@ public class CommentFeedAction(
 
         try
         {
-            var result = System.Text.Json.JsonSerializer.Deserialize<BestCommentResult>(resultJson);
+            var options = new System.Text.Json.JsonSerializerOptions
+            {
+                PropertyNameCaseInsensitive = true
+            };
+            var result = System.Text.Json.JsonSerializer.Deserialize<BestCommentResult>(resultJson, options);
             if (result == null)
                 return (-1, null, null, 0);
 
@@ -518,6 +530,15 @@ public class CommentFeedAction(
                 ("BestIndex", result.Index),
                 ("ReactionCount", result.ReactionCount),
                 ("TotalComments", result.TotalComments));
+
+            // If no comments have reactions but there are comments, reply to the first one
+            if (result.Index < 0 && result.TotalComments > 0)
+            {
+                logger.LogInformationEvent("feed-action", "no_reactions_using_first_comment",
+                    ("PostIndex", context.PostIndex),
+                    ("TotalComments", result.TotalComments));
+                return (0, null, null, 0); // Reply to first comment
+            }
 
             return (result.Index, result.Text, result.Author, result.ReactionCount);
         }
@@ -567,7 +588,442 @@ public class CommentFeedAction(
         return clicked;
     }
 
+    /// <summary>
+    /// Fills the reply text area within the specific comment using JavaScript.
+    /// Handles LinkedIn's auto-filled "@AuthorName " by selecting all and replacing.
+    /// </summary>
+    private async Task<bool> FillReplyTextAreaAsync(
+        FeedActionContext context,
+        int commentIndex,
+        string replyText,
+        CancellationToken cancellationToken)
+    {
+        // Escape the reply text for JavaScript string
+        var escapedText = replyText
+            .Replace("\\", "\\\\")
+            .Replace("'", "\\'")
+            .Replace("\n", "\\n")
+            .Replace("\r", "");
+
+        // Build JavaScript using regular string concatenation to avoid escaping issues
+        var postSelector = LinkedInFeedSelectors.Feed.Post;
+        var commentSelector = LinkedInFeedSelectors.Comment.Item;
+
+        logger.LogInformationEvent("feed-action", "fill_reply_starting",
+            ("PostIndex", context.PostIndex),
+            ("CommentIndex", commentIndex),
+            ("ReplyTextLength", replyText.Length),
+            ("EscapedTextLength", escapedText.Length));
+
+        var jsScript =
+            "(() => {" +
+            $"  const posts = document.querySelectorAll('{postSelector}');" +
+            $"  const post = posts[{context.PostIndex}];" +
+            "  if (!post) return { success: false, error: 'Post not found', postCount: document.querySelectorAll('" + postSelector + "').length };" +
+            $"  const comments = post.querySelectorAll('{commentSelector}');" +
+            $"  const comment = comments[{commentIndex}];" +
+            "  if (!comment) return { success: false, error: 'Comment not found', commentCount: comments.length };" +
+            "  const replyBox = comment.querySelector('div.comments-comment-box--reply');" +
+            "  if (!replyBox) {" +
+            "    const allReplyBoxes = comment.querySelectorAll('*');" +
+            "    const boxNames = Array.from(allReplyBoxes).map(e => e.className).filter(c => c.includes('reply')).slice(0, 5);" +
+            "    return { success: false, error: 'Reply box not found', replyRelatedClasses: boxNames };" +
+            "  }" +
+            "  const editor = replyBox.querySelector('div.ql-editor[contenteditable=\"true\"]');" +
+            "  if (!editor) {" +
+            "    return { success: false, error: 'Editor not found', replyBoxInnerHTML: replyBox.innerHTML.substring(0, 300) };" +
+            "  }" +
+            "  const beforeContent = editor.innerHTML;" +
+            "  editor.focus();" +
+            "  const selection = window.getSelection();" +
+            "  const range = document.createRange();" +
+            "  range.selectNodeContents(editor);" +
+            "  selection.removeAllRanges();" +
+            "  selection.addRange(range);" +
+            "  document.execCommand('delete', false, null);" +
+            $"  const text = '{escapedText}';" +
+            "  const lines = text.split('\\n');" +
+            "  const newHTML = lines.map(line => '<p>' + (line || '<br>') + '</p>').join('');" +
+            "  editor.innerHTML = newHTML;" +
+            "  editor.dispatchEvent(new Event('input', { bubbles: true }));" +
+            "  editor.dispatchEvent(new Event('change', { bubbles: true }));" +
+            "  const afterContent = editor.innerHTML;" +
+            "  return { success: true, error: null, beforeContent: beforeContent.substring(0, 100), afterContent: afterContent.substring(0, 100), contentChanged: beforeContent !== afterContent };" +
+            "})()";
+
+        var resultJson = await context.Page.EvaluateAsync<string>(
+            $"JSON.stringify({jsScript})",
+            cancellationToken);
+
+        logger.LogInformationEvent("feed-action", "fill_reply_result",
+            ("PostIndex", context.PostIndex),
+            ("CommentIndex", commentIndex),
+            ("ResultLength", resultJson?.Length ?? 0),
+            ("Result", resultJson?.Length > 500 ? resultJson[..500] + "..." : resultJson ?? "null"));
+
+        if (string.IsNullOrEmpty(resultJson))
+            return false;
+
+        try
+        {
+            var options = new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+            var result = System.Text.Json.JsonSerializer.Deserialize<FillReplyResult>(resultJson, options);
+            if (result?.Success != true)
+            {
+                logger.LogWarningEvent("feed-action", "fill_reply_js_error",
+                    ("PostIndex", context.PostIndex),
+                    ("CommentIndex", commentIndex),
+                    ("Error", result?.Error ?? "unknown"));
+            }
+            else
+            {
+                logger.LogInformationEvent("feed-action", "fill_reply_success",
+                    ("PostIndex", context.PostIndex),
+                    ("CommentIndex", commentIndex));
+            }
+            return result?.Success ?? false;
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarningEvent("feed-action", "fill_reply_parse_error",
+                ("PostIndex", context.PostIndex),
+                ("Error", ex.Message),
+                ("Json", resultJson));
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Clicks the submit button within the reply box of the specific comment.
+    /// </summary>
+    private async Task<bool> ClickReplySubmitButtonAsync(
+        FeedActionContext context,
+        int commentIndex,
+        CancellationToken cancellationToken)
+    {
+        var jsScript = $@"
+            (() => {{
+                const posts = document.querySelectorAll('{LinkedInFeedSelectors.Feed.Post}');
+                const post = posts[{context.PostIndex}];
+                if (!post) return false;
+
+                const comments = post.querySelectorAll('{LinkedInFeedSelectors.Comment.Item}');
+                const comment = comments[{commentIndex}];
+                if (!comment) return false;
+
+                // Find the reply box within this comment (correct class: comments-comment-box--reply)
+                const replyBox = comment.querySelector('div.comments-comment-box--reply');
+                if (!replyBox) return false;
+
+                // Find the submit button inside the reply box
+                const submitBtn = replyBox.querySelector('button.comments-comment-box__submit-button--cr');
+                if (!submitBtn) return false;
+
+                submitBtn.click();
+                return true;
+            }})()
+        ";
+
+        var clicked = await context.Page.EvaluateAsync<bool>(jsScript, cancellationToken);
+
+        logger.LogInformationEvent("feed-action", "reply_submit_click_result",
+            ("PostIndex", context.PostIndex),
+            ("CommentIndex", commentIndex),
+            ("Clicked", clicked));
+
+        return clicked;
+    }
+
+    /// <summary>
+    /// Checks if the reply box is visible within the specific comment using JavaScript.
+    /// Searches for any contenteditable editor that appeared after clicking reply.
+    /// </summary>
+    private async Task<bool> IsReplyBoxVisibleInCommentAsync(
+        FeedActionContext context,
+        int commentIndex,
+        CancellationToken cancellationToken)
+    {
+        var postSelector = LinkedInFeedSelectors.Feed.Post;
+        var commentSelector = LinkedInFeedSelectors.Comment.Item;
+
+        // More flexible search - look for any ql-editor or contenteditable within or near the comment
+        var jsScript =
+            "(() => {" +
+            $"  const posts = document.querySelectorAll('{postSelector}');" +
+            $"  const post = posts[{context.PostIndex}];" +
+            "  if (!post) return { visible: false, reason: 'post_not_found', postCount: document.querySelectorAll('" + postSelector + "').length };" +
+            $"  const comments = post.querySelectorAll('{commentSelector}');" +
+            $"  const comment = comments[{commentIndex}];" +
+            "  if (!comment) return { visible: false, reason: 'comment_not_found', commentCount: comments.length };" +
+            // Try multiple selectors for reply box (correct class is comments-comment-box--reply)
+            "  let replyBox = comment.querySelector('div.comments-comment-box--reply');" +
+            "  if (!replyBox) replyBox = comment.querySelector('div[class*=\"comment-box--reply\"]');" +
+            "  if (!replyBox) replyBox = comment.querySelector('div[class*=\"reply\"]');" +
+            // Also check the next sibling element (LinkedIn might put reply box after the comment)
+            "  if (!replyBox && comment.nextElementSibling) {" +
+            "    const next = comment.nextElementSibling;" +
+            "    if (next.querySelector('div.ql-editor[contenteditable=\"true\"]')) replyBox = next;" +
+            "  }" +
+            // If still not found, search for any new editor in the comments area
+            "  if (!replyBox) {" +
+            "    const allEditors = post.querySelectorAll('div.ql-editor[contenteditable=\"true\"]');" +
+            "    const classNames = Array.from(comment.querySelectorAll('*')).map(e => e.className).filter(c => c && (c.includes('reply') || c.includes('comment'))).slice(0, 10);" +
+            "    return { visible: false, reason: 'reply_box_not_found', editorCount: allEditors.length, commentClasses: classNames, commentHTML: comment.innerHTML.substring(0, 800) };" +
+            "  }" +
+            "  const editor = replyBox.querySelector('div.ql-editor[contenteditable=\"true\"]');" +
+            "  if (!editor) {" +
+            "    const anyEditor = replyBox.querySelector('[contenteditable=\"true\"]');" +
+            "    if (anyEditor) return { visible: true, reason: 'found_contenteditable', editorTag: anyEditor.tagName, editorClass: anyEditor.className };" +
+            "    return { visible: false, reason: 'editor_not_found', replyBoxClass: replyBox.className, replyBoxHTML: replyBox.innerHTML.substring(0, 500) };" +
+            "  }" +
+            "  const isVisible = editor.offsetParent !== null;" +
+            "  return { visible: isVisible, reason: isVisible ? 'ok' : 'editor_hidden', editorContent: editor.innerHTML.substring(0, 200), replyBoxClass: replyBox.className };" +
+            "})()";
+
+        var resultJson = await context.Page.EvaluateAsync<string>(
+            $"JSON.stringify({jsScript})",
+            cancellationToken);
+
+        logger.LogInformationEvent("feed-action", "reply_box_visibility_check",
+            ("PostIndex", context.PostIndex),
+            ("CommentIndex", commentIndex),
+            ("ResultLength", resultJson?.Length ?? 0),
+            ("Result", resultJson?.Length > 1000 ? resultJson[..1000] + "..." : resultJson ?? "null"));
+
+        if (string.IsNullOrEmpty(resultJson))
+            return false;
+
+        try
+        {
+            var options = new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+            var result = System.Text.Json.JsonSerializer.Deserialize<ReplyBoxVisibilityResult>(resultJson, options);
+            return result?.Visible ?? false;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private record ReplyBoxVisibilityResult(
+        bool Visible,
+        string? Reason,
+        int? PostCount,
+        int? CommentCount,
+        string? ReplyBoxHTML,
+        string? EditorContent,
+        int? EditorCount,
+        string[]? CommentClasses,
+        string? CommentHTML,
+        string? EditorTag,
+        string? EditorClass,
+        string? ReplyBoxClass);
+
+    private record FillReplyResult(
+        bool Success,
+        string? Error,
+        int? PostCount = null,
+        int? CommentCount = null,
+        string[]? ReplyRelatedClasses = null,
+        string? ReplyBoxInnerHTML = null,
+        string? BeforeContent = null,
+        string? AfterContent = null,
+        bool? ContentChanged = null);
+
     private record BestCommentResult(int Index, string? Text, string? Author, int ReactionCount, int TotalComments);
+
+    /// <summary>
+    /// Counts all ql-editor elements (comment text areas) within the post.
+    /// Used to detect when a new reply editor appears.
+    /// </summary>
+    private async Task<int> CountEditorsInPostAsync(FeedActionContext context, CancellationToken cancellationToken)
+    {
+        var jsScript = $@"
+            (() => {{
+                const posts = document.querySelectorAll('{LinkedInFeedSelectors.Feed.Post}');
+                const post = posts[{context.PostIndex}];
+                if (!post) return 0;
+                const editors = post.querySelectorAll('div.ql-editor[contenteditable=""true""]');
+                return editors.length;
+            }})()
+        ";
+
+        return await context.Page.EvaluateAsync<int>(jsScript, cancellationToken);
+    }
+
+    /// <summary>
+    /// Waits for a new editor to appear and returns its index.
+    /// Compares current editor count with the count before clicking reply.
+    /// </summary>
+    private async Task<int> FindNewEditorIndexAsync(FeedActionContext context, int editorCountBefore, CancellationToken cancellationToken)
+    {
+        // The new reply editor should be the last one that appeared
+        var jsScript = $@"
+            (() => {{
+                const posts = document.querySelectorAll('{LinkedInFeedSelectors.Feed.Post}');
+                const post = posts[{context.PostIndex}];
+                if (!post) return -1;
+
+                const editors = post.querySelectorAll('div.ql-editor[contenteditable=""true""]');
+                const currentCount = editors.length;
+
+                // If we have more editors than before, the new one is the reply editor
+                if (currentCount > {editorCountBefore}) {{
+                    // Find the editor that's inside a reply box (comments-comment-box--reply)
+                    for (let i = 0; i < editors.length; i++) {{
+                        const editor = editors[i];
+                        const replyBox = editor.closest('div.comments-comment-box--reply');
+                        if (replyBox) {{
+                            return i;
+                        }}
+                    }}
+                    // Fallback: return the last editor
+                    return currentCount - 1;
+                }}
+
+                return -1;
+            }})()
+        ";
+
+        return await context.Page.EvaluateAsync<int>(jsScript, cancellationToken);
+    }
+
+    /// <summary>
+    /// Fills a specific editor by its index within the post.
+    /// Clears any existing content (like @mention) and sets the new text.
+    /// </summary>
+    private async Task<bool> FillEditorByIndexAsync(FeedActionContext context, int editorIndex, string text, CancellationToken cancellationToken)
+    {
+        // Escape the text for JavaScript string
+        var escapedText = text
+            .Replace("\\", "\\\\")
+            .Replace("'", "\\'")
+            .Replace("\n", "\\n")
+            .Replace("\r", "");
+
+        var jsScript = $@"
+            (() => {{
+                const posts = document.querySelectorAll('{LinkedInFeedSelectors.Feed.Post}');
+                const post = posts[{context.PostIndex}];
+                if (!post) return {{ success: false, error: 'Post not found' }};
+
+                const editors = post.querySelectorAll('div.ql-editor[contenteditable=""true""]');
+                const editor = editors[{editorIndex}];
+                if (!editor) return {{ success: false, error: 'Editor not found', editorCount: editors.length, requestedIndex: {editorIndex} }};
+
+                // Focus the editor
+                editor.focus();
+
+                // Get current content (LinkedIn pre-fills @AuthorName)
+                const existingContent = editor.innerHTML;
+
+                // Check if there's an @mention that we should keep
+                const mentionLink = editor.querySelector('a.ql-mention');
+                let prefix = '';
+                if (mentionLink) {{
+                    // Keep the @mention and add a space after it
+                    prefix = mentionLink.outerHTML + ' ';
+                }}
+
+                // Set the new content, preserving the @mention
+                const text = '{escapedText}';
+                const lines = text.split('\\n');
+                const newHTML = prefix + lines.map((line, i) => {{
+                    if (i === 0 && prefix) return line; // First line continues after @mention
+                    return '<p>' + (line || '<br>') + '</p>';
+                }}).join('');
+
+                // If we have a prefix, wrap everything in a paragraph
+                if (prefix) {{
+                    editor.innerHTML = '<p>' + prefix + lines[0] + '</p>' + lines.slice(1).map(line => '<p>' + (line || '<br>') + '</p>').join('');
+                }} else {{
+                    editor.innerHTML = lines.map(line => '<p>' + (line || '<br>') + '</p>').join('');
+                }}
+
+                // Trigger input events for LinkedIn to recognize the change
+                editor.dispatchEvent(new Event('input', {{ bubbles: true }}));
+                editor.dispatchEvent(new Event('change', {{ bubbles: true }}));
+
+                return {{ success: true, hadMention: !!mentionLink, editorIndex: {editorIndex} }};
+            }})()
+        ";
+
+        var resultJson = await context.Page.EvaluateAsync<string>(
+            $"JSON.stringify({jsScript})",
+            cancellationToken);
+
+        logger.LogInformationEvent("feed-action", "fill_editor_result",
+            ("PostIndex", context.PostIndex),
+            ("EditorIndex", editorIndex),
+            ("Result", resultJson ?? "null"));
+
+        if (string.IsNullOrEmpty(resultJson))
+            return false;
+
+        try
+        {
+            var options = new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+            var result = System.Text.Json.JsonSerializer.Deserialize<FillEditorResult>(resultJson, options);
+            return result?.Success ?? false;
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarningEvent("feed-action", "fill_editor_parse_error",
+                ("Error", ex.Message));
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Clicks the submit button near a specific editor (inside the same reply box).
+    /// </summary>
+    private async Task<bool> ClickSubmitButtonNearEditorAsync(FeedActionContext context, int editorIndex, CancellationToken cancellationToken)
+    {
+        var jsScript = $@"
+            (() => {{
+                const posts = document.querySelectorAll('{LinkedInFeedSelectors.Feed.Post}');
+                const post = posts[{context.PostIndex}];
+                if (!post) return false;
+
+                const editors = post.querySelectorAll('div.ql-editor[contenteditable=""true""]');
+                const editor = editors[{editorIndex}];
+                if (!editor) return false;
+
+                // Find the reply box that contains this editor
+                const replyBox = editor.closest('div.comments-comment-box--reply');
+                if (!replyBox) {{
+                    // Fallback: look for any submit button in the form
+                    const form = editor.closest('form');
+                    if (form) {{
+                        const submitBtn = form.querySelector('button.comments-comment-box__submit-button--cr');
+                        if (submitBtn) {{
+                            submitBtn.click();
+                            return true;
+                        }}
+                    }}
+                    return false;
+                }}
+
+                // Find the submit button inside the reply box
+                const submitBtn = replyBox.querySelector('button.comments-comment-box__submit-button--cr');
+                if (!submitBtn) return false;
+
+                submitBtn.click();
+                return true;
+            }})()
+        ";
+
+        var clicked = await context.Page.EvaluateAsync<bool>(jsScript, cancellationToken);
+
+        logger.LogInformationEvent("feed-action", "submit_near_editor_result",
+            ("PostIndex", context.PostIndex),
+            ("EditorIndex", editorIndex),
+            ("Clicked", clicked));
+
+        return clicked;
+    }
+
+    private record FillEditorResult(bool Success, string? Error, int? EditorCount, int? RequestedIndex, bool? HadMention, int? EditorIndex);
 
     private string GetNextTemplate(LinkedInFeedConfiguration config)
     {

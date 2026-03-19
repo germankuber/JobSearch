@@ -116,11 +116,14 @@ public static class LinkedInFeedSelectors
         /// <summary>Load more comments button.</summary>
         public const string LoadMoreButton = "button.comments-comments-list__load-more-comments-button--cr";
 
+        /// <summary>Reply box container (appears after clicking reply on a comment).</summary>
+        public const string ReplyBox = "div.comments-comment-box--reply";
+
         /// <summary>Reply text area (appears after clicking reply).</summary>
-        public const string ReplyTextArea = "div.comments-reply-comment-box div.ql-editor[contenteditable='true']";
+        public const string ReplyTextArea = "div.comments-comment-box--reply div.ql-editor[contenteditable='true']";
 
         /// <summary>Reply submit button.</summary>
-        public const string ReplySubmitButton = "div.comments-reply-comment-box button.comments-comment-box__submit-button--cr";
+        public const string ReplySubmitButton = "div.comments-comment-box--reply button.comments-comment-box__submit-button--cr";
     }
 
     /// <summary>
