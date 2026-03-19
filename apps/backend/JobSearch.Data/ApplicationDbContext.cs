@@ -22,6 +22,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<Resume> Resumes { get; set; }
     public DbSet<LinkedInPublishConfiguration> LinkedInPublishConfigurations { get; set; }
     public DbSet<LinkedInPublishLink> LinkedInPublishLinks { get; set; }
+    public DbSet<ActionFilter> ActionFilters { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

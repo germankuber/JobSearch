@@ -1,5 +1,6 @@
 using JobSearch.Api.Extensions;
 using JobSearch.Api.Interfaces;
+using JobSearch.Api.Services.AI;
 using JobSearch.Data.Models;
 
 namespace JobSearch.Api.Services.Linkedin.FeedActions;
@@ -106,12 +107,14 @@ public class FeedActionHandler(
                 continue;
             }
 
-            // Check per-action AI filtering
-            if (!PassesActionAiFilter(action.Name, context))
+            // Check all action filters (AI, MinLikes, MinComments)
+            if (!PassesActionFilters(action.Name, context))
             {
-                logger.LogInformationEvent("feed-action-handler", "action_filtered_by_ai",
+                logger.LogInformationEvent("feed-action-handler", "action_filtered",
                     ("Action", action.Name),
-                    ("PostUrn", context.PostUrn ?? "unknown"));
+                    ("PostUrn", context.PostUrn ?? "unknown"),
+                    ("PostLikeCount", context.PostLikeCount),
+                    ("PostCommentCount", context.PostCommentCount));
                 continue;
             }
 
@@ -260,10 +263,49 @@ public class FeedActionHandler(
     }
 
     /// <summary>
-    /// Checks if the action passes its per-action AI filter.
-    /// Returns true if the action should proceed (either no filter configured or score passes threshold).
+    /// Checks if the action passes all its filters (AI, MinLikes, MinComments).
+    /// Returns true if the action should proceed.
     /// </summary>
-    private static bool PassesActionAiFilter(string actionName, FeedActionContext context)
+    private static bool PassesActionFilters(string actionName, FeedActionContext context)
+    {
+        var config = context.Config;
+        var actionType = actionName.ToActionFilterType();
+
+        // Get the AI score for this action type
+        var aiScore = GetAiScoreForAction(actionName, context.AiFilterScores);
+
+        // Check new action filters (from ActionFilters collection)
+        if (!config.PassesAllFilters(actionType, aiScore, context.PostLikeCount, context.PostCommentCount))
+            return false;
+
+        // Also check legacy per-action AI filtering for backward compatibility
+        if (!PassesLegacyActionAiFilter(actionName, context))
+            return false;
+
+        return true;
+    }
+
+    /// <summary>
+    /// Gets the AI score for a specific action from the multi-filter result.
+    /// </summary>
+    private static int? GetAiScoreForAction(string actionName, MultiFilterResult? scores)
+    {
+        if (scores == null) return null;
+
+        return actionName switch
+        {
+            "Like" => scores.LikeScore,
+            "Comment" => scores.CommentScore,
+            "Repost" => scores.ShareScore,
+            "RepostWithComment" => scores.ShareWithCommentScore,
+            _ => scores.GeneralScore
+        };
+    }
+
+    /// <summary>
+    /// Checks legacy per-action AI filter for backward compatibility.
+    /// </summary>
+    private static bool PassesLegacyActionAiFilter(string actionName, FeedActionContext context)
     {
         var config = context.Config;
         var scores = context.AiFilterScores;

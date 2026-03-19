@@ -457,51 +457,95 @@ public class CommentFeedAction(
         FeedActionContext context,
         CancellationToken cancellationToken)
     {
-        // Use JavaScript to find best comment - more reliable than CSS selectors
+        // Use JavaScript to find best comment - try multiple selectors for reaction count
         var jsScript = $@"
             (() => {{
                 const posts = document.querySelectorAll('{LinkedInFeedSelectors.Feed.Post}');
                 const post = posts[{context.PostIndex}];
-                if (!post) return JSON.stringify({{ index: -1, text: null, author: null, reactionCount: 0, totalComments: 0 }});
+                if (!post) return JSON.stringify({{ index: -1, text: null, author: null, reactionCount: 0, totalComments: 0, debug: 'post not found' }});
 
                 const comments = post.querySelectorAll('{LinkedInFeedSelectors.Comment.Item}');
-                if (comments.length === 0) return JSON.stringify({{ index: -1, text: null, author: null, reactionCount: 0, totalComments: 0 }});
+                if (comments.length === 0) return JSON.stringify({{ index: -1, text: null, author: null, reactionCount: 0, totalComments: 0, debug: 'no comments found' }});
 
                 let bestIndex = -1;
                 let bestReactionCount = 0;
                 let bestText = null;
                 let bestAuthor = null;
+                let debugInfo = [];
 
                 comments.forEach((comment, index) => {{
-                    // Find reaction button within this comment
-                    const reactionBtn = comment.querySelector('{LinkedInFeedSelectors.Comment.ReactionButton}');
-                    if (reactionBtn) {{
-                        // Extract the number from the button text
-                        const text = reactionBtn.textContent || '';
-                        const match = text.match(/\\d+/);
-                        const count = match ? parseInt(match[0], 10) : 0;
+                    let count = 0;
+                    let foundSelector = null;
 
-                        if (count > bestReactionCount) {{
-                            bestReactionCount = count;
-                            bestIndex = index;
+                    // Try multiple selectors for reaction count
+                    const selectors = [
+                        'button.comments-comment-social-bar__reactions-count--cr',
+                        'button[class*=""reactions-count""]',
+                        'span[class*=""reactions-count""]',
+                        'button.react-button__trigger[aria-pressed=""true""]',
+                        '[class*=""social-bar""] button:first-child'
+                    ];
 
-                            // Get comment text
-                            const contentEl = comment.querySelector('{LinkedInFeedSelectors.Comment.ItemContent}');
-                            bestText = contentEl ? contentEl.textContent.trim() : null;
-
-                            // Get author name
-                            const authorEl = comment.querySelector('{LinkedInFeedSelectors.Comment.ItemAuthor}');
-                            bestAuthor = authorEl ? authorEl.textContent.trim() : null;
+                    for (const selector of selectors) {{
+                        const el = comment.querySelector(selector);
+                        if (el) {{
+                            const text = el.textContent || el.getAttribute('aria-label') || '';
+                            const match = text.match(/\\d+/);
+                            if (match) {{
+                                count = parseInt(match[0], 10);
+                                foundSelector = selector;
+                                break;
+                            }}
                         }}
+                    }}
+
+                    // Also check for aria-label with reaction count
+                    if (count === 0) {{
+                        const allButtons = comment.querySelectorAll('button');
+                        allButtons.forEach(btn => {{
+                            const ariaLabel = btn.getAttribute('aria-label') || '';
+                            const match = ariaLabel.match(/(\\d+)\\s*(reaction|like)/i);
+                            if (match && parseInt(match[1], 10) > count) {{
+                                count = parseInt(match[1], 10);
+                                foundSelector = 'aria-label';
+                            }}
+                        }});
+                    }}
+
+                    debugInfo.push({{ index, count, foundSelector }});
+
+                    if (count > bestReactionCount) {{
+                        bestReactionCount = count;
+                        bestIndex = index;
+
+                        // Get comment text - try multiple selectors
+                        const contentSelectors = [
+                            '{LinkedInFeedSelectors.Comment.ItemContent}',
+                            'span.comments-comment-item__main-content',
+                            'div.comments-comment-item__main-content',
+                            '.update-components-text'
+                        ];
+                        for (const sel of contentSelectors) {{
+                            const contentEl = comment.querySelector(sel);
+                            if (contentEl) {{
+                                bestText = contentEl.textContent.trim();
+                                break;
+                            }}
+                        }}
+
+                        // Get author name
+                        const authorEl = comment.querySelector('{LinkedInFeedSelectors.Comment.ItemAuthor}');
+                        bestAuthor = authorEl ? authorEl.textContent.trim() : null;
                     }}
                 }});
 
                 return JSON.stringify({{
                     index: bestIndex,
-                    text: bestText,
+                    text: bestText ? bestText.substring(0, 100) : null,
                     author: bestAuthor,
                     reactionCount: bestReactionCount,
-                    totalComments: comments.length
+                    totalComments: comments.length,
+                    debug: debugInfo.slice(0, 5)
                 }});
             }})()
         ";

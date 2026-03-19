@@ -152,4 +152,10 @@ public class LinkedInFeedConfiguration
 
     // Navigation property
     public Configuration Configuration { get; set; } = null!;
+
+    /// <summary>
+    /// Collection of action filters for this configuration.
+    /// Each filter defines criteria for executing specific actions.
+    /// </summary>
+    public List<ActionFilter> ActionFilters { get; set; } = [];
 }

@@ -1,3 +1,4 @@
+using JobSearch.Api.Features.LinkedInFeedConfigurations.Shared;
 using JobSearch.Api.Interfaces;
 using JobSearch.Data;
 using JobSearch.Data.Models;
@@ -65,9 +66,39 @@ public class CreateLinkedInFeedConfigurationHandler(ApplicationDbContext dbConte
             AiCommentInstructions = request.AiCommentInstructions
         };
 
+        // Create ActionFilters if provided
+        if (request.ActionFilters != null)
+        {
+            foreach (var filterDto in request.ActionFilters)
+            {
+                feedConfiguration.ActionFilters.Add(new ActionFilter
+                {
+                    Id = Guid.NewGuid(),
+                    LinkedInFeedConfigurationId = feedConfiguration.Id,
+                    ActionType = filterDto.ActionType,
+                    FilterType = filterDto.FilterType,
+                    Enabled = filterDto.Enabled,
+                    Instructions = filterDto.Instructions,
+                    Threshold = filterDto.Threshold,
+                    MinValue = filterDto.MinValue
+                });
+            }
+        }
+
         dbContext.Configurations.Add(configuration);
         dbContext.LinkedInFeedConfigurations.Add(feedConfiguration);
         await dbContext.SaveChangesAsync(cancellationToken);
+
+        var actionFilterDtos = feedConfiguration.ActionFilters
+            .Select(f => new ActionFilterDto(
+                f.Id,
+                f.ActionType,
+                f.FilterType,
+                f.Enabled,
+                f.Instructions,
+                f.Threshold,
+                f.MinValue))
+            .ToList();
 
         var response = new CreateLinkedInFeedConfigurationResponse(
             configuration.Id,
@@ -106,6 +137,7 @@ public class CreateLinkedInFeedConfigurationHandler(ApplicationDbContext dbConte
             feedConfiguration.AiFilteringShareWithCommentInstructions,
             feedConfiguration.AiCommentEnabled,
             feedConfiguration.AiCommentInstructions,
+            actionFilterDtos,
             configuration.CreatedAt);
 
         return Results.Created($"/api/configurations/linkedin-feed/{configuration.Id}", response);

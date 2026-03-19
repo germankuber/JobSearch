@@ -1,3 +1,4 @@
+using JobSearch.Api.Features.LinkedInFeedConfigurations.Shared;
 using JobSearch.Data.Models;
 
 namespace JobSearch.Api.Features.LinkedInFeedConfigurations.GetById;
@@ -26,11 +27,11 @@ public record GetLinkedInFeedConfigurationResponse(
     string? CustomSearchUrl,
     List<string> CommentTemplates,
     List<string> ShareWithCommentTemplates,
-    // General AI Filtering
+    // General AI Filtering (legacy - kept for backward compatibility)
     bool AiFilteringEnabled,
     string? AiFilteringInstructions,
     int AiFilteringThreshold,
-    // Per-action AI Filtering
+    // Per-action AI Filtering (legacy - kept for backward compatibility)
     bool AiFilteringLikeEnabled,
     string? AiFilteringLikeInstructions,
     bool AiFilteringCommentEnabled,
@@ -42,4 +43,6 @@ public record GetLinkedInFeedConfigurationResponse(
     // AI Comment generation
     bool AiCommentEnabled,
     string? AiCommentInstructions,
+    // New action filters
+    List<ActionFilterDto> ActionFilters,
     DateTime CreatedAt);

@@ -1,3 +1,4 @@
+using JobSearch.Api.Features.LinkedInFeedConfigurations.Shared;
 using JobSearch.Data.Models;
 
 namespace JobSearch.Api.Features.LinkedInFeedConfigurations.Create;
@@ -42,4 +43,6 @@ public record CreateLinkedInFeedConfigurationResponse(
     // AI Comment generation
     bool AiCommentEnabled,
     string? AiCommentInstructions,
+    // New action filters
+    List<ActionFilterDto> ActionFilters,
     DateTime CreatedAt);

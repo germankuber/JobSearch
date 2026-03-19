@@ -1,5 +1,7 @@
+using JobSearch.Api.Features.LinkedInFeedConfigurations.Shared;
 using JobSearch.Api.Interfaces;
 using JobSearch.Data;
+using JobSearch.Data.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace JobSearch.Api.Features.LinkedInFeedConfigurations.Update;
@@ -9,6 +11,7 @@ public class UpdateLinkedInFeedConfigurationHandler(ApplicationDbContext dbConte
 {
     public async Task<IResult> OnHandle(UpdateLinkedInFeedConfigurationCommand request, CancellationToken cancellationToken)
     {
+        // Don't include ActionFilters - we'll handle them separately to avoid tracking issues
         var configuration = await dbContext.Configurations
             .Include(c => c.LinkedInFeedConfiguration)
             .FirstOrDefaultAsync(c => c.Id == request.Id, cancellationToken);
@@ -63,7 +66,23 @@ public class UpdateLinkedInFeedConfigurationHandler(ApplicationDbContext dbConte
         feedConfig.AiCommentEnabled = request.AiCommentEnabled;
         feedConfig.AiCommentInstructions = request.AiCommentInstructions;
 
+        // Sync ActionFilters - always sync, even if null (treat as empty list)
+        await SyncActionFiltersAsync(feedConfig, request.ActionFilters ?? [], cancellationToken);
+
         await dbContext.SaveChangesAsync(cancellationToken);
+
+        // Load the ActionFilters fresh from database for the response
+        var actionFilterDtos = await dbContext.ActionFilters
+            .Where(f => f.LinkedInFeedConfigurationId == feedConfig.Id)
+            .Select(f => new ActionFilterDto(
+                f.Id,
+                f.ActionType,
+                f.FilterType,
+                f.Enabled,
+                f.Instructions,
+                f.Threshold,
+                f.MinValue))
+            .ToListAsync(cancellationToken);
 
         var response = new UpdateLinkedInFeedConfigurationResponse(
             configuration.Id,
@@ -102,8 +121,33 @@ public class UpdateLinkedInFeedConfigurationHandler(ApplicationDbContext dbConte
             feedConfig.AiFilteringShareWithCommentInstructions,
             feedConfig.AiCommentEnabled,
             feedConfig.AiCommentInstructions,
+            actionFilterDtos,
             configuration.CreatedAt);
 
         return Results.Ok(response);
+    }
+
+    private async Task SyncActionFiltersAsync(LinkedInFeedConfiguration feedConfig, List<ActionFilterDto> requestFilters, CancellationToken cancellationToken)
+    {
+        // Delete all existing filters directly from database (bypasses change tracker)
+        await dbContext.ActionFilters
+            .Where(f => f.LinkedInFeedConfigurationId == feedConfig.Id)
+            .ExecuteDeleteAsync(cancellationToken);
+
+        // Add all filters from request directly to DbSet (not to navigation property)
+        foreach (var dto in requestFilters)
+        {
+            dbContext.ActionFilters.Add(new ActionFilter
+            {
+                Id = Guid.NewGuid(),
+                LinkedInFeedConfigurationId = feedConfig.Id,
+                ActionType = dto.ActionType,
+                FilterType = dto.FilterType,
+                Enabled = dto.Enabled,
+                Instructions = dto.Instructions,
+                Threshold = dto.Threshold,
+                MinValue = dto.MinValue
+            });
+        }
     }
 }

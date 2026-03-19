@@ -161,4 +161,25 @@ public static class LinkedInFeedSelectors
         /// <summary>All action buttons in the bar.</summary>
         public const string ActionButtons = "button.social-actions-button";
     }
+
+    /// <summary>
+    /// Post metrics selectors (likes, comments counts).
+    /// </summary>
+    public static class Metrics
+    {
+        /// <summary>Reactions/likes container (li element).</summary>
+        public const string ReactionsContainer = "li.social-details-social-counts__reactions";
+
+        /// <summary>Reactions count fallback number span (e.g., contains "20").</summary>
+        public const string ReactionsCountNumber = "span.social-details-social-counts__social-proof-fallback-number";
+
+        /// <summary>Reactions button with data-reaction-details attribute.</summary>
+        public const string ReactionsButton = "button[data-reaction-details]";
+
+        /// <summary>Comments count container (li element).</summary>
+        public const string CommentsCountContainer = "li.social-details-social-counts__comments";
+
+        /// <summary>Comments count button (text like "4 comments").</summary>
+        public const string CommentsCountButton = "li.social-details-social-counts__comments button";
+    }
 }

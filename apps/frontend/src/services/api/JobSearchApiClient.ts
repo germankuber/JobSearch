@@ -3582,6 +3582,7 @@ export class CreateLinkedInFeedConfigurationResponse implements ICreateLinkedInF
     aiFilteringShareWithCommentInstructions?: string | undefined;
     aiCommentEnabled?: boolean;
     aiCommentInstructions?: string | undefined;
+    actionFilters?: ActionFilterDto[];
     createdAt?: Date;
 
     constructor(data?: ICreateLinkedInFeedConfigurationResponse) {
@@ -3647,6 +3648,11 @@ export class CreateLinkedInFeedConfigurationResponse implements ICreateLinkedInF
             this.aiFilteringShareWithCommentInstructions = _data["aiFilteringShareWithCommentInstructions"];
             this.aiCommentEnabled = _data["aiCommentEnabled"];
             this.aiCommentInstructions = _data["aiCommentInstructions"];
+            if (Array.isArray(_data["actionFilters"])) {
+                this.actionFilters = [] as any;
+                for (let item of _data["actionFilters"])
+                    this.actionFilters!.push(ActionFilterDto.fromJS(item));
+            }
             this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : <any>undefined;
         }
     }
@@ -3712,6 +3718,11 @@ export class CreateLinkedInFeedConfigurationResponse implements ICreateLinkedInF
         data["aiFilteringShareWithCommentInstructions"] = this.aiFilteringShareWithCommentInstructions;
         data["aiCommentEnabled"] = this.aiCommentEnabled;
         data["aiCommentInstructions"] = this.aiCommentInstructions;
+        if (Array.isArray(this.actionFilters)) {
+            data["actionFilters"] = [];
+            for (let item of this.actionFilters)
+                data["actionFilters"].push(item ? item.toJSON() : <any>undefined);
+        }
         data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : <any>undefined;
         return data;
     }
@@ -3754,12 +3765,87 @@ export interface ICreateLinkedInFeedConfigurationResponse {
     aiFilteringShareWithCommentInstructions?: string | undefined;
     aiCommentEnabled?: boolean;
     aiCommentInstructions?: string | undefined;
+    actionFilters?: ActionFilterDto[];
     createdAt?: Date;
 }
 
 export enum ActionExecutionMode {
     AutoExecute = "AutoExecute",
     RequireApproval = "RequireApproval",
+}
+
+export class ActionFilterDto implements IActionFilterDto {
+    id?: string | undefined;
+    actionType?: ActionFilterType;
+    filterType?: FilterType;
+    enabled?: boolean;
+    instructions?: string | undefined;
+    threshold?: number;
+    minValue?: number | undefined;
+
+    constructor(data?: IActionFilterDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.actionType = _data["actionType"];
+            this.filterType = _data["filterType"];
+            this.enabled = _data["enabled"];
+            this.instructions = _data["instructions"];
+            this.threshold = _data["threshold"];
+            this.minValue = _data["minValue"];
+        }
+    }
+
+    static fromJS(data: any): ActionFilterDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new ActionFilterDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["actionType"] = this.actionType;
+        data["filterType"] = this.filterType;
+        data["enabled"] = this.enabled;
+        data["instructions"] = this.instructions;
+        data["threshold"] = this.threshold;
+        data["minValue"] = this.minValue;
+        return data;
+    }
+}
+
+export interface IActionFilterDto {
+    id?: string | undefined;
+    actionType?: ActionFilterType;
+    filterType?: FilterType;
+    enabled?: boolean;
+    instructions?: string | undefined;
+    threshold?: number;
+    minValue?: number | undefined;
+}
+
+export enum ActionFilterType {
+    General = "General",
+    Like = "Like",
+    Comment = "Comment",
+    Share = "Share",
+    ShareWithComment = "ShareWithComment",
+}
+
+export enum FilterType {
+    AI = "AI",
+    MinLikes = "MinLikes",
+    MinComments = "MinComments",
 }
 
 export class CreateLinkedInFeedConfigurationCommand implements ICreateLinkedInFeedConfigurationCommand {
@@ -3798,6 +3884,7 @@ export class CreateLinkedInFeedConfigurationCommand implements ICreateLinkedInFe
     aiFilteringShareWithCommentInstructions?: string | undefined;
     aiCommentEnabled?: boolean;
     aiCommentInstructions?: string | undefined;
+    actionFilters?: ActionFilterDto[] | undefined;
 
     constructor(data?: ICreateLinkedInFeedConfigurationCommand) {
         if (data) {
@@ -3861,6 +3948,11 @@ export class CreateLinkedInFeedConfigurationCommand implements ICreateLinkedInFe
             this.aiFilteringShareWithCommentInstructions = _data["aiFilteringShareWithCommentInstructions"];
             this.aiCommentEnabled = _data["aiCommentEnabled"];
             this.aiCommentInstructions = _data["aiCommentInstructions"];
+            if (Array.isArray(_data["actionFilters"])) {
+                this.actionFilters = [] as any;
+                for (let item of _data["actionFilters"])
+                    this.actionFilters!.push(ActionFilterDto.fromJS(item));
+            }
         }
     }
 
@@ -3924,6 +4016,11 @@ export class CreateLinkedInFeedConfigurationCommand implements ICreateLinkedInFe
         data["aiFilteringShareWithCommentInstructions"] = this.aiFilteringShareWithCommentInstructions;
         data["aiCommentEnabled"] = this.aiCommentEnabled;
         data["aiCommentInstructions"] = this.aiCommentInstructions;
+        if (Array.isArray(this.actionFilters)) {
+            data["actionFilters"] = [];
+            for (let item of this.actionFilters)
+                data["actionFilters"].push(item ? item.toJSON() : <any>undefined);
+        }
         return data;
     }
 }
@@ -3964,6 +4061,7 @@ export interface ICreateLinkedInFeedConfigurationCommand {
     aiFilteringShareWithCommentInstructions?: string | undefined;
     aiCommentEnabled?: boolean;
     aiCommentInstructions?: string | undefined;
+    actionFilters?: ActionFilterDto[] | undefined;
 }
 
 export class GetLinkedInFeedConfigurationResponse implements IGetLinkedInFeedConfigurationResponse {
@@ -4003,6 +4101,7 @@ export class GetLinkedInFeedConfigurationResponse implements IGetLinkedInFeedCon
     aiFilteringShareWithCommentInstructions?: string | undefined;
     aiCommentEnabled?: boolean;
     aiCommentInstructions?: string | undefined;
+    actionFilters?: ActionFilterDto[];
     createdAt?: Date;
 
     constructor(data?: IGetLinkedInFeedConfigurationResponse) {
@@ -4068,6 +4167,11 @@ export class GetLinkedInFeedConfigurationResponse implements IGetLinkedInFeedCon
             this.aiFilteringShareWithCommentInstructions = _data["aiFilteringShareWithCommentInstructions"];
             this.aiCommentEnabled = _data["aiCommentEnabled"];
             this.aiCommentInstructions = _data["aiCommentInstructions"];
+            if (Array.isArray(_data["actionFilters"])) {
+                this.actionFilters = [] as any;
+                for (let item of _data["actionFilters"])
+                    this.actionFilters!.push(ActionFilterDto.fromJS(item));
+            }
             this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : <any>undefined;
         }
     }
@@ -4133,6 +4237,11 @@ export class GetLinkedInFeedConfigurationResponse implements IGetLinkedInFeedCon
         data["aiFilteringShareWithCommentInstructions"] = this.aiFilteringShareWithCommentInstructions;
         data["aiCommentEnabled"] = this.aiCommentEnabled;
         data["aiCommentInstructions"] = this.aiCommentInstructions;
+        if (Array.isArray(this.actionFilters)) {
+            data["actionFilters"] = [];
+            for (let item of this.actionFilters)
+                data["actionFilters"].push(item ? item.toJSON() : <any>undefined);
+        }
         data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : <any>undefined;
         return data;
     }
@@ -4175,6 +4284,7 @@ export interface IGetLinkedInFeedConfigurationResponse {
     aiFilteringShareWithCommentInstructions?: string | undefined;
     aiCommentEnabled?: boolean;
     aiCommentInstructions?: string | undefined;
+    actionFilters?: ActionFilterDto[];
     createdAt?: Date;
 }
 
@@ -4215,6 +4325,7 @@ export class UpdateLinkedInFeedConfigurationResponse implements IUpdateLinkedInF
     aiFilteringShareWithCommentInstructions?: string | undefined;
     aiCommentEnabled?: boolean;
     aiCommentInstructions?: string | undefined;
+    actionFilters?: ActionFilterDto[];
     createdAt?: Date;
 
     constructor(data?: IUpdateLinkedInFeedConfigurationResponse) {
@@ -4280,6 +4391,11 @@ export class UpdateLinkedInFeedConfigurationResponse implements IUpdateLinkedInF
             this.aiFilteringShareWithCommentInstructions = _data["aiFilteringShareWithCommentInstructions"];
             this.aiCommentEnabled = _data["aiCommentEnabled"];
             this.aiCommentInstructions = _data["aiCommentInstructions"];
+            if (Array.isArray(_data["actionFilters"])) {
+                this.actionFilters = [] as any;
+                for (let item of _data["actionFilters"])
+                    this.actionFilters!.push(ActionFilterDto.fromJS(item));
+            }
             this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : <any>undefined;
         }
     }
@@ -4345,6 +4461,11 @@ export class UpdateLinkedInFeedConfigurationResponse implements IUpdateLinkedInF
         data["aiFilteringShareWithCommentInstructions"] = this.aiFilteringShareWithCommentInstructions;
         data["aiCommentEnabled"] = this.aiCommentEnabled;
         data["aiCommentInstructions"] = this.aiCommentInstructions;
+        if (Array.isArray(this.actionFilters)) {
+            data["actionFilters"] = [];
+            for (let item of this.actionFilters)
+                data["actionFilters"].push(item ? item.toJSON() : <any>undefined);
+        }
         data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : <any>undefined;
         return data;
     }
@@ -4387,6 +4508,7 @@ export interface IUpdateLinkedInFeedConfigurationResponse {
     aiFilteringShareWithCommentInstructions?: string | undefined;
     aiCommentEnabled?: boolean;
     aiCommentInstructions?: string | undefined;
+    actionFilters?: ActionFilterDto[];
     createdAt?: Date;
 }
 
@@ -4427,6 +4549,7 @@ export class UpdateLinkedInFeedConfigurationCommand implements IUpdateLinkedInFe
     aiFilteringShareWithCommentInstructions?: string | undefined;
     aiCommentEnabled?: boolean;
     aiCommentInstructions?: string | undefined;
+    actionFilters?: ActionFilterDto[] | undefined;
 
     constructor(data?: IUpdateLinkedInFeedConfigurationCommand) {
         if (data) {
@@ -4491,6 +4614,11 @@ export class UpdateLinkedInFeedConfigurationCommand implements IUpdateLinkedInFe
             this.aiFilteringShareWithCommentInstructions = _data["aiFilteringShareWithCommentInstructions"];
             this.aiCommentEnabled = _data["aiCommentEnabled"];
             this.aiCommentInstructions = _data["aiCommentInstructions"];
+            if (Array.isArray(_data["actionFilters"])) {
+                this.actionFilters = [] as any;
+                for (let item of _data["actionFilters"])
+                    this.actionFilters!.push(ActionFilterDto.fromJS(item));
+            }
         }
     }
 
@@ -4555,6 +4683,11 @@ export class UpdateLinkedInFeedConfigurationCommand implements IUpdateLinkedInFe
         data["aiFilteringShareWithCommentInstructions"] = this.aiFilteringShareWithCommentInstructions;
         data["aiCommentEnabled"] = this.aiCommentEnabled;
         data["aiCommentInstructions"] = this.aiCommentInstructions;
+        if (Array.isArray(this.actionFilters)) {
+            data["actionFilters"] = [];
+            for (let item of this.actionFilters)
+                data["actionFilters"].push(item ? item.toJSON() : <any>undefined);
+        }
         return data;
     }
 }
@@ -4596,6 +4729,7 @@ export interface IUpdateLinkedInFeedConfigurationCommand {
     aiFilteringShareWithCommentInstructions?: string | undefined;
     aiCommentEnabled?: boolean;
     aiCommentInstructions?: string | undefined;
+    actionFilters?: ActionFilterDto[] | undefined;
 }
 
 export class GetApprovedCountResponse implements IGetApprovedCountResponse {

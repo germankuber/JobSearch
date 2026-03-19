@@ -24,6 +24,46 @@ namespace JobSearch.Data.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "vector");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("JobSearch.Data.Models.ActionFilter", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ActionType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("FilterType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Instructions")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<Guid>("LinkedInFeedConfigurationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("MinValue")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Threshold")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LinkedInFeedConfigurationId", "ActionType", "FilterType")
+                        .IsUnique();
+
+                    b.ToTable("ActionFilters", (string)null);
+                });
+
             modelBuilder.Entity("JobSearch.Data.Models.AppliedJob", b =>
                 {
                     b.Property<Guid>("Id")
@@ -781,6 +821,17 @@ namespace JobSearch.Data.Migrations
                     b.ToTable("SearchFilters", (string)null);
                 });
 
+            modelBuilder.Entity("JobSearch.Data.Models.ActionFilter", b =>
+                {
+                    b.HasOne("JobSearch.Data.Models.LinkedInFeedConfiguration", "LinkedInFeedConfiguration")
+                        .WithMany("ActionFilters")
+                        .HasForeignKey("LinkedInFeedConfigurationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("LinkedInFeedConfiguration");
+                });
+
             modelBuilder.Entity("JobSearch.Data.Models.AppliedJob", b =>
                 {
                     b.HasOne("JobSearch.Data.Models.Process", "Process")
@@ -964,6 +1015,11 @@ namespace JobSearch.Data.Migrations
             modelBuilder.Entity("JobSearch.Data.Models.FormQuestion", b =>
                 {
                     b.Navigation("AppliedJobQuestions");
+                });
+
+            modelBuilder.Entity("JobSearch.Data.Models.LinkedInFeedConfiguration", b =>
+                {
+                    b.Navigation("ActionFilters");
                 });
 
             modelBuilder.Entity("JobSearch.Data.Models.LinkedInPublishConfiguration", b =>

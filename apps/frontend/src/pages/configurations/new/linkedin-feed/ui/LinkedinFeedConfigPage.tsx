@@ -2,8 +2,39 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Rss } from "lucide-react";
 import { Button } from "@/shared/ui";
-import { apiClient, CreateLinkedInFeedConfigurationCommand } from "@/shared/api";
-import { LinkedinFeedConfigForm, LinkedinFeedConfigFormData } from "@/pages/configurations/linkedin-feed/ui/LinkedinFeedConfigForm";
+import { apiClient, CreateLinkedInFeedConfigurationCommand, ActionFilterDto, ActionFilterType, FilterType } from "@/shared/api";
+import { LinkedinFeedConfigForm, LinkedinFeedConfigFormData, ActionMinFilters } from "@/pages/configurations/linkedin-feed/ui/LinkedinFeedConfigForm";
+
+// Helper to convert form min filters to API ActionFilterDto array
+// Always sends all filters (enabled or disabled) so backend doesn't delete disabled filters
+function buildActionFilters(formData: LinkedinFeedConfigFormData): ActionFilterDto[] {
+  const filters: ActionFilterDto[] = [];
+
+  const addFilters = (actionType: ActionFilterType, minFilters: ActionMinFilters) => {
+    // Always add both filter types, regardless of enabled state
+    filters.push(new ActionFilterDto({
+      actionType,
+      filterType: FilterType.MinLikes,
+      enabled: minFilters.minLikes.enabled,
+      minValue: minFilters.minLikes.minValue,
+      threshold: 0,
+    }));
+    filters.push(new ActionFilterDto({
+      actionType,
+      filterType: FilterType.MinComments,
+      enabled: minFilters.minComments.enabled,
+      minValue: minFilters.minComments.minValue,
+      threshold: 0,
+    }));
+  };
+
+  addFilters(ActionFilterType.Like, formData.likeMinFilters);
+  addFilters(ActionFilterType.Comment, formData.commentMinFilters);
+  addFilters(ActionFilterType.Share, formData.shareMinFilters);
+  addFilters(ActionFilterType.ShareWithComment, formData.shareWithCommentMinFilters);
+
+  return filters;
+}
 
 export function LinkedinFeedConfigPage() {
   const navigate = useNavigate();
@@ -49,6 +80,7 @@ export function LinkedinFeedConfigPage() {
         aiFilteringShareWithCommentInstructions: formData.aiFilteringShareWithCommentInstructions || undefined,
         aiCommentEnabled: formData.aiCommentEnabled,
         aiCommentInstructions: formData.aiCommentInstructions || undefined,
+        actionFilters: buildActionFilters(formData),
       });
 
       await apiClient.createLinkedInFeedConfiguration(command);

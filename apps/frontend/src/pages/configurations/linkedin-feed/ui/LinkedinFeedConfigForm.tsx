@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Loader2, X, ThumbsUp, MessageSquare, Share2, MessageCircle, Brain, Sparkles, FlaskConical, Link } from "lucide-react";
+import { Loader2, X, ThumbsUp, MessageSquare, Share2, MessageCircle, Brain, Sparkles, FlaskConical, Link, Heart, Filter } from "lucide-react";
 import { Button, Switch, RadioGroup, Slider } from "@/shared/ui";
 import { apiClient, ActionExecutionMode, TestAiFilteringCommand, TestAiCommentCommand } from "@/shared/api";
 
@@ -15,6 +15,17 @@ const executionModeOptions = [
     description: "Guardar para aprobar",
   },
 ];
+
+// Min filter configuration per action
+export interface MinFilterConfig {
+  enabled: boolean;
+  minValue: number;
+}
+
+export interface ActionMinFilters {
+  minLikes: MinFilterConfig;
+  minComments: MinFilterConfig;
+}
 
 export interface LinkedinFeedConfigFormData {
   name: string;
@@ -50,7 +61,17 @@ export interface LinkedinFeedConfigFormData {
   aiFilteringShareWithCommentInstructions: string;
   aiCommentEnabled: boolean;
   aiCommentInstructions: string;
+  // New min filters per action
+  likeMinFilters: ActionMinFilters;
+  commentMinFilters: ActionMinFilters;
+  shareMinFilters: ActionMinFilters;
+  shareWithCommentMinFilters: ActionMinFilters;
 }
+
+const defaultMinFilters: ActionMinFilters = {
+  minLikes: { enabled: false, minValue: 0 },
+  minComments: { enabled: false, minValue: 0 },
+};
 
 export const defaultFormData: LinkedinFeedConfigFormData = {
   name: "",
@@ -86,7 +107,82 @@ export const defaultFormData: LinkedinFeedConfigFormData = {
   aiFilteringShareWithCommentInstructions: "",
   aiCommentEnabled: false,
   aiCommentInstructions: "",
+  likeMinFilters: { ...defaultMinFilters },
+  commentMinFilters: { ...defaultMinFilters },
+  shareMinFilters: { ...defaultMinFilters },
+  shareWithCommentMinFilters: { ...defaultMinFilters },
 };
+
+// MinFiltersSection component for rendering MinLikes and MinComments filters
+interface MinFiltersSectionProps {
+  filters: ActionMinFilters;
+  onChange: (filters: ActionMinFilters) => void;
+}
+
+function MinFiltersSection({ filters, onChange }: MinFiltersSectionProps) {
+  return (
+    <div className="pt-2 border-t space-y-2">
+      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+        <Filter className="h-3 w-3" />
+        <span>Filtros de metricas</span>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        {/* MinLikes Filter */}
+        <div className="rounded border p-2 space-y-1">
+          <div className="flex items-center gap-2">
+            <Heart className="h-3 w-3 text-red-400" />
+            <Switch
+              checked={filters.minLikes.enabled}
+              onChange={(checked) => onChange({
+                ...filters,
+                minLikes: { ...filters.minLikes, enabled: checked }
+              })}
+              label="Min Likes"
+            />
+          </div>
+          {filters.minLikes.enabled && (
+            <Slider
+              value={filters.minLikes.minValue}
+              onChange={(value) => onChange({
+                ...filters,
+                minLikes: { ...filters.minLikes, minValue: value }
+              })}
+              min={0}
+              max={500}
+              label=""
+            />
+          )}
+        </div>
+        {/* MinComments Filter */}
+        <div className="rounded border p-2 space-y-1">
+          <div className="flex items-center gap-2">
+            <MessageSquare className="h-3 w-3 text-blue-400" />
+            <Switch
+              checked={filters.minComments.enabled}
+              onChange={(checked) => onChange({
+                ...filters,
+                minComments: { ...filters.minComments, enabled: checked }
+              })}
+              label="Min Comentarios"
+            />
+          </div>
+          {filters.minComments.enabled && (
+            <Slider
+              value={filters.minComments.minValue}
+              onChange={(value) => onChange({
+                ...filters,
+                minComments: { ...filters.minComments, minValue: value }
+              })}
+              min={0}
+              max={100}
+              label=""
+            />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 interface LinkedinFeedConfigFormProps {
   initialData?: LinkedinFeedConfigFormData;
@@ -333,13 +429,19 @@ export function LinkedinFeedConfigForm({
                 />
               </div>
               {formData.likeEnabled && (
-                <RadioGroup
-                  options={executionModeOptions}
-                  value={formData.likeMode}
-                  onChange={(value) => setFormData((prev) => ({ ...prev, likeMode: value }))}
-                  direction="horizontal"
-                  size="sm"
-                />
+                <>
+                  <RadioGroup
+                    options={executionModeOptions}
+                    value={formData.likeMode}
+                    onChange={(value) => setFormData((prev) => ({ ...prev, likeMode: value }))}
+                    direction="horizontal"
+                    size="sm"
+                  />
+                  <MinFiltersSection
+                    filters={formData.likeMinFilters}
+                    onChange={(filters) => setFormData((prev) => ({ ...prev, likeMinFilters: filters }))}
+                  />
+                </>
               )}
             </div>
 
@@ -372,6 +474,10 @@ export function LinkedinFeedConfigForm({
                       description="En lugar de comentar el post, responde al comentario con mas reacciones"
                     />
                   </div>
+                  <MinFiltersSection
+                    filters={formData.commentMinFilters}
+                    onChange={(filters) => setFormData((prev) => ({ ...prev, commentMinFilters: filters }))}
+                  />
                 </>
               )}
             </div>
@@ -389,13 +495,19 @@ export function LinkedinFeedConfigForm({
                 />
               </div>
               {formData.shareEnabled && (
-                <RadioGroup
-                  options={executionModeOptions}
-                  value={formData.shareMode}
-                  onChange={(value) => setFormData((prev) => ({ ...prev, shareMode: value }))}
-                  direction="horizontal"
-                  size="sm"
-                />
+                <>
+                  <RadioGroup
+                    options={executionModeOptions}
+                    value={formData.shareMode}
+                    onChange={(value) => setFormData((prev) => ({ ...prev, shareMode: value }))}
+                    direction="horizontal"
+                    size="sm"
+                  />
+                  <MinFiltersSection
+                    filters={formData.shareMinFilters}
+                    onChange={(filters) => setFormData((prev) => ({ ...prev, shareMinFilters: filters }))}
+                  />
+                </>
               )}
             </div>
 
@@ -412,13 +524,19 @@ export function LinkedinFeedConfigForm({
                 />
               </div>
               {formData.shareWithCommentEnabled && (
-                <RadioGroup
-                  options={executionModeOptions}
-                  value={formData.shareWithCommentMode}
-                  onChange={(value) => setFormData((prev) => ({ ...prev, shareWithCommentMode: value }))}
-                  direction="horizontal"
-                  size="sm"
-                />
+                <>
+                  <RadioGroup
+                    options={executionModeOptions}
+                    value={formData.shareWithCommentMode}
+                    onChange={(value) => setFormData((prev) => ({ ...prev, shareWithCommentMode: value }))}
+                    direction="horizontal"
+                    size="sm"
+                  />
+                  <MinFiltersSection
+                    filters={formData.shareWithCommentMinFilters}
+                    onChange={(filters) => setFormData((prev) => ({ ...prev, shareWithCommentMinFilters: filters }))}
+                  />
+                </>
               )}
             </div>
           </div>

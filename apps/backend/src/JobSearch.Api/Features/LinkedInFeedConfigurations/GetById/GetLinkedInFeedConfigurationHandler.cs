@@ -1,3 +1,4 @@
+using JobSearch.Api.Features.LinkedInFeedConfigurations.Shared;
 using JobSearch.Api.Interfaces;
 using JobSearch.Data;
 using Microsoft.EntityFrameworkCore;
@@ -11,6 +12,7 @@ public class GetLinkedInFeedConfigurationHandler(ApplicationDbContext dbContext)
     {
         var configuration = await dbContext.Configurations
             .Include(c => c.LinkedInFeedConfiguration)
+                .ThenInclude(lfc => lfc!.ActionFilters)
             .FirstOrDefaultAsync(c => c.Id == request.Id, cancellationToken);
 
         if (configuration?.LinkedInFeedConfiguration == null)
@@ -19,6 +21,17 @@ public class GetLinkedInFeedConfigurationHandler(ApplicationDbContext dbContext)
         }
 
         var feedConfig = configuration.LinkedInFeedConfiguration;
+
+        var actionFilterDtos = feedConfig.ActionFilters
+            .Select(f => new ActionFilterDto(
+                f.Id,
+                f.ActionType,
+                f.FilterType,
+                f.Enabled,
+                f.Instructions,
+                f.Threshold,
+                f.MinValue))
+            .ToList();
 
         var response = new GetLinkedInFeedConfigurationResponse(
             configuration.Id,
@@ -57,6 +70,7 @@ public class GetLinkedInFeedConfigurationHandler(ApplicationDbContext dbContext)
             feedConfig.AiFilteringShareWithCommentInstructions,
             feedConfig.AiCommentEnabled,
             feedConfig.AiCommentInstructions,
+            actionFilterDtos,
             configuration.CreatedAt);
 
         return Results.Ok(response);

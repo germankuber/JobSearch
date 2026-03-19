@@ -73,6 +73,7 @@ public class LinkedInFeedConfigurationExecutor(
 
     private async Task<LinkedInFeedConfiguration?> LoadConfigurationAsync(Guid configurationId, CancellationToken cancellationToken) =>
         await dbContext.LinkedInFeedConfigurations
+            .Include(c => c.ActionFilters)
             .FirstOrDefaultAsync(c => c.ConfigurationId == configurationId, cancellationToken);
 
     private void LogExecutionStart(ConfigurationEntity configuration, LinkedInFeedConfiguration feedConfig) =>
@@ -416,12 +417,22 @@ public class LinkedInFeedConfigurationExecutor(
                 }
             }
 
+            // Extract post metrics (likes and comments count) for filtering
+            var (postLikeCount, postCommentCount) = await GetPostMetricsAsync(page, i, cancellationToken);
+
+            logger.LogInformationEvent("linkedin-feed", "post_metrics_extracted",
+                ("Index", i),
+                ("LikeCount", postLikeCount),
+                ("CommentCount", postCommentCount));
+
             var context = new FeedActionContext(
                 page, i, postUrn, postText, process.Id, feedConfig,
                 AuthorUrn: authorUrn,
                 AuthorName: authorName,
                 AiGeneratedComment: aiGeneratedComment,
-                AiFilterScores: aiFilterScores);
+                AiFilterScores: aiFilterScores,
+                PostLikeCount: postLikeCount,
+                PostCommentCount: postCommentCount);
             var results = await actionHandler.ExecuteActionsAsync(context, cancellationToken);
 
             UpdateStatsFromResults(stats, results);
@@ -844,6 +855,78 @@ public class LinkedInFeedConfigurationExecutor(
             config.AiFilteringShareWithCommentEnabled ? config.AiFilteringShareWithCommentInstructions : null);
 
     private record KeywordMatchResult(bool Matches, string Reason, string? MatchedKeyword);
+
+    private async Task<(int LikeCount, int CommentCount)> GetPostMetricsAsync(
+        BrowserPage page,
+        int index,
+        CancellationToken cancellationToken)
+    {
+        // Based on actual LinkedIn HTML structure:
+        // Reactions: li.social-details-social-counts__reactions span.social-details-social-counts__social-proof-fallback-number
+        // Comments: li.social-details-social-counts__comments button (text like "4 comments")
+        var script = $@"(() => {{
+            const posts = document.querySelectorAll('{LinkedInFeedSelectors.Feed.Post}');
+            const post = posts[{index}];
+            if (!post) return {{ likes: 0, comments: 0 }};
+
+            let likes = 0;
+            let comments = 0;
+
+            // Helper function to parse numbers
+            const parseCount = (text) => {{
+                if (!text) return 0;
+                // Remove non-numeric except dots and commas, then parse
+                const cleaned = text.replace(/[^\d.,]/g, '');
+                if (!cleaned) return 0;
+                // Handle thousands separators (both . and ,)
+                const normalized = cleaned.replace(/[.,]/g, '');
+                return parseInt(normalized, 10) || 0;
+            }};
+
+            // Get reactions/likes count from the fallback number span
+            const reactionsLi = post.querySelector('li.social-details-social-counts__reactions');
+            if (reactionsLi) {{
+                const numSpan = reactionsLi.querySelector('span.social-details-social-counts__social-proof-fallback-number');
+                if (numSpan) {{
+                    likes = parseCount(numSpan.textContent);
+                }}
+            }}
+
+            // Get comments count from the comments button text
+            const commentsLi = post.querySelector('li.social-details-social-counts__comments');
+            if (commentsLi) {{
+                const btn = commentsLi.querySelector('button');
+                if (btn) {{
+                    // Text like '4 comments' or '64 comentarios'
+                    const text = btn.textContent || '';
+                    comments = parseCount(text);
+                }}
+            }}
+
+            return {{ likes, comments }};
+        }})()";
+
+        try
+        {
+            var result = await page.EvaluateAsync<PostMetrics?>(script, cancellationToken);
+
+            logger.LogInformationEvent("linkedin-feed", "post_metrics_extracted_values",
+                ("Index", index),
+                ("Likes", result?.Likes ?? 0),
+                ("Comments", result?.Comments ?? 0));
+
+            return (result?.Likes ?? 0, result?.Comments ?? 0);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarningEvent("linkedin-feed", "post_metrics_extraction_failed",
+                ("Index", index),
+                ("Error", ex.Message));
+            return (0, 0);
+        }
+    }
+
+    private record PostMetrics(int Likes, int Comments);
 }
 
 /// <summary>

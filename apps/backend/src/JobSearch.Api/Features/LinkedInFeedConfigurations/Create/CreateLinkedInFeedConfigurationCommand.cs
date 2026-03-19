@@ -1,3 +1,4 @@
+using JobSearch.Api.Features.LinkedInFeedConfigurations.Shared;
 using JobSearch.Api.Interfaces;
 using JobSearch.Data.Models;
 
@@ -41,4 +42,6 @@ public record CreateLinkedInFeedConfigurationCommand(
     string? AiFilteringShareWithCommentInstructions = null,
     // AI Comment generation
     bool AiCommentEnabled = false,
-    string? AiCommentInstructions = null) : IRequest<IResult>;
+    string? AiCommentInstructions = null,
+    // New action filters
+    List<ActionFilterDto>? ActionFilters = null) : IRequest<IResult>;

@@ -27,7 +27,9 @@ public record FeedActionContext(
     string? AuthorUrn = null,
     string? AuthorName = null,
     string? AiGeneratedComment = null,
-    MultiFilterResult? AiFilterScores = null);
+    MultiFilterResult? AiFilterScores = null,
+    int PostLikeCount = 0,
+    int PostCommentCount = 0);
 
 /// <summary>
 /// Interface for feed actions following the Strategy pattern.

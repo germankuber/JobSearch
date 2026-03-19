@@ -2,8 +2,56 @@ import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Loader2, Rss } from "lucide-react";
 import { Button } from "@/shared/ui";
-import { apiClient, UpdateLinkedInFeedConfigurationCommand, ActionExecutionMode } from "@/shared/api";
-import { LinkedinFeedConfigForm, LinkedinFeedConfigFormData, defaultFormData } from "@/pages/configurations/linkedin-feed/ui/LinkedinFeedConfigForm";
+import { apiClient, UpdateLinkedInFeedConfigurationCommand, ActionExecutionMode, ActionFilterDto, ActionFilterType, FilterType } from "@/shared/api";
+import { LinkedinFeedConfigForm, LinkedinFeedConfigFormData, defaultFormData, ActionMinFilters } from "@/pages/configurations/linkedin-feed/ui/LinkedinFeedConfigForm";
+
+// Helper to extract min filters from API response for a specific action
+function extractMinFilters(actionFilters: ActionFilterDto[] | undefined, actionType: ActionFilterType): ActionMinFilters {
+  const filters = actionFilters ?? [];
+  const minLikesFilter = filters.find(f => f.actionType === actionType && f.filterType === FilterType.MinLikes);
+  const minCommentsFilter = filters.find(f => f.actionType === actionType && f.filterType === FilterType.MinComments);
+  return {
+    minLikes: {
+      enabled: minLikesFilter?.enabled ?? false,
+      minValue: minLikesFilter?.minValue ?? 0,
+    },
+    minComments: {
+      enabled: minCommentsFilter?.enabled ?? false,
+      minValue: minCommentsFilter?.minValue ?? 0,
+    },
+  };
+}
+
+// Helper to convert form min filters to API ActionFilterDto array
+// Always sends all filters (enabled or disabled) so backend doesn't delete disabled filters
+function buildActionFilters(formData: LinkedinFeedConfigFormData): ActionFilterDto[] {
+  const filters: ActionFilterDto[] = [];
+
+  const addFilters = (actionType: ActionFilterType, minFilters: ActionMinFilters) => {
+    // Always add both filter types, regardless of enabled state
+    filters.push(new ActionFilterDto({
+      actionType,
+      filterType: FilterType.MinLikes,
+      enabled: minFilters.minLikes.enabled,
+      minValue: minFilters.minLikes.minValue,
+      threshold: 0,
+    }));
+    filters.push(new ActionFilterDto({
+      actionType,
+      filterType: FilterType.MinComments,
+      enabled: minFilters.minComments.enabled,
+      minValue: minFilters.minComments.minValue,
+      threshold: 0,
+    }));
+  };
+
+  addFilters(ActionFilterType.Like, formData.likeMinFilters);
+  addFilters(ActionFilterType.Comment, formData.commentMinFilters);
+  addFilters(ActionFilterType.Share, formData.shareMinFilters);
+  addFilters(ActionFilterType.ShareWithComment, formData.shareWithCommentMinFilters);
+
+  return filters;
+}
 
 export function LinkedinFeedEditPage() {
   const navigate = useNavigate();
@@ -53,6 +101,10 @@ export function LinkedinFeedEditPage() {
           aiFilteringShareWithCommentInstructions: response.aiFilteringShareWithCommentInstructions ?? "",
           aiCommentEnabled: response.aiCommentEnabled ?? false,
           aiCommentInstructions: response.aiCommentInstructions ?? "",
+          likeMinFilters: extractMinFilters(response.actionFilters, ActionFilterType.Like),
+          commentMinFilters: extractMinFilters(response.actionFilters, ActionFilterType.Comment),
+          shareMinFilters: extractMinFilters(response.actionFilters, ActionFilterType.Share),
+          shareWithCommentMinFilters: extractMinFilters(response.actionFilters, ActionFilterType.ShareWithComment),
         });
       } catch (err) {
         setError("Error al cargar la configuracion");
@@ -107,6 +159,7 @@ export function LinkedinFeedEditPage() {
         aiFilteringShareWithCommentInstructions: formData.aiFilteringShareWithCommentInstructions || undefined,
         aiCommentEnabled: formData.aiCommentEnabled,
         aiCommentInstructions: formData.aiCommentInstructions || undefined,
+        actionFilters: buildActionFilters(formData),
       });
 
       await apiClient.updateLinkedInFeedConfiguration(configurationId, command);

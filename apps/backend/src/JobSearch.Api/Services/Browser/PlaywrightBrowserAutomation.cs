@@ -19,6 +19,10 @@ public class PlaywrightBrowserAutomation : IBrowserAutomation, IAsyncDisposable
     {
         await EnsureConnectedAsync();
         var page = await _context!.NewPageAsync();
+
+        // Set viewport to a large size to avoid content being cut off
+        await page.SetViewportSizeAsync(1920, 1080);
+
         return new BrowserPage(new PlaywrightPage(page));
     }
 
