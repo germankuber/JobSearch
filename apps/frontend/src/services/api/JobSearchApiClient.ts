@@ -38,6 +38,8 @@ export interface IJobSearchApiClient {
 
     getAuthorActions(configurationId?: string | null | undefined, page?: number | undefined, pageSize?: number | undefined): Promise<GetAuthorActionsResponse>;
 
+    getProcessedFeedPosts(configurationId: string, pageNumber?: number | null | undefined, pageSize?: number | null | undefined, status?: LinkedInProcessedFeedPostStatus | null | undefined, processId?: string | null | undefined, contentFilter?: string | null | undefined): Promise<GetProcessedFeedPostsResponse>;
+
     getAllLinkedInPublishConfigurations(): Promise<GetAllLinkedInPublishConfigurationsResponse>;
 
     createLinkedInPublishConfiguration(command: CreateLinkedInPublishConfigurationCommand): Promise<CreateLinkedInPublishConfigurationResponse>;
@@ -736,6 +738,54 @@ export class JobSearchApiClient implements IJobSearchApiClient {
             });
         }
         return Promise.resolve<GetAuthorActionsResponse>(null as any);
+    }
+
+    getProcessedFeedPosts(configurationId: string, pageNumber?: number | null | undefined, pageSize?: number | null | undefined, status?: LinkedInProcessedFeedPostStatus | null | undefined, processId?: string | null | undefined, contentFilter?: string | null | undefined, signal?: AbortSignal): Promise<GetProcessedFeedPostsResponse> {
+        let url_ = this.baseUrl + "/api/linkedin-feed-configurations/{configurationId}/processed-feed-posts?";
+        if (configurationId === undefined || configurationId === null)
+            throw new Error("The parameter 'configurationId' must be defined.");
+        url_ = url_.replace("{configurationId}", encodeURIComponent("" + configurationId));
+        if (pageNumber !== undefined && pageNumber !== null)
+            url_ += "pageNumber=" + encodeURIComponent("" + pageNumber) + "&";
+        if (pageSize !== undefined && pageSize !== null)
+            url_ += "pageSize=" + encodeURIComponent("" + pageSize) + "&";
+        if (status !== undefined && status !== null)
+            url_ += "status=" + encodeURIComponent("" + status) + "&";
+        if (processId !== undefined && processId !== null)
+            url_ += "processId=" + encodeURIComponent("" + processId) + "&";
+        if (contentFilter !== undefined && contentFilter !== null)
+            url_ += "contentFilter=" + encodeURIComponent("" + contentFilter) + "&";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            signal,
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processGetProcessedFeedPosts(_response);
+        });
+    }
+
+    protected processGetProcessedFeedPosts(response: Response): Promise<GetProcessedFeedPostsResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = GetProcessedFeedPostsResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<GetProcessedFeedPostsResponse>(null as any);
     }
 
     getAllLinkedInPublishConfigurations(signal?: AbortSignal): Promise<GetAllLinkedInPublishConfigurationsResponse> {
@@ -5244,6 +5294,172 @@ export interface IAuthorSummaryDto {
     recentActions?: AuthorActionDto[];
 }
 
+export class GetProcessedFeedPostsResponse implements IGetProcessedFeedPostsResponse {
+    posts?: ProcessedFeedPostDto[];
+    pagination?: ProcessedFeedPostsPaginationInfo;
+
+    constructor(data?: IGetProcessedFeedPostsResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            if (Array.isArray(_data["posts"])) {
+                this.posts = [] as any;
+                for (let item of _data["posts"])
+                    this.posts!.push(ProcessedFeedPostDto.fromJS(item));
+            }
+            this.pagination = _data["pagination"] ? ProcessedFeedPostsPaginationInfo.fromJS(_data["pagination"]) : <any>undefined;
+        }
+    }
+
+    static fromJS(data: any): GetProcessedFeedPostsResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new GetProcessedFeedPostsResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        if (Array.isArray(this.posts)) {
+            data["posts"] = [];
+            for (let item of this.posts)
+                data["posts"].push(item ? item.toJSON() : <any>undefined);
+        }
+        data["pagination"] = this.pagination ? this.pagination.toJSON() : <any>undefined;
+        return data;
+    }
+}
+
+export interface IGetProcessedFeedPostsResponse {
+    posts?: ProcessedFeedPostDto[];
+    pagination?: ProcessedFeedPostsPaginationInfo;
+}
+
+export class ProcessedFeedPostDto implements IProcessedFeedPostDto {
+    id?: string;
+    postUrn?: string;
+    postTextPreview?: string | undefined;
+    actionType?: LinkedInFeedActionType;
+    status?: LinkedInProcessedFeedPostStatus;
+    processId?: string;
+    createdAt?: Date;
+
+    constructor(data?: IProcessedFeedPostDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.postUrn = _data["postUrn"];
+            this.postTextPreview = _data["postTextPreview"];
+            this.actionType = _data["actionType"];
+            this.status = _data["status"];
+            this.processId = _data["processId"];
+            this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : <any>undefined;
+        }
+    }
+
+    static fromJS(data: any): ProcessedFeedPostDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new ProcessedFeedPostDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["postUrn"] = this.postUrn;
+        data["postTextPreview"] = this.postTextPreview;
+        data["actionType"] = this.actionType;
+        data["status"] = this.status;
+        data["processId"] = this.processId;
+        data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : <any>undefined;
+        return data;
+    }
+}
+
+export interface IProcessedFeedPostDto {
+    id?: string;
+    postUrn?: string;
+    postTextPreview?: string | undefined;
+    actionType?: LinkedInFeedActionType;
+    status?: LinkedInProcessedFeedPostStatus;
+    processId?: string;
+    createdAt?: Date;
+}
+
+export enum LinkedInProcessedFeedPostStatus {
+    Executed = "Executed",
+    PendingApproval = "PendingApproval",
+    Approved = "Approved",
+    Rejected = "Rejected",
+    EmptyText = "EmptyText",
+    FilteredByKeywords = "FilteredByKeywords",
+    FilteredByAi = "FilteredByAi",
+}
+
+export class ProcessedFeedPostsPaginationInfo implements IProcessedFeedPostsPaginationInfo {
+    pageNumber?: number;
+    pageSize?: number;
+    totalCount?: number;
+    totalPages?: number;
+
+    constructor(data?: IProcessedFeedPostsPaginationInfo) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.pageNumber = _data["pageNumber"];
+            this.pageSize = _data["pageSize"];
+            this.totalCount = _data["totalCount"];
+            this.totalPages = _data["totalPages"];
+        }
+    }
+
+    static fromJS(data: any): ProcessedFeedPostsPaginationInfo {
+        data = typeof data === 'object' ? data : {};
+        let result = new ProcessedFeedPostsPaginationInfo();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["pageNumber"] = this.pageNumber;
+        data["pageSize"] = this.pageSize;
+        data["totalCount"] = this.totalCount;
+        data["totalPages"] = this.totalPages;
+        return data;
+    }
+}
+
+export interface IProcessedFeedPostsPaginationInfo {
+    pageNumber?: number;
+    pageSize?: number;
+    totalCount?: number;
+    totalPages?: number;
+}
+
 export class GetAllLinkedInPublishConfigurationsResponse implements IGetAllLinkedInPublishConfigurationsResponse {
     configurations?: LinkedInPublishConfigurationListDto[];
 
@@ -7916,16 +8132,6 @@ export interface IFeedPostDto {
     actionType?: LinkedInFeedActionType;
     status?: LinkedInProcessedFeedPostStatus;
     createdAt?: Date;
-}
-
-export enum LinkedInProcessedFeedPostStatus {
-    Executed = "Executed",
-    PendingApproval = "PendingApproval",
-    Approved = "Approved",
-    Rejected = "Rejected",
-    EmptyText = "EmptyText",
-    FilteredByKeywords = "FilteredByKeywords",
-    FilteredByAi = "FilteredByAi",
 }
 
 export class FeedPostsPaginationInfo implements IFeedPostsPaginationInfo {

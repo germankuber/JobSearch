@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { Loader2, Play, HelpCircle, Activity, Pencil } from "lucide-react";
+import { Loader2, Play, HelpCircle, Activity, Pencil, History } from "lucide-react";
 import {
   Button,
   Table,
@@ -17,6 +17,7 @@ interface ConfigurationsTableProps {
   onExecute: (id: string) => void;
   showQuestionsColumn?: boolean;
   showApplicationsColumn?: boolean;
+  showActionsHistoryButton?: boolean;
 }
 
 export function ConfigurationsTable({
@@ -25,6 +26,7 @@ export function ConfigurationsTable({
   onExecute,
   showQuestionsColumn = true,
   showApplicationsColumn = true,
+  showActionsHistoryButton = false,
 }: ConfigurationsTableProps) {
   const navigate = useNavigate();
 
@@ -119,6 +121,18 @@ export function ConfigurationsTable({
                   >
                     <Activity className="h-4 w-4" />
                   </Button>
+                  {showActionsHistoryButton && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() =>
+                        navigate(`/configurations/${config.id}/actions`)
+                      }
+                      title="Ver historial de acciones"
+                    >
+                      <History className="h-4 w-4" />
+                    </Button>
+                  )}
                   {showQuestionsColumn && (
                     <Button
                       variant="ghost"

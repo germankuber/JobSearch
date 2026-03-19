@@ -95,6 +95,7 @@ export function FeedsPage() {
           onExecute={handleExecute}
           showQuestionsColumn={false}
           showApplicationsColumn={false}
+          showActionsHistoryButton={true}
         />
       )}
     </div>

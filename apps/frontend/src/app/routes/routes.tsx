@@ -18,6 +18,7 @@ import { ConfigurationFeedProcessesPage } from "@/pages/configurations/feed-proc
 import { ProcessAppliedJobsPage } from "@/pages/processes/applied-jobs";
 import { AppliedJobDetailPage } from "@/pages/applied-jobs";
 import { ProcessFeedActionsPage } from "@/pages/processes/feed-actions";
+import { ConfigurationActionsPage } from "@/pages/configurations/linkedin-feed/actions";
 import { ProcessStreamPage } from "@/pages/processes/stream";
 import { ProcessStreamFeedPage } from "@/pages/processes/stream-feed";
 import { SettingsPage } from "@/pages/settings";
@@ -100,6 +101,10 @@ export const router = createBrowserRouter([
       {
         path: "configurations/:configurationId/processes/linkedin-feed",
         element: <ConfigurationFeedProcessesPage />,
+      },
+      {
+        path: "configurations/:configurationId/actions",
+        element: <ConfigurationActionsPage />,
       },
       {
         path: "configurations/:configurationId/processes/remoteyeah",

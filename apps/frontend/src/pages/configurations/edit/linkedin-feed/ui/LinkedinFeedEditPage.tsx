@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Loader2, Rss } from "lucide-react";
+import { ArrowLeft, Loader2, Rss, History } from "lucide-react";
 import { Button } from "@/shared/ui";
 import { apiClient, UpdateLinkedInFeedConfigurationCommand, ActionExecutionMode, ActionFilterDto, ActionFilterType, FilterType } from "@/shared/api";
 import { LinkedinFeedConfigForm, LinkedinFeedConfigFormData, defaultFormData, ActionMinFilters } from "@/pages/configurations/linkedin-feed/ui/LinkedinFeedConfigForm";
@@ -182,25 +182,34 @@ export function LinkedinFeedEditPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center gap-4">
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={() => navigate("/feeds")}
-        >
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-orange-500/20">
-            <Rss className="h-5 w-5 text-orange-500" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold">Editar Configuracion de Feed LinkedIn</h1>
-            <p className="text-sm text-muted-foreground">
-              Modifica las acciones automaticas para el muro de LinkedIn
-            </p>
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-4">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => navigate("/feeds")}
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </Button>
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-orange-500/20">
+              <Rss className="h-5 w-5 text-orange-500" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-bold">Editar Configuracion de Feed LinkedIn</h1>
+              <p className="text-sm text-muted-foreground">
+                Modifica las acciones automaticas para el muro de LinkedIn
+              </p>
+            </div>
           </div>
         </div>
+        <Button
+          variant="outline"
+          onClick={() => navigate(`/configurations/${configurationId}/actions`)}
+        >
+          <History className="h-4 w-4 mr-2" />
+          Ver Historial
+        </Button>
       </div>
 
       <LinkedinFeedConfigForm
