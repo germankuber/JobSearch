@@ -889,19 +889,40 @@ public class CommentFeedAction(
     }
 
     /// <summary>
+    /// Executes a JavaScript command on a specific editor within the post.
+    /// Helper to avoid repeating the editor lookup code.
+    /// </summary>
+    private async Task<bool> ExecuteOnEditorAsync(
+        FeedActionContext context,
+        int editorIndex,
+        string editorCommand,
+        CancellationToken cancellationToken)
+    {
+        var jsScript = $@"
+            (() => {{
+                const posts = document.querySelectorAll('{LinkedInFeedSelectors.Feed.Post}');
+                const post = posts[{context.PostIndex}];
+                if (!post) return false;
+                const editors = post.querySelectorAll('div.ql-editor[contenteditable=""true""]');
+                const editor = editors[{editorIndex}];
+                if (!editor) return false;
+                editor.focus();
+                {editorCommand}
+                return true;
+            }})()
+        ";
+        return await context.Page.EvaluateAsync<bool>(jsScript, cancellationToken);
+    }
+
+    /// <summary>
     /// Fills a specific editor by its index within the post.
-    /// Clears any existing content (like @mention) and sets the new text.
+    /// Types character by character with random delays to simulate human behavior.
+    /// Preserves any existing @mention that LinkedIn auto-fills.
     /// </summary>
     private async Task<bool> FillEditorByIndexAsync(FeedActionContext context, int editorIndex, string text, CancellationToken cancellationToken)
     {
-        // Escape the text for JavaScript string
-        var escapedText = text
-            .Replace("\\", "\\\\")
-            .Replace("'", "\\'")
-            .Replace("\n", "\\n")
-            .Replace("\r", "");
-
-        var jsScript = $@"
+        // Step 1: Focus the editor and position cursor at the end (after @mention if present)
+        var focusScript = $@"
             (() => {{
                 const posts = document.querySelectorAll('{LinkedInFeedSelectors.Feed.Post}');
                 const post = posts[{context.PostIndex}];
@@ -911,68 +932,84 @@ public class CommentFeedAction(
                 const editor = editors[{editorIndex}];
                 if (!editor) return {{ success: false, error: 'Editor not found', editorCount: editors.length, requestedIndex: {editorIndex} }};
 
-                // Focus the editor
                 editor.focus();
-
-                // Get current content (LinkedIn pre-fills @AuthorName)
-                const existingContent = editor.innerHTML;
-
-                // Check if there's an @mention that we should keep
                 const mentionLink = editor.querySelector('a.ql-mention');
-                let prefix = '';
-                if (mentionLink) {{
-                    // Keep the @mention and add a space after it
-                    prefix = mentionLink.outerHTML + ' ';
+                const hadMention = !!mentionLink;
+
+                // Move cursor to the end
+                const selection = window.getSelection();
+                const range = document.createRange();
+                range.selectNodeContents(editor);
+                range.collapse(false);
+                selection.removeAllRanges();
+                selection.addRange(range);
+
+                // Add space after @mention if needed
+                if (mentionLink && !(editor.textContent || '').endsWith(' ')) {{
+                    document.execCommand('insertText', false, ' ');
                 }}
 
-                // Set the new content, preserving the @mention
-                const text = '{escapedText}';
-                const lines = text.split('\\n');
-                const newHTML = prefix + lines.map((line, i) => {{
-                    if (i === 0 && prefix) return line; // First line continues after @mention
-                    return '<p>' + (line || '<br>') + '</p>';
-                }}).join('');
-
-                // If we have a prefix, wrap everything in a paragraph
-                if (prefix) {{
-                    editor.innerHTML = '<p>' + prefix + lines[0] + '</p>' + lines.slice(1).map(line => '<p>' + (line || '<br>') + '</p>').join('');
-                }} else {{
-                    editor.innerHTML = lines.map(line => '<p>' + (line || '<br>') + '</p>').join('');
-                }}
-
-                // Trigger input events for LinkedIn to recognize the change
-                editor.dispatchEvent(new Event('input', {{ bubbles: true }}));
-                editor.dispatchEvent(new Event('change', {{ bubbles: true }}));
-
-                return {{ success: true, hadMention: !!mentionLink, editorIndex: {editorIndex} }};
+                return {{ success: true, hadMention: hadMention, editorIndex: {editorIndex} }};
             }})()
         ";
 
-        var resultJson = await context.Page.EvaluateAsync<string>(
-            $"JSON.stringify({jsScript})",
+        var focusResultJson = await context.Page.EvaluateAsync<string>(
+            $"JSON.stringify({focusScript})",
             cancellationToken);
 
-        logger.LogInformationEvent("feed-action", "fill_editor_result",
-            ("PostIndex", context.PostIndex),
-            ("EditorIndex", editorIndex),
-            ("Result", resultJson ?? "null"));
-
-        if (string.IsNullOrEmpty(resultJson))
+        if (string.IsNullOrEmpty(focusResultJson))
             return false;
 
         try
         {
             var options = new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true };
-            var result = System.Text.Json.JsonSerializer.Deserialize<FillEditorResult>(resultJson, options);
-            return result?.Success ?? false;
+            var focusResult = System.Text.Json.JsonSerializer.Deserialize<FillEditorResult>(focusResultJson, options);
+            if (focusResult?.Success != true)
+                return false;
         }
-        catch (Exception ex)
+        catch
         {
-            logger.LogWarningEvent("feed-action", "fill_editor_parse_error",
-                ("Error", ex.Message));
             return false;
         }
+
+        // Step 2: Type each character with random delay to simulate human typing
+        var random = new Random();
+        const int minDelayMs = 30;
+        const int maxDelayMs = 100;
+
+        foreach (var c in text)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (c == '\r') continue;
+
+            var command = c == '\n'
+                ? "document.execCommand('insertParagraph', false, null);"
+                : $"document.execCommand('insertText', false, '{EscapeJsChar(c)}');";
+
+            await ExecuteOnEditorAsync(context, editorIndex, command, cancellationToken);
+            await Task.Delay(random.Next(minDelayMs, maxDelayMs), cancellationToken);
+        }
+
+        // Step 3: Trigger final input event
+        await ExecuteOnEditorAsync(context, editorIndex,
+            "editor.dispatchEvent(new Event('input', { bubbles: true })); editor.dispatchEvent(new Event('change', { bubbles: true }));",
+            cancellationToken);
+
+        logger.LogInformationEvent("feed-action", "fill_editor_completed",
+            ("PostIndex", context.PostIndex),
+            ("EditorIndex", editorIndex),
+            ("TextLength", text.Length));
+
+        return true;
     }
+
+    private static string EscapeJsChar(char c) => c switch
+    {
+        '\\' => "\\\\",
+        '\'' => "\\'",
+        '"' => "\\\"",
+        _ => c.ToString()
+    };
 
     /// <summary>
     /// Clicks the submit button near a specific editor (inside the same reply box).
