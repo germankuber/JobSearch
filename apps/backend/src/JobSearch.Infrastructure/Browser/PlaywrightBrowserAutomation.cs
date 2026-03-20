@@ -4,11 +4,13 @@ namespace JobSearch.Infrastructure.Browser;
 
 public class PlaywrightBrowserAutomation : IBrowserAutomation, IAsyncDisposable
 {
-    private const string ChromeCdpUrl = "http://127.0.0.1:9222";
-
-    private static readonly string UserDataDir = Path.Combine(
+    // Chrome User Data Directory on macOS
+    private static readonly string ChromeUserDataDir = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-        ".chrome-JobSearch");
+        "Library/Application Support/Google/Chrome");
+
+    // The profile to use (Profile 9)
+    private const string ChromeProfileDirectory = "Profile 9";
 
     private IPlaywright? _playwright;
     private IBrowser? _browser;
@@ -19,10 +21,7 @@ public class PlaywrightBrowserAutomation : IBrowserAutomation, IAsyncDisposable
     {
         await EnsureConnectedAsync();
         var page = await _context!.NewPageAsync();
-
-        // Set viewport to a large size to avoid content being cut off
         await page.SetViewportSizeAsync(1920, 1080);
-
         return new BrowserPage(new PlaywrightPage(page));
     }
 
@@ -42,11 +41,9 @@ public class PlaywrightBrowserAutomation : IBrowserAutomation, IAsyncDisposable
     public async Task<BrowserPage?> WaitForNewPageAsync(Func<Task> action, CancellationToken cancellationToken = default)
     {
         await EnsureConnectedAsync();
-
         var newPageTask = _context!.WaitForPageAsync();
         await action();
         var newPage = await newPageTask;
-
         return newPage != null ? new BrowserPage(new PlaywrightPage(newPage)) : null;
     }
 
@@ -57,34 +54,37 @@ public class PlaywrightBrowserAutomation : IBrowserAutomation, IAsyncDisposable
 
         _playwright = await Playwright.CreateAsync();
 
-        // Try to connect to existing Chrome with CDP first
-        if (await TryConnectOverCdpAsync())
-            return;
+        Console.WriteLine("=== BROWSER AUTOMATION ===");
+        Console.WriteLine($"Chrome User Data Dir: {ChromeUserDataDir}");
+        Console.WriteLine($"Profile: {ChromeProfileDirectory}");
 
-        // If no Chrome running with CDP, launch with persistent context
-        _context = await _playwright.Chromium.LaunchPersistentContextAsync(UserDataDir, new BrowserTypeLaunchPersistentContextOptions
-        {
-            Headless = false,
-            Channel = "chrome",
-            Args = ["--remote-debugging-port=9222", "--start-maximized"],
-            ViewportSize = null // null = use full window size
-        });
+        // Launch Chrome using the real Profile 9
+        // IMPORTANT: IgnoreDefaultArgs removes flags that break cookie persistence:
+        // --password-store=basic and --use-mock-keychain use fake keychain
+        // which causes cookies to be encrypted with a different key
+        _context = await _playwright.Chromium.LaunchPersistentContextAsync(
+            ChromeUserDataDir,
+            new BrowserTypeLaunchPersistentContextOptions
+            {
+                Headless = false,
+                Channel = "chrome",
+                // Remove Playwright's default args that break cookie persistence
+                IgnoreDefaultArgs = [
+                    "--enable-automation",
+                    "--password-store=basic",
+                    "--use-mock-keychain",
+                    "--disable-extensions"
+                ],
+                Args = [
+                    $"--profile-directory={ChromeProfileDirectory}",
+                    "--start-maximized",
+                    "--disable-blink-features=AutomationControlled"
+                ],
+                ViewportSize = null
+            });
         _launchedByUs = true;
-    }
 
-    private async Task<bool> TryConnectOverCdpAsync()
-    {
-        try
-        {
-            _browser = await _playwright!.Chromium.ConnectOverCDPAsync(ChromeCdpUrl);
-            _context = _browser.Contexts[0];
-            _launchedByUs = false;
-            return true;
-        }
-        catch
-        {
-            return false;
-        }
+        Console.WriteLine($"Browser OK - Version: {_context.Browser?.Version}");
     }
 
     public async Task CloseBrowserAsync()
@@ -218,11 +218,7 @@ internal class PlaywrightPage(IPage page) : IBrowserPage
     {
         var element = page.Locator(parentSelector).Nth(parentIndex).Locator(childSelector).First;
         var random = new Random();
-
-        // Click to focus the element first
         await element.ClickAsync();
-
-        // Type each character with a random delay
         foreach (var c in value)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -243,14 +239,12 @@ internal class PlaywrightPage(IPage page) : IBrowserPage
         var elements = page.Locator(selector);
         var count = await elements.CountAsync();
         var values = new List<string>();
-
         for (var i = 0; i < count; i++)
         {
             var value = await elements.Nth(i).GetAttributeAsync(attribute);
             if (value != null)
                 values.Add(value);
         }
-
         return values;
     }
 

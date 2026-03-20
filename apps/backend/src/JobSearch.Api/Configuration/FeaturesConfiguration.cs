@@ -1,5 +1,6 @@
 using JobSearch.Api.Features.Configurations;
 using JobSearch.Api.Features.Debug.TestAshby;
+using JobSearch.Api.Features.Debug.TestBrowserConnection;
 using JobSearch.Api.Features.Debug.TestRemoteYeah;
 using JobSearch.Api.Features.FormQuestions;
 using JobSearch.Api.Features.FuzzyMatching.Test;
@@ -53,6 +54,7 @@ public static class FeaturesConfiguration
     private static IEndpointRouteBuilder MapDebugFeature(this IEndpointRouteBuilder app)
     {
         app.MapTestAshbyEndpoint();
+        app.MapTestBrowserConnectionEndpoint();
         app.MapTestRemoteYeahEndpoint();
         return app;
     }
