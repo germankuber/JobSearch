@@ -4,6 +4,7 @@ import { DashboardPage } from "@/pages/dashboard";
 import { JobApplicationsPage } from "@/pages/job-applications";
 import { FeedsPage } from "@/pages/feeds";
 import { SelectProviderPage } from "@/pages/configurations/new";
+import { SelectFeedProviderPage } from "@/pages/configurations/new/feeds";
 import { LinkedinConfigPage } from "@/pages/configurations/new/linkedin";
 import { LinkedinFeedConfigPage } from "@/pages/configurations/new/linkedin-feed";
 import { RemoteYeahConfigPage } from "@/pages/configurations/new/remoteyeah";
@@ -75,6 +76,10 @@ export const router = createBrowserRouter([
       {
         path: "configurations/new",
         element: <SelectProviderPage />,
+      },
+      {
+        path: "configurations/new/feeds",
+        element: <SelectFeedProviderPage />,
       },
       {
         path: "configurations/new/linkedin",

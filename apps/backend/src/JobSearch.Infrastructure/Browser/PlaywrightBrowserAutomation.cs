@@ -4,13 +4,10 @@ namespace JobSearch.Infrastructure.Browser;
 
 public class PlaywrightBrowserAutomation : IBrowserAutomation, IAsyncDisposable
 {
-    // Chrome User Data Directory on macOS
-    private static readonly string ChromeUserDataDir = Path.Combine(
+    // Isolated automation profile - log in once and sessions persist
+    private static readonly string AutomationProfileDir = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-        "Library/Application Support/Google/Chrome");
-
-    // The profile to use (Profile 9)
-    private const string ChromeProfileDirectory = "Profile 9";
+        ".jobsearch-browser");
 
     private IPlaywright? _playwright;
     private IBrowser? _browser;
@@ -55,20 +52,16 @@ public class PlaywrightBrowserAutomation : IBrowserAutomation, IAsyncDisposable
         _playwright = await Playwright.CreateAsync();
 
         Console.WriteLine("=== BROWSER AUTOMATION ===");
-        Console.WriteLine($"Chrome User Data Dir: {ChromeUserDataDir}");
-        Console.WriteLine($"Profile: {ChromeProfileDirectory}");
+        Console.WriteLine($"Profile: {AutomationProfileDir}");
 
-        // Launch Chrome using the real Profile 9
-        // IMPORTANT: IgnoreDefaultArgs removes flags that break cookie persistence:
-        // --password-store=basic and --use-mock-keychain use fake keychain
-        // which causes cookies to be encrypted with a different key
+        // Launch Chrome with automation profile (copy of Profile 9)
+        // IgnoreDefaultArgs removes flags that break cookie persistence
         _context = await _playwright.Chromium.LaunchPersistentContextAsync(
-            ChromeUserDataDir,
+            AutomationProfileDir,
             new BrowserTypeLaunchPersistentContextOptions
             {
                 Headless = false,
                 Channel = "chrome",
-                // Remove Playwright's default args that break cookie persistence
                 IgnoreDefaultArgs = [
                     "--enable-automation",
                     "--password-store=basic",
@@ -76,7 +69,6 @@ public class PlaywrightBrowserAutomation : IBrowserAutomation, IAsyncDisposable
                     "--disable-extensions"
                 ],
                 Args = [
-                    $"--profile-directory={ChromeProfileDirectory}",
                     "--start-maximized",
                     "--disable-blink-features=AutomationControlled"
                 ],
