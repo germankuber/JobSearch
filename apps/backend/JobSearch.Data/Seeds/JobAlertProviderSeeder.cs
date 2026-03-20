@@ -62,6 +62,15 @@ public class JobAlertProviderSeeder : IDbSeeder
                 Url = "https://hireweb3.io/job/rss",
                 FetchType = JobAlertFetchType.Rss,
                 CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+            },
+            new()
+            {
+                Id = JobAlertProviderIds.Web3CareerScraping,
+                Name = JobAlertProviderType.Web3CareerScraping,
+                Description = "Web3.career scraping for web3 and blockchain job listings",
+                Url = "https://web3.career/remote-jobs",
+                FetchType = JobAlertFetchType.Scraping,
+                CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc)
             }
         };
 

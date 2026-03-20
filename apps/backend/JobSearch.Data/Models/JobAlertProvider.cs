@@ -38,4 +38,5 @@ public static class JobAlertProviderIds
     public static readonly Guid RemoteOKApi = new("dddddddd-dddd-dddd-dddd-dddddddddddd");
     public static readonly Guid RemotiveApi = new("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee");
     public static readonly Guid HireWeb3Rss = new("ffffffff-ffff-ffff-ffff-ffffffffffff");
+    public static readonly Guid Web3CareerScraping = new("11111111-1111-1111-1111-111111111111");
 }

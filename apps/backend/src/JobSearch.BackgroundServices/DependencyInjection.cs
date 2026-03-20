@@ -18,6 +18,7 @@ public static class DependencyInjection
         services.AddScoped<IJobFetchProvider, RemoteOKApiProvider>();
         services.AddScoped<IJobFetchProvider, RemotiveApiProvider>();
         services.AddScoped<IJobFetchProvider, HireWeb3RssProvider>();
+        services.AddScoped<IJobFetchProvider, Web3CareerScrapingProvider>();
         services.AddScoped<IJobFetchProviderFactory, JobFetchProviderFactory>();
 
         // Register background services

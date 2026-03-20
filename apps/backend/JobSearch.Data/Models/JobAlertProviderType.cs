@@ -7,5 +7,6 @@ public enum JobAlertProviderType
     WeWorkRemotelyRss,
     RemoteOKApi,
     RemotiveApi,
-    HireWeb3Rss
+    HireWeb3Rss,
+    Web3CareerScraping
 }
