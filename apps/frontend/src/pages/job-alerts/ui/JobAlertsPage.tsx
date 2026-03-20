@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bell, Plus, Loader2, CheckCircle, Circle, Briefcase, Clock, Filter } from "lucide-react";
+import { Bell, Plus, Loader2, CheckCircle, Circle, Briefcase, Clock, Filter, Pencil } from "lucide-react";
 import { Button } from "@/shared/ui";
 import { apiClient, JobAlertConfigurationDto } from "@/shared/api";
 
@@ -171,6 +171,15 @@ export function JobAlertsPage() {
                   <div className="mt-2 text-xs text-muted-foreground">
                     Creada: {formatDate(config.createdAt)}
                   </div>
+                </div>
+                <div className="flex items-start gap-2">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => navigate(`/job-alerts/${config.id}/edit`)}
+                  >
+                    <Pencil className="h-4 w-4" />
+                  </Button>
                 </div>
               </div>
             </div>

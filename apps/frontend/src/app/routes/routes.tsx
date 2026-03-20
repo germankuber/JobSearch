@@ -32,6 +32,7 @@ import { LinkedInPublishNewPage } from "@/pages/linkedin-publish/new";
 import { LinkedInPublishEditPage } from "@/pages/linkedin-publish/edit";
 import { LinkedInPublishDetailPage } from "@/pages/linkedin-publish/detail";
 import { JobAlertsPage } from "@/pages/job-alerts";
+import { JobAlertEditPage } from "@/pages/job-alerts/edit";
 
 export const router = createBrowserRouter([
   {
@@ -57,6 +58,10 @@ export const router = createBrowserRouter([
       {
         path: "job-alerts",
         element: <JobAlertsPage />,
+      },
+      {
+        path: "job-alerts/:id/edit",
+        element: <JobAlertEditPage />,
       },
       {
         path: "configurations",

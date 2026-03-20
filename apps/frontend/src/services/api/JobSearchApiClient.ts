@@ -90,6 +90,10 @@ export interface IJobSearchApiClient {
 
     getAllJobAlertConfigurations(): Promise<GetAllJobAlertConfigurationsResponse>;
 
+    getJobAlertConfiguration(id: string): Promise<GetJobAlertConfigurationResponse>;
+
+    updateJobAlertConfiguration(id: string, request: UpdateJobAlertConfigurationRequest): Promise<UpdateJobAlertConfigurationResponse>;
+
     getAllJobAlertProviders(): Promise<GetAllJobAlertProvidersResponse>;
 
     testJobAlertFiltering(command: TestJobAlertFilteringCommand): Promise<TestJobAlertFilteringResponse>;
@@ -1886,6 +1890,98 @@ export class JobSearchApiClient implements IJobSearchApiClient {
             });
         }
         return Promise.resolve<GetAllJobAlertConfigurationsResponse>(null as any);
+    }
+
+    getJobAlertConfiguration(id: string, signal?: AbortSignal): Promise<GetJobAlertConfigurationResponse> {
+        let url_ = this.baseUrl + "/api/job-alerts/configurations/{id}";
+        if (id === undefined || id === null)
+            throw new Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            signal,
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processGetJobAlertConfiguration(_response);
+        });
+    }
+
+    protected processGetJobAlertConfiguration(response: Response): Promise<GetJobAlertConfigurationResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = GetJobAlertConfigurationResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<GetJobAlertConfigurationResponse>(null as any);
+    }
+
+    updateJobAlertConfiguration(id: string, request: UpdateJobAlertConfigurationRequest, signal?: AbortSignal): Promise<UpdateJobAlertConfigurationResponse> {
+        let url_ = this.baseUrl + "/api/job-alerts/configurations/{id}";
+        if (id === undefined || id === null)
+            throw new Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(request);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "PUT",
+            signal,
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processUpdateJobAlertConfiguration(_response);
+        });
+    }
+
+    protected processUpdateJobAlertConfiguration(response: Response): Promise<UpdateJobAlertConfigurationResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = UpdateJobAlertConfigurationResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<UpdateJobAlertConfigurationResponse>(null as any);
     }
 
     getAllJobAlertProviders(signal?: AbortSignal): Promise<GetAllJobAlertProvidersResponse> {
@@ -8972,6 +9068,106 @@ export interface ICreateJobAlertConfigurationCommand {
     isActive?: boolean;
 }
 
+export class GetJobAlertConfigurationResponse implements IGetJobAlertConfigurationResponse {
+    id?: string;
+    name?: string;
+    description?: string | undefined;
+    providerIds?: string[];
+    includeKeywords?: string[];
+    excludeKeywords?: string[];
+    aiFilteringPrompt?: string | undefined;
+    scoreThreshold?: number;
+    isActive?: boolean;
+    createdAt?: Date;
+    updatedAt?: Date;
+
+    constructor(data?: IGetJobAlertConfigurationResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.name = _data["name"];
+            this.description = _data["description"];
+            if (Array.isArray(_data["providerIds"])) {
+                this.providerIds = [] as any;
+                for (let item of _data["providerIds"])
+                    this.providerIds!.push(item);
+            }
+            if (Array.isArray(_data["includeKeywords"])) {
+                this.includeKeywords = [] as any;
+                for (let item of _data["includeKeywords"])
+                    this.includeKeywords!.push(item);
+            }
+            if (Array.isArray(_data["excludeKeywords"])) {
+                this.excludeKeywords = [] as any;
+                for (let item of _data["excludeKeywords"])
+                    this.excludeKeywords!.push(item);
+            }
+            this.aiFilteringPrompt = _data["aiFilteringPrompt"];
+            this.scoreThreshold = _data["scoreThreshold"];
+            this.isActive = _data["isActive"];
+            this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : <any>undefined;
+            this.updatedAt = _data["updatedAt"] ? new Date(_data["updatedAt"].toString()) : <any>undefined;
+        }
+    }
+
+    static fromJS(data: any): GetJobAlertConfigurationResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new GetJobAlertConfigurationResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["name"] = this.name;
+        data["description"] = this.description;
+        if (Array.isArray(this.providerIds)) {
+            data["providerIds"] = [];
+            for (let item of this.providerIds)
+                data["providerIds"].push(item);
+        }
+        if (Array.isArray(this.includeKeywords)) {
+            data["includeKeywords"] = [];
+            for (let item of this.includeKeywords)
+                data["includeKeywords"].push(item);
+        }
+        if (Array.isArray(this.excludeKeywords)) {
+            data["excludeKeywords"] = [];
+            for (let item of this.excludeKeywords)
+                data["excludeKeywords"].push(item);
+        }
+        data["aiFilteringPrompt"] = this.aiFilteringPrompt;
+        data["scoreThreshold"] = this.scoreThreshold;
+        data["isActive"] = this.isActive;
+        data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : <any>undefined;
+        data["updatedAt"] = this.updatedAt ? this.updatedAt.toISOString() : <any>undefined;
+        return data;
+    }
+}
+
+export interface IGetJobAlertConfigurationResponse {
+    id?: string;
+    name?: string;
+    description?: string | undefined;
+    providerIds?: string[];
+    includeKeywords?: string[];
+    excludeKeywords?: string[];
+    aiFilteringPrompt?: string | undefined;
+    scoreThreshold?: number;
+    isActive?: boolean;
+    createdAt?: Date;
+    updatedAt?: Date;
+}
+
 export class GetAllJobAlertConfigurationsResponse implements IGetAllJobAlertConfigurationsResponse {
     configurations?: JobAlertConfigurationDto[];
 
@@ -9218,6 +9414,190 @@ export interface IJobAlertProviderDto {
     description?: string | undefined;
     url?: string;
     fetchType?: string;
+}
+
+export class UpdateJobAlertConfigurationResponse implements IUpdateJobAlertConfigurationResponse {
+    id?: string;
+    name?: string;
+    description?: string | undefined;
+    providerIds?: string[];
+    includeKeywords?: string[];
+    excludeKeywords?: string[];
+    aiFilteringPrompt?: string | undefined;
+    scoreThreshold?: number;
+    isActive?: boolean;
+    updatedAt?: Date;
+
+    constructor(data?: IUpdateJobAlertConfigurationResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.name = _data["name"];
+            this.description = _data["description"];
+            if (Array.isArray(_data["providerIds"])) {
+                this.providerIds = [] as any;
+                for (let item of _data["providerIds"])
+                    this.providerIds!.push(item);
+            }
+            if (Array.isArray(_data["includeKeywords"])) {
+                this.includeKeywords = [] as any;
+                for (let item of _data["includeKeywords"])
+                    this.includeKeywords!.push(item);
+            }
+            if (Array.isArray(_data["excludeKeywords"])) {
+                this.excludeKeywords = [] as any;
+                for (let item of _data["excludeKeywords"])
+                    this.excludeKeywords!.push(item);
+            }
+            this.aiFilteringPrompt = _data["aiFilteringPrompt"];
+            this.scoreThreshold = _data["scoreThreshold"];
+            this.isActive = _data["isActive"];
+            this.updatedAt = _data["updatedAt"] ? new Date(_data["updatedAt"].toString()) : <any>undefined;
+        }
+    }
+
+    static fromJS(data: any): UpdateJobAlertConfigurationResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new UpdateJobAlertConfigurationResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["name"] = this.name;
+        data["description"] = this.description;
+        if (Array.isArray(this.providerIds)) {
+            data["providerIds"] = [];
+            for (let item of this.providerIds)
+                data["providerIds"].push(item);
+        }
+        if (Array.isArray(this.includeKeywords)) {
+            data["includeKeywords"] = [];
+            for (let item of this.includeKeywords)
+                data["includeKeywords"].push(item);
+        }
+        if (Array.isArray(this.excludeKeywords)) {
+            data["excludeKeywords"] = [];
+            for (let item of this.excludeKeywords)
+                data["excludeKeywords"].push(item);
+        }
+        data["aiFilteringPrompt"] = this.aiFilteringPrompt;
+        data["scoreThreshold"] = this.scoreThreshold;
+        data["isActive"] = this.isActive;
+        data["updatedAt"] = this.updatedAt ? this.updatedAt.toISOString() : <any>undefined;
+        return data;
+    }
+}
+
+export interface IUpdateJobAlertConfigurationResponse {
+    id?: string;
+    name?: string;
+    description?: string | undefined;
+    providerIds?: string[];
+    includeKeywords?: string[];
+    excludeKeywords?: string[];
+    aiFilteringPrompt?: string | undefined;
+    scoreThreshold?: number;
+    isActive?: boolean;
+    updatedAt?: Date;
+}
+
+export class UpdateJobAlertConfigurationRequest implements IUpdateJobAlertConfigurationRequest {
+    name?: string;
+    description?: string | undefined;
+    providerIds?: string[];
+    includeKeywords?: string[];
+    excludeKeywords?: string[];
+    aiFilteringPrompt?: string | undefined;
+    scoreThreshold?: number;
+    isActive?: boolean;
+
+    constructor(data?: IUpdateJobAlertConfigurationRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.name = _data["name"];
+            this.description = _data["description"];
+            if (Array.isArray(_data["providerIds"])) {
+                this.providerIds = [] as any;
+                for (let item of _data["providerIds"])
+                    this.providerIds!.push(item);
+            }
+            if (Array.isArray(_data["includeKeywords"])) {
+                this.includeKeywords = [] as any;
+                for (let item of _data["includeKeywords"])
+                    this.includeKeywords!.push(item);
+            }
+            if (Array.isArray(_data["excludeKeywords"])) {
+                this.excludeKeywords = [] as any;
+                for (let item of _data["excludeKeywords"])
+                    this.excludeKeywords!.push(item);
+            }
+            this.aiFilteringPrompt = _data["aiFilteringPrompt"];
+            this.scoreThreshold = _data["scoreThreshold"];
+            this.isActive = _data["isActive"];
+        }
+    }
+
+    static fromJS(data: any): UpdateJobAlertConfigurationRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new UpdateJobAlertConfigurationRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["name"] = this.name;
+        data["description"] = this.description;
+        if (Array.isArray(this.providerIds)) {
+            data["providerIds"] = [];
+            for (let item of this.providerIds)
+                data["providerIds"].push(item);
+        }
+        if (Array.isArray(this.includeKeywords)) {
+            data["includeKeywords"] = [];
+            for (let item of this.includeKeywords)
+                data["includeKeywords"].push(item);
+        }
+        if (Array.isArray(this.excludeKeywords)) {
+            data["excludeKeywords"] = [];
+            for (let item of this.excludeKeywords)
+                data["excludeKeywords"].push(item);
+        }
+        data["aiFilteringPrompt"] = this.aiFilteringPrompt;
+        data["scoreThreshold"] = this.scoreThreshold;
+        data["isActive"] = this.isActive;
+        return data;
+    }
+}
+
+export interface IUpdateJobAlertConfigurationRequest {
+    name?: string;
+    description?: string | undefined;
+    providerIds?: string[];
+    includeKeywords?: string[];
+    excludeKeywords?: string[];
+    aiFilteringPrompt?: string | undefined;
+    scoreThreshold?: number;
+    isActive?: boolean;
 }
 
 export class TestJobAlertFilteringResponse implements ITestJobAlertFilteringResponse {
