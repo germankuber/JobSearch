@@ -11,6 +11,7 @@ public static class Endpoint
             JobOfferStatus? status,
             int? minScore,
             int? maxScore,
+            string? titleFilter,
             int page,
             int pageSize,
             IDispatcher dispatcher) =>
@@ -19,6 +20,7 @@ public static class Endpoint
                 status,
                 minScore,
                 maxScore,
+                titleFilter,
                 page > 0 ? page : 1,
                 pageSize > 0 ? pageSize : 20)))
             .WithName(nameof(JobOffersEndpointNames.GetAllJobOffers))

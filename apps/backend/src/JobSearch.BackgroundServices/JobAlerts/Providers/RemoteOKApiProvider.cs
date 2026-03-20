@@ -1,15 +1,17 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using JobSearch.Data.Models;
 using JobSearch.Infrastructure.Logging;
+using Microsoft.Playwright;
 
 namespace JobSearch.BackgroundServices.JobAlerts.Providers;
 
-public class RemoteOKApiProvider(
-    HttpClient httpClient,
+public partial class RemoteOKApiProvider(
     IStructuredLogger<RemoteOKApiProvider> logger) : IJobFetchProvider
 {
     private const string ModuleName = "job_alerts.remoteok";
+    private const int CloudflareWaitMs = 5000;
 
     public JobAlertProviderType ProviderType => JobAlertProviderType.RemoteOKApi;
 
@@ -19,21 +21,24 @@ public class RemoteOKApiProvider(
         {
             logger.LogInformationEvent(ModuleName, "fetch_started", ("Url", url));
 
-            // RemoteOK requires a User-Agent header
-            httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (compatible; JobSearchBot/1.0)");
+            var jsonContent = await FetchWithPlaywrightAsync(url);
 
-            var response = await httpClient.GetStringAsync(url, cancellationToken);
+            if (string.IsNullOrWhiteSpace(jsonContent))
+            {
+                logger.LogWarningEvent(ModuleName, "empty_response", ("Url", url));
+                return [];
+            }
 
             var options = new JsonSerializerOptions
             {
                 PropertyNameCaseInsensitive = true
             };
 
-            var apiResponse = JsonSerializer.Deserialize<List<RemoteOKJob>>(response, options);
+            var apiResponse = JsonSerializer.Deserialize<List<RemoteOKJob>>(jsonContent, options);
 
             if (apiResponse == null || apiResponse.Count == 0)
             {
-                logger.LogWarningEvent(ModuleName, "empty_response", ("Url", url));
+                logger.LogWarningEvent(ModuleName, "empty_jobs", ("Url", url));
                 return [];
             }
 
@@ -56,6 +61,87 @@ public class RemoteOKApiProvider(
             return [];
         }
     }
+
+    private async Task<string> FetchWithPlaywrightAsync(string url)
+    {
+        using var playwright = await Playwright.CreateAsync();
+        await using var browser = await playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions
+        {
+            Headless = true
+        });
+
+        var context = await browser.NewContextAsync(new BrowserNewContextOptions
+        {
+            UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+        });
+
+        var page = await context.NewPageAsync();
+
+        try
+        {
+            await page.GotoAsync(url, new PageGotoOptions
+            {
+                WaitUntil = WaitUntilState.NetworkIdle,
+                Timeout = 30000
+            });
+
+            // Wait for Cloudflare challenge to complete
+            await page.WaitForTimeoutAsync(CloudflareWaitMs);
+
+            var content = await page.ContentAsync();
+
+            // Check if we got blocked by Cloudflare
+            if (content.Contains("Just a moment") || content.Contains("Checking your browser"))
+            {
+                logger.LogWarningEvent(ModuleName, "cloudflare_detected", ("Url", url));
+                await page.WaitForTimeoutAsync(CloudflareWaitMs * 2);
+                content = await page.ContentAsync();
+            }
+
+            return ExtractJsonContent(content);
+        }
+        finally
+        {
+            await page.CloseAsync();
+            await context.CloseAsync();
+        }
+    }
+
+    private static string ExtractJsonContent(string content)
+    {
+        // If it's already pure JSON array, return as is
+        var trimmed = content.Trim();
+        if (trimmed.StartsWith("["))
+        {
+            return trimmed;
+        }
+
+        // Try to extract JSON from pre tags (browsers wrap JSON in HTML)
+        var preMatch = PreTagRegex().Match(content);
+        if (preMatch.Success)
+        {
+            var jsonContent = System.Net.WebUtility.HtmlDecode(preMatch.Groups[1].Value);
+            if (jsonContent.TrimStart().StartsWith("["))
+            {
+                return jsonContent;
+            }
+        }
+
+        // Try to find JSON array in body
+        var jsonMatch = JsonArrayRegex().Match(content);
+        if (jsonMatch.Success)
+        {
+            return jsonMatch.Value;
+        }
+
+        return content;
+    }
+
+    [GeneratedRegex(@"<pre[^>]*>(.*?)</pre>", RegexOptions.Singleline)]
+    private static partial Regex PreTagRegex();
+
+    [GeneratedRegex(@"\[.*\]", RegexOptions.Singleline)]
+    private static partial Regex JsonArrayRegex();
 
     private static RawJobOffer ParseJob(RemoteOKJob job)
     {

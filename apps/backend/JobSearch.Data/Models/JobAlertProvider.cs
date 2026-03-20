@@ -36,4 +36,6 @@ public static class JobAlertProviderIds
     public static readonly Guid CryptoJobsListRss = new("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
     public static readonly Guid WeWorkRemotelyRss = new("cccccccc-cccc-cccc-cccc-cccccccccccc");
     public static readonly Guid RemoteOKApi = new("dddddddd-dddd-dddd-dddd-dddddddddddd");
+    public static readonly Guid RemotiveApi = new("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee");
+    public static readonly Guid HireWeb3Rss = new("ffffffff-ffff-ffff-ffff-ffffffffffff");
 }

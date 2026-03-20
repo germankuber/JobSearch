@@ -8,5 +8,6 @@ public record GetAllJobOffersQuery(
     JobOfferStatus? Status,
     int? MinScore,
     int? MaxScore,
+    string? TitleFilter,
     int Page = 1,
     int PageSize = 20) : IRequest<IResult>;

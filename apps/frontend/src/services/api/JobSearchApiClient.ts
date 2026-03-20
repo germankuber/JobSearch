@@ -98,7 +98,7 @@ export interface IJobSearchApiClient {
 
     testJobAlertFiltering(command: TestJobAlertFilteringCommand): Promise<TestJobAlertFilteringResponse>;
 
-    getAllJobOffers(page: number, pageSize: number, configurationId?: string | null | undefined, status?: JobOfferStatus | null | undefined, minScore?: number | null | undefined, maxScore?: number | null | undefined): Promise<GetAllJobOffersResponse>;
+    getAllJobOffers(page: number, pageSize: number, configurationId?: string | null | undefined, status?: JobOfferStatus | null | undefined, minScore?: number | null | undefined, maxScore?: number | null | undefined, titleFilter?: string | null | undefined): Promise<GetAllJobOffersResponse>;
 
     getPendingFormQuestions(): Promise<GetPendingFormQuestionsResponse>;
 
@@ -2064,7 +2064,7 @@ export class JobSearchApiClient implements IJobSearchApiClient {
         return Promise.resolve<TestJobAlertFilteringResponse>(null as any);
     }
 
-    getAllJobOffers(page: number, pageSize: number, configurationId?: string | null | undefined, status?: JobOfferStatus | null | undefined, minScore?: number | null | undefined, maxScore?: number | null | undefined, signal?: AbortSignal): Promise<GetAllJobOffersResponse> {
+    getAllJobOffers(page: number, pageSize: number, configurationId?: string | null | undefined, status?: JobOfferStatus | null | undefined, minScore?: number | null | undefined, maxScore?: number | null | undefined, titleFilter?: string | null | undefined, signal?: AbortSignal): Promise<GetAllJobOffersResponse> {
         let url_ = this.baseUrl + "/api/job-offers?";
         if (page === undefined || page === null)
             throw new Error("The parameter 'page' must be defined and cannot be null.");
@@ -2082,6 +2082,8 @@ export class JobSearchApiClient implements IJobSearchApiClient {
             url_ += "minScore=" + encodeURIComponent("" + minScore) + "&";
         if (maxScore !== undefined && maxScore !== null)
             url_ += "maxScore=" + encodeURIComponent("" + maxScore) + "&";
+        if (titleFilter !== undefined && titleFilter !== null)
+            url_ += "titleFilter=" + encodeURIComponent("" + titleFilter) + "&";
         url_ = url_.replace(/[?&]$/, "");
 
         let options_: RequestInit = {

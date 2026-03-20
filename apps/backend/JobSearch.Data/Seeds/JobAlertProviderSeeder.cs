@@ -44,6 +44,24 @@ public class JobAlertProviderSeeder : IDbSeeder
                 Url = "https://remoteok.com/api",
                 FetchType = JobAlertFetchType.Api,
                 CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+            },
+            new()
+            {
+                Id = JobAlertProviderIds.RemotiveApi,
+                Name = JobAlertProviderType.RemotiveApi,
+                Description = "Remotive JSON API for remote software development jobs",
+                Url = "https://remotive.com/api/remote-jobs?category=software-dev",
+                FetchType = JobAlertFetchType.Api,
+                CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+            },
+            new()
+            {
+                Id = JobAlertProviderIds.HireWeb3Rss,
+                Name = JobAlertProviderType.HireWeb3Rss,
+                Description = "HireWeb3 RSS feed for crypto, web3 and blockchain job listings",
+                Url = "https://hireweb3.io/job/rss",
+                FetchType = JobAlertFetchType.Rss,
+                CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc)
             }
         };
 

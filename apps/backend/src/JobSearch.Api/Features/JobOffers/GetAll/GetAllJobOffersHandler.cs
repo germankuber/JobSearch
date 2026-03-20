@@ -36,6 +36,11 @@ public class GetAllJobOffersHandler(ApplicationDbContext dbContext)
             query = query.Where(j => j.ScorePercentage <= request.MaxScore.Value);
         }
 
+        if (!string.IsNullOrWhiteSpace(request.TitleFilter))
+        {
+            query = query.Where(j => j.Title.ToLower().Contains(request.TitleFilter.ToLower()));
+        }
+
         // Get total count for pagination
         var totalCount = await query.CountAsync(cancellationToken);
 

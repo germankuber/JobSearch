@@ -9,13 +9,15 @@ public static class DependencyInjection
     public static IServiceCollection AddBackgroundServices(this IServiceCollection services)
     {
         // Register job fetch providers
-        // RemoteYeahRss and CryptoJobsListRss use Playwright (no HttpClient needed)
-        services.AddHttpClient<WeWorkRemotelyRssProvider>();
-        services.AddHttpClient<RemoteOKApiProvider>();
+        // Playwright-based providers (Cloudflare bypass): RemoteYeahRss, CryptoJobsListRss, WeWorkRemotelyRss, RemoteOKApi, RemotiveApi
+        // HttpClient-based providers: HireWeb3Rss (Vercel, no Cloudflare)
+        services.AddHttpClient<HireWeb3RssProvider>();
         services.AddScoped<IJobFetchProvider, RemoteYeahRssProvider>();
         services.AddScoped<IJobFetchProvider, CryptoJobsListRssProvider>();
         services.AddScoped<IJobFetchProvider, WeWorkRemotelyRssProvider>();
         services.AddScoped<IJobFetchProvider, RemoteOKApiProvider>();
+        services.AddScoped<IJobFetchProvider, RemotiveApiProvider>();
+        services.AddScoped<IJobFetchProvider, HireWeb3RssProvider>();
         services.AddScoped<IJobFetchProviderFactory, JobFetchProviderFactory>();
 
         // Register background services
