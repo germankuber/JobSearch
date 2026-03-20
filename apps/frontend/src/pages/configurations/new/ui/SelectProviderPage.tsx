@@ -24,9 +24,9 @@ export function SelectProviderPage() {
     const fetchProviders = async () => {
       try {
         const response = await apiClient.getAllProviders();
-        // Filter out LinkedInFeed - it has its own section in Feeds
+        // Filter out feed providers - they have their own section in Feeds
         const jobApplicationProviders = (response.providers || []).filter(
-          (p) => p.name !== ProviderType.LinkedInFeed
+          (p) => p.name !== ProviderType.LinkedInFeed && p.name !== ProviderType.TwitterFeed
         );
         setProviders(jobApplicationProviders);
       } catch (err) {

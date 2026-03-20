@@ -1,18 +1,13 @@
 using JobSearch.Api.Extensions;
 using JobSearch.Api.Interfaces;
-using JobSearch.Data;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.SemanticKernel;
-using Microsoft.SemanticKernel.Connectors.OpenAI;
+using JobSearch.Api.Services.AI.Providers;
 
 namespace JobSearch.Api.Services.AI;
 
 public class LinkedInFeedAiService(
-    ApplicationDbContext dbContext,
+    IAiCompletionProviderFactory providerFactory,
     IStructuredLogger<LinkedInFeedAiService> logger) : ILinkedInFeedAiService
 {
-    private const string FilteringModelId = "gpt-4o-mini";
-    private const string CommentModelId = "gpt-4.1";
     private const string ModuleName = "LinkedInFeedAi";
 
     public async Task<int> EvaluatePostRelevanceAsync(
@@ -20,23 +15,20 @@ public class LinkedInFeedAiService(
         string instructions,
         CancellationToken cancellationToken = default)
     {
-        // Sanitize input text to prevent JSON serialization issues
         var sanitizedPostText = postText.SanitizeForAi() ?? string.Empty;
 
         logger.LogInformationEvent(ModuleName, "EvaluateRelevance_Started",
             ("PostTextLength", sanitizedPostText.Length),
             ("InstructionsLength", instructions?.Length ?? 0));
 
-        var kernel = await CreateKernelAsync(FilteringModelId, cancellationToken);
-
-        var prompt = """
+        var prompt = $"""
             You are an expert content evaluator. Your task is to assess how relevant a LinkedIn post is based on specific criteria.
 
             ## Evaluation Instructions
-            {{$instructions}}
+            {instructions}
 
             ## LinkedIn Post Content
-            {{$postText}}
+            {sanitizedPostText}
 
             ## Your Task
             Evaluate how well this post matches the criteria in the instructions.
@@ -56,22 +48,17 @@ public class LinkedInFeedAiService(
             DO NOT include any text, explanation, or formatting. ONLY output the number.
             """;
 
-        var executionSettings = new OpenAIPromptExecutionSettings
+        var provider = providerFactory.GetProvider();
+        var options = new CompletionOptions
         {
+            Model = providerFactory.GetFilteringModel(),
             Temperature = 0,
             MaxTokens = 10
         };
 
-        var function = kernel.CreateFunctionFromPrompt(prompt);
-        var result = await kernel.InvokeAsync(function, new KernelArguments(executionSettings)
-        {
-            ["instructions"] = instructions,
-            ["postText"] = sanitizedPostText
-        }, cancellationToken);
+        var resultText = await provider.GetCompletionAsync(prompt, options, cancellationToken);
 
-        var resultText = result.GetValue<string>()?.Trim() ?? "0";
-
-        if (!int.TryParse(resultText, out var percentage))
+        if (!int.TryParse(resultText.Trim(), out var percentage))
         {
             logger.LogWarningEvent(ModuleName, "EvaluateRelevance_ParseError",
                 ("RawResult", resultText));
@@ -102,7 +89,6 @@ public class LinkedInFeedAiService(
             return new MultiFilterResult(null, null, null, null, null);
         }
 
-        // Sanitize input text to prevent JSON serialization issues
         var sanitizedPostText = postText.SanitizeForAi() ?? string.Empty;
 
         logger.LogInformationEvent(ModuleName, "MultiFilter_Started",
@@ -113,9 +99,6 @@ public class LinkedInFeedAiService(
             ("HasShare", !string.IsNullOrWhiteSpace(request.ShareInstructions)),
             ("HasShareWithComment", !string.IsNullOrWhiteSpace(request.ShareWithCommentInstructions)));
 
-        var kernel = await CreateKernelAsync(FilteringModelId, cancellationToken);
-
-        // Build the prompt with only the provided instructions
         var criteriaList = new List<string>();
         var expectedKeys = new List<string>();
 
@@ -153,49 +136,43 @@ public class LinkedInFeedAiService(
         var keysText = string.Join(", ", expectedKeys.Select(k => $"\"{k}\""));
         var exampleJson = "{" + string.Join(", ", expectedKeys.Select(k => $"\"{k}\": 50")) + "}";
 
-        var prompt = $$$"""
-            You are evaluating a LinkedIn post against {{{criteriaList.Count}}} criteria. You MUST return a score for EACH one.
+        var prompt = $"""
+            You are evaluating a LinkedIn post against {criteriaList.Count} criteria. You MUST return a score for EACH one.
 
             ## Post Content
-            {{$postText}}
+            {sanitizedPostText}
 
-            ## Criteria to Evaluate ({{{criteriaList.Count}}} total - you must score ALL of them)
-            {{$instructions}}
+            ## Criteria to Evaluate ({criteriaList.Count} total - you must score ALL of them)
+            {instructionsText}
 
             ## Required Output
-            Return a JSON object with EXACTLY these {{{criteriaList.Count}}} keys: {{{keysText}}}
+            Return a JSON object with EXACTLY these {criteriaList.Count} keys: {keysText}
             Each value must be a number from 0 to 100.
 
-            Expected format: {{{exampleJson}}}
+            Expected format: {exampleJson}
 
-            IMPORTANT: You MUST include ALL {{{criteriaList.Count}}} keys. Missing keys is an error.
+            IMPORTANT: You MUST include ALL {criteriaList.Count} keys. Missing keys is an error.
             Output ONLY the JSON, no explanation.
             """;
 
-        var executionSettings = new OpenAIPromptExecutionSettings
+        var provider = providerFactory.GetProvider();
+        var options = new CompletionOptions
         {
+            Model = providerFactory.GetFilteringModel(),
             Temperature = 0,
             MaxTokens = 100
         };
 
-        var function = kernel.CreateFunctionFromPrompt(prompt);
-        var result = await kernel.InvokeAsync(function, new KernelArguments(executionSettings)
-        {
-            ["instructions"] = instructionsText,
-            ["postText"] = sanitizedPostText
-        }, cancellationToken);
-
-        var resultText = result.GetValue<string>()?.Trim() ?? "{}";
+        var resultText = await provider.GetCompletionAsync(prompt, options, cancellationToken);
 
         logger.LogInformationEvent(ModuleName, "MultiFilter_RawResult",
             ("RawResult", resultText.Length > 200 ? resultText[..200] : resultText));
 
-        // Parse the JSON result
         int? generalScore = null, likeScore = null, commentScore = null, shareScore = null, shareWithCommentScore = null;
 
         try
         {
-            var json = System.Text.Json.JsonDocument.Parse(resultText);
+            var json = System.Text.Json.JsonDocument.Parse(resultText.Trim());
             var root = json.RootElement;
 
             if (root.TryGetProperty("general", out var gen) && gen.TryGetInt32(out var g))
@@ -235,49 +212,49 @@ public class LinkedInFeedAiService(
         string instructions,
         CancellationToken cancellationToken = default)
     {
-        // Sanitize input text to prevent JSON serialization issues
         var sanitizedPostText = postText.SanitizeForAi() ?? string.Empty;
+        var model = providerFactory.GetGenerationModel();
 
         logger.LogInformationEvent(ModuleName, "GenerateComment_Started",
             ("PostTextLength", sanitizedPostText.Length),
             ("InstructionsLength", instructions?.Length ?? 0),
-            ("Model", CommentModelId));
+            ("Model", model));
 
         try
         {
-            var kernel = await CreateKernelAsync(CommentModelId, cancellationToken);
+            var prompt = $"""
+                You are a real LinkedIn user commenting on posts in your feed.
 
-            var prompt = """
-                            You are a real LinkedIn user commenting on posts in your feed.
+                ## Your voice
+                {instructions}
 
-                            ## Your voice
-                            {{$instructions}}
+                ## The post
+                {sanitizedPostText}
 
-                            ## The post
-                            {{$postText}}
+                ## How to comment
+                Write exactly as a human would — imperfect, direct, specific.
+                Pick ONE of these approaches (vary based on the post):
+                - Share a short personal take or experience
+                - Respectfully push back or add nuance
+                - Ask a genuine question you actually want answered
+                - Highlight one specific detail that struck you
 
-                            ## How to comment
-                            Write exactly as a human would — imperfect, direct, specific.
-                            Pick ONE of these approaches (vary based on the post):
-                            - Share a short personal take or experience
-                            - Respectfully push back or add nuance
-                            - Ask a genuine question you actually want answered
-                            - Highlight one specific detail that struck you
+                Avoid: generic openers, summarizing the post back, sounding like a LinkedIn influencer,
+                ending with hollow questions like "What do you think?", using em dashes.
 
-                            Avoid: generic openers, summarizing the post back, sounding like a LinkedIn influencer,
-                            ending with hollow questions like "What do you think?", using em dashes.
+                Output only the comment. No quotes, no labels.
+                """;
 
-                            Output only the comment. No quotes, no labels.
-                        """;
-
-            var function = kernel.CreateFunctionFromPrompt(prompt);
-            var result = await kernel.InvokeAsync(function, new KernelArguments
+            var provider = providerFactory.GetProvider();
+            var options = new CompletionOptions
             {
-                ["instructions"] = instructions,
-                ["postText"] = sanitizedPostText
-            }, cancellationToken);
+                Model = model,
+                Temperature = 0.7,
+                MaxTokens = 500
+            };
 
-            var comment = result.GetValue<string>()?.Trim() ?? string.Empty;
+            var comment = await provider.GetCompletionAsync(prompt, options, cancellationToken);
+            comment = comment.Trim();
 
             var commentPreview = comment.Length > 100 ? comment[..100] + "..." : comment;
 
@@ -291,7 +268,7 @@ public class LinkedInFeedAiService(
         {
             logger.LogErrorEvent(ex, ModuleName, "GenerateComment_Failed",
                 ("Error", ex.Message),
-                ("Model", CommentModelId));
+                ("Model", model));
             throw;
         }
     }
@@ -303,72 +280,70 @@ public class LinkedInFeedAiService(
         string instructions,
         CancellationToken cancellationToken = default)
     {
-        // Sanitize input text to prevent JSON serialization issues
         var sanitizedPostText = postText.SanitizeForAi() ?? string.Empty;
         var sanitizedCommentText = commentText.SanitizeForAi() ?? string.Empty;
+        var model = providerFactory.GetGenerationModel();
 
         logger.LogInformationEvent(ModuleName, "GenerateCommentReply_Started",
             ("PostTextLength", sanitizedPostText.Length),
             ("CommentTextLength", sanitizedCommentText.Length),
             ("CommentAuthor", commentAuthor ?? "unknown"),
             ("InstructionsLength", instructions?.Length ?? 0),
-            ("Model", CommentModelId));
+            ("Model", model));
 
         try
         {
-            var kernel = await CreateKernelAsync(CommentModelId, cancellationToken);
-
             var authorContext = !string.IsNullOrWhiteSpace(commentAuthor)
                 ? $"You are replying to {commentAuthor}'s comment."
                 : "You are replying to another user's comment.";
 
-            var prompt = """
-                            You are a real LinkedIn user replying to a comment on a post in your feed.
-                            Your goal is to create engagement and invite the person to respond back.
+            var prompt = $"""
+                You are a real LinkedIn user replying to a comment on a post in your feed.
+                Your goal is to create engagement and invite the person to respond back.
 
-                            ## Your voice
-                            {{$instructions}}
+                ## Your voice
+                {instructions}
 
-                            ## Context
-                            {{$authorContext}}
+                ## Context
+                {authorContext}
 
-                            ## The original post
-                            {{$postText}}
+                ## The original post
+                {sanitizedPostText}
 
-                            ## The comment you are replying to
-                            {{$commentText}}
+                ## The comment you are replying to
+                {sanitizedCommentText}
 
-                            ## How to reply (IMPORTANT: invite response)
-                            Write exactly as a human would — imperfect, direct, specific.
-                            Your reply MUST invite further conversation. End with something that encourages them to respond.
+                ## How to reply (IMPORTANT: invite response)
+                Write exactly as a human would — imperfect, direct, specific.
+                Your reply MUST invite further conversation. End with something that encourages them to respond.
 
-                            Pick ONE of these approaches:
-                            - Ask a specific, genuine question about something they said
-                            - Share a quick take and ask for their opinion on it
-                            - Respectfully challenge a point and ask them to elaborate
-                            - Connect their comment to your experience and ask if they've seen something similar
+                Pick ONE of these approaches:
+                - Ask a specific, genuine question about something they said
+                - Share a quick take and ask for their opinion on it
+                - Respectfully challenge a point and ask them to elaborate
+                - Connect their comment to your experience and ask if they've seen something similar
 
-                            Good question examples:
-                            - "Have you tried X approach? Curious how that worked for you"
-                            - "That's interesting - what made you think about it that way?"
-                            - "I've seen something similar. Did you also notice X?"
+                Good question examples:
+                - "Have you tried X approach? Curious how that worked for you"
+                - "That's interesting - what made you think about it that way?"
+                - "I've seen something similar. Did you also notice X?"
 
-                            Avoid: generic openers, summarizing what they said, sounding like a LinkedIn influencer,
-                            hollow questions like "What do you think?", "Thoughts?", using em dashes.
+                Avoid: generic openers, summarizing what they said, sounding like a LinkedIn influencer,
+                hollow questions like "What do you think?", "Thoughts?", using em dashes.
 
-                            Output only the reply. No quotes, no labels.
-                        """;
+                Output only the reply. No quotes, no labels.
+                """;
 
-            var function = kernel.CreateFunctionFromPrompt(prompt);
-            var result = await kernel.InvokeAsync(function, new KernelArguments
+            var provider = providerFactory.GetProvider();
+            var options = new CompletionOptions
             {
-                ["instructions"] = instructions,
-                ["postText"] = sanitizedPostText,
-                ["commentText"] = sanitizedCommentText,
-                ["authorContext"] = authorContext
-            }, cancellationToken);
+                Model = model,
+                Temperature = 0.7,
+                MaxTokens = 500
+            };
 
-            var reply = result.GetValue<string>()?.Trim() ?? string.Empty;
+            var reply = await provider.GetCompletionAsync(prompt, options, cancellationToken);
+            reply = reply.Trim();
 
             var replyPreview = reply.Length > 100 ? reply[..100] + "..." : reply;
 
@@ -382,7 +357,7 @@ public class LinkedInFeedAiService(
         {
             logger.LogErrorEvent(ex, ModuleName, "GenerateCommentReply_Failed",
                 ("Error", ex.Message),
-                ("Model", CommentModelId));
+                ("Model", model));
             throw;
         }
     }
@@ -392,52 +367,52 @@ public class LinkedInFeedAiService(
         string instructions,
         CancellationToken cancellationToken = default)
     {
-        // Sanitize input text to prevent JSON serialization issues
         var sanitizedPostText = postText.SanitizeForAi() ?? string.Empty;
+        var model = providerFactory.GetGenerationModel();
 
         logger.LogInformationEvent(ModuleName, "GenerateShareWithComment_Started",
             ("PostTextLength", sanitizedPostText.Length),
             ("InstructionsLength", instructions?.Length ?? 0),
-            ("Model", CommentModelId));
+            ("Model", model));
 
         try
         {
-            var kernel = await CreateKernelAsync(CommentModelId, cancellationToken);
+            var prompt = $"""
+                You are a real LinkedIn user sharing a post with your own thoughts added.
 
-            var prompt = """
-                            You are a real LinkedIn user sharing a post with your own thoughts added.
+                ## Your voice
+                {instructions}
 
-                            ## Your voice
-                            {{$instructions}}
+                ## The post you are sharing
+                {sanitizedPostText}
 
-                            ## The post you are sharing
-                            {{$postText}}
+                ## How to write your thoughts
+                Write exactly as a human would — imperfect, direct, specific.
+                Your thoughts should add value for your network, not just praise the original post.
+                Pick ONE of these approaches (vary based on the post):
+                - Add your own perspective or experience related to the topic
+                - Highlight why this is relevant to your network
+                - Expand on a specific point with additional insight
+                - Respectfully offer a different angle or consideration
 
-                            ## How to write your thoughts
-                            Write exactly as a human would — imperfect, direct, specific.
-                            Your thoughts should add value for your network, not just praise the original post.
-                            Pick ONE of these approaches (vary based on the post):
-                            - Add your own perspective or experience related to the topic
-                            - Highlight why this is relevant to your network
-                            - Expand on a specific point with additional insight
-                            - Respectfully offer a different angle or consideration
+                Avoid: generic praise like "Great post!", summarizing the post back, sounding like a LinkedIn influencer,
+                using hollow phrases like "This resonated with me", using em dashes, being too promotional.
 
-                            Avoid: generic praise like "Great post!", summarizing the post back, sounding like a LinkedIn influencer,
-                            using hollow phrases like "This resonated with me", using em dashes, being too promotional.
+                Keep it concise - 2-4 sentences is ideal for share commentary.
 
-                            Keep it concise - 2-4 sentences is ideal for share commentary.
+                Output only your thoughts for sharing. No quotes, no labels.
+                """;
 
-                            Output only your thoughts for sharing. No quotes, no labels.
-                        """;
-
-            var function = kernel.CreateFunctionFromPrompt(prompt);
-            var result = await kernel.InvokeAsync(function, new KernelArguments
+            var provider = providerFactory.GetProvider();
+            var options = new CompletionOptions
             {
-                ["instructions"] = instructions,
-                ["postText"] = sanitizedPostText
-            }, cancellationToken);
+                Model = model,
+                Temperature = 0.7,
+                MaxTokens = 500
+            };
 
-            var shareComment = result.GetValue<string>()?.Trim() ?? string.Empty;
+            var shareComment = await provider.GetCompletionAsync(prompt, options, cancellationToken);
+            shareComment = shareComment.Trim();
 
             var commentPreview = shareComment.Length > 100 ? shareComment[..100] + "..." : shareComment;
 
@@ -451,25 +426,8 @@ public class LinkedInFeedAiService(
         {
             logger.LogErrorEvent(ex, ModuleName, "GenerateShareWithComment_Failed",
                 ("Error", ex.Message),
-                ("Model", CommentModelId));
+                ("Model", model));
             throw;
         }
-    }
-
-    private async Task<Kernel> CreateKernelAsync(string modelId, CancellationToken cancellationToken)
-    {
-        var globalConfig = await dbContext.GlobalConfigurations
-            .FirstOrDefaultAsync(cancellationToken);
-
-        if (globalConfig?.OpenAiApiKey is null or { Length: 0 })
-        {
-            throw new InvalidOperationException(
-                "OpenAI API key is not configured. Please configure it in Settings.");
-        }
-
-        var builder = Kernel.CreateBuilder();
-        builder.AddOpenAIChatCompletion(modelId, globalConfig.OpenAiApiKey);
-
-        return builder.Build();
     }
 }

@@ -8,6 +8,7 @@ import { LinkedinConfigPage } from "@/pages/configurations/new/linkedin";
 import { LinkedinFeedConfigPage } from "@/pages/configurations/new/linkedin-feed";
 import { RemoteYeahConfigPage } from "@/pages/configurations/new/remoteyeah";
 import { TwitterFeedConfigPage } from "@/pages/configurations/new/twitter-feed";
+import { JobAlertsConfigPage } from "@/pages/configurations/new/job-alerts";
 import { ConfigurationEditRedirect } from "@/pages/configurations/edit";
 import { LinkedinEditPage } from "@/pages/configurations/edit/linkedin";
 import { LinkedinFeedEditPage } from "@/pages/configurations/edit/linkedin-feed";
@@ -30,6 +31,7 @@ import { LinkedInPublishPage } from "@/pages/linkedin-publish";
 import { LinkedInPublishNewPage } from "@/pages/linkedin-publish/new";
 import { LinkedInPublishEditPage } from "@/pages/linkedin-publish/edit";
 import { LinkedInPublishDetailPage } from "@/pages/linkedin-publish/detail";
+import { JobAlertsPage } from "@/pages/job-alerts";
 
 export const router = createBrowserRouter([
   {
@@ -51,6 +53,10 @@ export const router = createBrowserRouter([
       {
         path: "interactions",
         element: <InteractionsPage />,
+      },
+      {
+        path: "job-alerts",
+        element: <JobAlertsPage />,
       },
       {
         path: "configurations",
@@ -75,6 +81,10 @@ export const router = createBrowserRouter([
       {
         path: "configurations/new/twitter-feed",
         element: <TwitterFeedConfigPage />,
+      },
+      {
+        path: "configurations/new/job-alerts",
+        element: <JobAlertsConfigPage />,
       },
       {
         path: "configurations/:configurationId/edit",

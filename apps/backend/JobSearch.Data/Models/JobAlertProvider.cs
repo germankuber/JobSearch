@@ -1,0 +1,36 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace JobSearch.Data.Models;
+
+public class JobAlertProvider
+{
+    public Guid Id { get; set; }
+
+    public JobAlertProviderType Name { get; set; }
+
+    [MaxLength(500)]
+    public string? Description { get; set; }
+
+    [MaxLength(1000)]
+    public required string Url { get; set; }
+
+    public JobAlertFetchType FetchType { get; set; }
+
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    // Navigation properties
+    public List<JobAlertConfigurationProvider> ConfigurationProviders { get; set; } = [];
+}
+
+public enum JobAlertFetchType
+{
+    Rss,
+    Scraping,
+    Api
+}
+
+// Fixed IDs for job alert providers
+public static class JobAlertProviderIds
+{
+    public static readonly Guid RemoteYeahRss = new("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+}

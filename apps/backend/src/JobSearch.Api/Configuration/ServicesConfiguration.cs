@@ -14,10 +14,13 @@ using JobSearch.Api.Services.Linkedin.FieldDetectors;
 using JobSearch.Api.Services.Startup;
 using JobSearch.Api.Services.Storage;
 using JobSearch.Api.Services.AI;
+using JobSearch.Api.Services.AI.Providers;
 using JobSearch.Api.Services.LinkedInPublish;
 using JobSearch.Api.Services.SearchFiltering;
 using JobSearch.Api.Services.TextExtraction;
 using JobSearch.Api.Services.TextProcessing;
+using JobSearch.Api.Services.JobAlerts;
+using JobSearch.Api.Services.JobAlerts.Providers;
 
 namespace JobSearch.Api.Configuration;
 
@@ -105,11 +108,16 @@ public static class ServicesConfiguration
         // Register AI Text Processing Service
         services.AddScoped<ITextProcessingService, SemanticKernelTextProcessingService>();
 
+        // Register AI Completion Providers
+        services.Configure<AiProviderSettings>(configuration.GetSection(AiProviderSettings.SectionName));
+        services.AddScoped<OpenAiCompletionProvider>();
+        services.AddScoped<OllamaCompletionProvider>();
+        services.AddScoped<IAiCompletionProviderFactory, AiCompletionProviderFactory>();
+
         // Register LinkedIn Feed AI Service
         services.AddScoped<ILinkedInFeedAiService, LinkedInFeedAiService>();
 
         // Register Twitter Feed AI Service
-        services.Configure<TwitterAiProviderSettings>(configuration.GetSection(TwitterAiProviderSettings.SectionName));
         services.AddScoped<ITwitterFeedAiService, TwitterFeedAiService>();
 
         // Register HttpClient for external API calls
@@ -126,6 +134,11 @@ public static class ServicesConfiguration
 
         // Register Keyword Extractor Service
         services.AddSingleton<IKeywordExtractor, KeywordExtractor>();
+
+        // Register Job Alerts Services
+        services.AddScoped<IJobFetchProvider, RemoteYeahRssProvider>();
+        services.AddScoped<IJobFetchProviderFactory, JobFetchProviderFactory>();
+        services.AddHostedService<JobAlertBackgroundService>();
 
         return services;
     }

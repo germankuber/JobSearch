@@ -28,6 +28,12 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<TwitterFeedAuthorAction> TwitterFeedAuthorActions { get; set; }
     public DbSet<TwitterActionFilter> TwitterActionFilters { get; set; }
 
+    // Job Alerts
+    public DbSet<JobAlertProvider> JobAlertProviders { get; set; }
+    public DbSet<JobAlertConfiguration> JobAlertConfigurations { get; set; }
+    public DbSet<JobAlertConfigurationProvider> JobAlertConfigurationProviders { get; set; }
+    public DbSet<JobOffer> JobOffers { get; set; }
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);

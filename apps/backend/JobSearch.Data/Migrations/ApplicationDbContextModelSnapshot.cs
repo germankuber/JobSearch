@@ -262,6 +262,191 @@ namespace JobSearch.Data.Migrations
                     b.ToTable("GlobalConfigurations");
                 });
 
+            modelBuilder.Entity("JobSearch.Data.Models.JobAlertConfiguration", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AiFilteringPrompt")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.PrimitiveCollection<string>("ExcludeKeywords")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.PrimitiveCollection<string>("IncludeKeywords")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("ScoreThreshold")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(70);
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("JobAlertConfigurations", (string)null);
+                });
+
+            modelBuilder.Entity("JobSearch.Data.Models.JobAlertConfigurationProvider", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("JobAlertConfigurationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("JobAlertProviderId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("JobAlertProviderId");
+
+                    b.HasIndex("JobAlertConfigurationId", "JobAlertProviderId")
+                        .IsUnique();
+
+                    b.ToTable("JobAlertConfigurationProviders", (string)null);
+                });
+
+            modelBuilder.Entity("JobSearch.Data.Models.JobAlertProvider", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("FetchType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("JobAlertProviders", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "RemoteYeah RSS feed for remote job listings",
+                            FetchType = "Rss",
+                            Name = "RemoteYeahRss",
+                            Url = "https://remoteyeah.com/rss.xml"
+                        });
+                });
+
+            modelBuilder.Entity("JobSearch.Data.Models.JobOffer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AiReasoning")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("FetchedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsMatched")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<bool>("IsProcessed")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<Guid>("JobAlertConfigurationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("JobAlertProviderId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("ProcessedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("RawContent")
+                        .HasColumnType("text");
+
+                    b.Property<int?>("ScorePercentage")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("UrlHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("JobAlertProviderId");
+
+                    b.HasIndex("JobAlertConfigurationId", "IsProcessed");
+
+                    b.HasIndex("JobAlertConfigurationId", "UrlHash")
+                        .IsUnique();
+
+                    b.ToTable("JobOffers", (string)null);
+                });
+
             modelBuilder.Entity("JobSearch.Data.Models.LinkedInFeedAuthorAction", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1129,6 +1314,44 @@ namespace JobSearch.Data.Migrations
                     b.Navigation("Provider");
                 });
 
+            modelBuilder.Entity("JobSearch.Data.Models.JobAlertConfigurationProvider", b =>
+                {
+                    b.HasOne("JobSearch.Data.Models.JobAlertConfiguration", "JobAlertConfiguration")
+                        .WithMany("ConfigurationProviders")
+                        .HasForeignKey("JobAlertConfigurationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("JobSearch.Data.Models.JobAlertProvider", "JobAlertProvider")
+                        .WithMany("ConfigurationProviders")
+                        .HasForeignKey("JobAlertProviderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("JobAlertConfiguration");
+
+                    b.Navigation("JobAlertProvider");
+                });
+
+            modelBuilder.Entity("JobSearch.Data.Models.JobOffer", b =>
+                {
+                    b.HasOne("JobSearch.Data.Models.JobAlertConfiguration", "JobAlertConfiguration")
+                        .WithMany("JobOffers")
+                        .HasForeignKey("JobAlertConfigurationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("JobSearch.Data.Models.JobAlertProvider", "JobAlertProvider")
+                        .WithMany()
+                        .HasForeignKey("JobAlertProviderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("JobAlertConfiguration");
+
+                    b.Navigation("JobAlertProvider");
+                });
+
             modelBuilder.Entity("JobSearch.Data.Models.LinkedInFeedAuthorAction", b =>
                 {
                     b.HasOne("JobSearch.Data.Models.Configuration", "Configuration")
@@ -1276,6 +1499,18 @@ namespace JobSearch.Data.Migrations
             modelBuilder.Entity("JobSearch.Data.Models.FormQuestion", b =>
                 {
                     b.Navigation("AppliedJobQuestions");
+                });
+
+            modelBuilder.Entity("JobSearch.Data.Models.JobAlertConfiguration", b =>
+                {
+                    b.Navigation("ConfigurationProviders");
+
+                    b.Navigation("JobOffers");
+                });
+
+            modelBuilder.Entity("JobSearch.Data.Models.JobAlertProvider", b =>
+                {
+                    b.Navigation("ConfigurationProviders");
                 });
 
             modelBuilder.Entity("JobSearch.Data.Models.LinkedInFeedConfiguration", b =>

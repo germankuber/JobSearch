@@ -4,6 +4,7 @@ using JobSearch.Api.Features.Debug.TestRemoteYeah;
 using JobSearch.Api.Features.FormQuestions;
 using JobSearch.Api.Features.FuzzyMatching.Test;
 using JobSearch.Api.Features.FuzzyMatching.ExtractKeywords;
+using JobSearch.Api.Features.JobAlerts;
 using JobSearch.Api.Features.LinkedinConfigurations;
 using JobSearch.Api.Features.LinkedInFeedConfigurations;
 using JobSearch.Api.Features.TwitterFeedConfigurations;
@@ -30,6 +31,7 @@ public static class FeaturesConfiguration
            .MapLinkedInPublishConfigurationsFeature()
            .MapLinkedInPublishLinksFeature()
            .MapRemoteYeahConfigurationsFeature()
+           .MapJobAlertsFeature()
            .MapFormQuestionsFeature()
            .MapProcessesFeature()
            .MapResumeFeature()
