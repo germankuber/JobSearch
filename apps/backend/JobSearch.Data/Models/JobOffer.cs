@@ -30,14 +30,9 @@ public class JobOffer
     public required string Source { get; set; }
 
     /// <summary>
-    /// Whether the job has been processed by the AI filter.
+    /// Current processing status of the job offer.
     /// </summary>
-    public bool IsProcessed { get; set; }
-
-    /// <summary>
-    /// Whether the job matched the configuration criteria.
-    /// </summary>
-    public bool IsMatched { get; set; }
+    public JobOfferStatus Status { get; set; } = JobOfferStatus.Pending;
 
     /// <summary>
     /// AI score percentage (0-100) if processed.

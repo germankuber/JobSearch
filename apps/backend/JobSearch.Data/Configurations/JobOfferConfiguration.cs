@@ -30,13 +30,11 @@ public class JobOfferConfiguration : IEntityTypeConfiguration<JobOffer>
             .IsRequired()
             .HasMaxLength(100);
 
-        builder.Property(x => x.IsProcessed)
+        builder.Property(x => x.Status)
             .IsRequired()
-            .HasDefaultValue(false);
-
-        builder.Property(x => x.IsMatched)
-            .IsRequired()
-            .HasDefaultValue(false);
+            .HasConversion<string>()
+            .HasMaxLength(50)
+            .HasDefaultValue(JobOfferStatus.Pending);
 
         builder.Property(x => x.ScorePercentage);
 
@@ -68,7 +66,7 @@ public class JobOfferConfiguration : IEntityTypeConfiguration<JobOffer>
         builder.HasIndex(x => new { x.JobAlertConfigurationId, x.UrlHash })
             .IsUnique();
 
-        // Index for querying unprocessed jobs
-        builder.HasIndex(x => new { x.JobAlertConfigurationId, x.IsProcessed });
+        // Index for querying jobs by status
+        builder.HasIndex(x => new { x.JobAlertConfigurationId, x.Status });
     }
 }

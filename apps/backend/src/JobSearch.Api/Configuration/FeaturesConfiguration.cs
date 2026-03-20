@@ -5,6 +5,7 @@ using JobSearch.Api.Features.FormQuestions;
 using JobSearch.Api.Features.FuzzyMatching.Test;
 using JobSearch.Api.Features.FuzzyMatching.ExtractKeywords;
 using JobSearch.Api.Features.JobAlerts;
+using JobSearch.Api.Features.JobOffers.GetAll;
 using JobSearch.Api.Features.LinkedinConfigurations;
 using JobSearch.Api.Features.LinkedInFeedConfigurations;
 using JobSearch.Api.Features.TwitterFeedConfigurations;
@@ -32,6 +33,7 @@ public static class FeaturesConfiguration
            .MapLinkedInPublishLinksFeature()
            .MapRemoteYeahConfigurationsFeature()
            .MapJobAlertsFeature()
+           .MapJobOffersFeature()
            .MapFormQuestionsFeature()
            .MapProcessesFeature()
            .MapResumeFeature()
@@ -52,6 +54,12 @@ public static class FeaturesConfiguration
     {
         app.MapTestAshbyEndpoint();
         app.MapTestRemoteYeahEndpoint();
+        return app;
+    }
+
+    private static IEndpointRouteBuilder MapJobOffersFeature(this IEndpointRouteBuilder app)
+    {
+        app.MapGetAllJobOffersEndpoint();
         return app;
     }
 }

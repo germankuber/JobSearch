@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bell, Plus, Loader2, CheckCircle, Circle, Briefcase, Clock, Filter, Pencil } from "lucide-react";
+import { Bell, Plus, Loader2, CheckCircle, Circle, Briefcase, Clock, Filter, Pencil, Eye } from "lucide-react";
 import { Button } from "@/shared/ui";
 import { apiClient, JobAlertConfigurationDto } from "@/shared/api";
 
@@ -176,7 +176,16 @@ export function JobAlertsPage() {
                   <Button
                     variant="ghost"
                     size="icon"
+                    onClick={() => navigate(`/job-offers?configurationId=${config.id}`)}
+                    title="Ver ofertas"
+                  >
+                    <Eye className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
                     onClick={() => navigate(`/job-alerts/${config.id}/edit`)}
+                    title="Editar"
                   >
                     <Pencil className="h-4 w-4" />
                   </Button>

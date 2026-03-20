@@ -15,6 +15,8 @@ using JobSearch.Api.Services.AI;
 using JobSearch.Api.Services.AI.Providers;
 using JobSearch.Api.Services.LinkedInPublish;
 using JobSearch.Api.Services.SearchFiltering;
+using JobSearch.Api.Services.JobOfferProcessing;
+using JobSearch.Infrastructure.JobOfferProcessing;
 using JobSearch.Api.Services.TextExtraction;
 using JobSearch.Api.Services.TextProcessing;
 using JobSearch.BackgroundServices;
@@ -135,6 +137,9 @@ public static class ServicesConfiguration
 
         // Register Keyword Extractor Service
         services.AddSingleton<IKeywordExtractor, KeywordExtractor>();
+
+        // Register Job Offer Processor (for Hangfire background jobs)
+        services.AddScoped<IJobOfferProcessor, JobOfferProcessor>();
 
         return services;
     }

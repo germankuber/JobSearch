@@ -1,5 +1,7 @@
 using Hangfire;
 using Hangfire.PostgreSql;
+using JobSearch.BackgroundServices;
+using JobSearch.BackgroundServices.JobAlerts;
 
 namespace JobSearch.Api.Configuration;
 
@@ -10,13 +12,31 @@ public static class HangfireConfig
         var connectionString = configuration.GetConnectionString("DefaultConnection")
             ?? throw new InvalidOperationException("ConnectionStrings:DefaultConnection is not configured");
 
+        // Register JobAlerts settings
+        services.Configure<JobAlertsSettings>(configuration.GetSection(JobAlertsSettings.SectionName));
+
         services.AddHangfire(config => config
             .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
             .UseSimpleAssemblyNameTypeSerializer()
             .UseRecommendedSerializerSettings()
             .UsePostgreSqlStorage(options => options.UseNpgsqlConnection(connectionString)));
 
-        services.AddHangfireServer();
+        var jobAlertsSettings = configuration.GetSection(JobAlertsSettings.SectionName).Get<JobAlertsSettings>()
+            ?? new JobAlertsSettings();
+
+        // Default server for general jobs
+        services.AddHangfireServer(options =>
+        {
+            options.Queues = [HangfireQueues.Default];
+        });
+
+        // Dedicated server for job offer processing with configurable workers
+        services.AddHangfireServer(options =>
+        {
+            options.ServerName = "job-offer-processor";
+            options.Queues = [HangfireQueues.JobOfferProcessing];
+            options.WorkerCount = jobAlertsSettings.ProcessingWorkerCount;
+        });
 
         return services;
     }

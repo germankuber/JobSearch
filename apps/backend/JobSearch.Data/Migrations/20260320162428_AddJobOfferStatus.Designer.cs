@@ -13,8 +13,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace JobSearch.Data.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20260320160720_RemoveJobAlertProviderSeedData")]
-    partial class RemoveJobAlertProviderSeedData
+    [Migration("20260320162428_AddJobOfferStatus")]
+    partial class AddJobOfferStatus
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -382,16 +382,6 @@ namespace JobSearch.Data.Migrations
                     b.Property<DateTime>("FetchedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<bool>("IsMatched")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(false);
-
-                    b.Property<bool>("IsProcessed")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(false);
-
                     b.Property<Guid>("JobAlertConfigurationId")
                         .HasColumnType("uuid");
 
@@ -412,6 +402,13 @@ namespace JobSearch.Data.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasDefaultValue("Pending");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(500)
@@ -431,7 +428,7 @@ namespace JobSearch.Data.Migrations
 
                     b.HasIndex("JobAlertProviderId");
 
-                    b.HasIndex("JobAlertConfigurationId", "IsProcessed");
+                    b.HasIndex("JobAlertConfigurationId", "Status");
 
                     b.HasIndex("JobAlertConfigurationId", "UrlHash")
                         .IsUnique();

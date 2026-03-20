@@ -1,6 +1,6 @@
 using JobSearch.Api.Interfaces;
-using JobSearch.Infrastructure.Logging;
 using JobSearch.Data;
+using JobSearch.Data.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace JobSearch.Api.Features.JobAlerts.GetAll;
@@ -25,8 +25,8 @@ public class GetAllJobAlertConfigurationsHandler(ApplicationDbContext dbContext)
                 c.ScoreThreshold,
                 c.ConfigurationProviders.Select(cp => cp.JobAlertProvider.Name.ToString()).ToList(),
                 c.JobOffers.Count,
-                c.JobOffers.Count(j => j.IsMatched),
-                c.JobOffers.Count(j => !j.IsProcessed),
+                c.JobOffers.Count(j => j.Status == JobOfferStatus.Matched),
+                c.JobOffers.Count(j => j.Status == JobOfferStatus.Pending),
                 c.CreatedAt,
                 c.UpdatedAt))
             .ToListAsync(cancellationToken);

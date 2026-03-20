@@ -98,6 +98,8 @@ export interface IJobSearchApiClient {
 
     testJobAlertFiltering(command: TestJobAlertFilteringCommand): Promise<TestJobAlertFilteringResponse>;
 
+    getAllJobOffers(page: number, pageSize: number, configurationId?: string | null | undefined, status?: JobOfferStatus | null | undefined, minScore?: number | null | undefined, maxScore?: number | null | undefined): Promise<GetAllJobOffersResponse>;
+
     getPendingFormQuestions(): Promise<GetPendingFormQuestionsResponse>;
 
     answerFormQuestion(id: string, request: AnswerFormQuestionRequest): Promise<AnswerFormQuestionResponse>;
@@ -2060,6 +2062,57 @@ export class JobSearchApiClient implements IJobSearchApiClient {
             });
         }
         return Promise.resolve<TestJobAlertFilteringResponse>(null as any);
+    }
+
+    getAllJobOffers(page: number, pageSize: number, configurationId?: string | null | undefined, status?: JobOfferStatus | null | undefined, minScore?: number | null | undefined, maxScore?: number | null | undefined, signal?: AbortSignal): Promise<GetAllJobOffersResponse> {
+        let url_ = this.baseUrl + "/api/job-offers?";
+        if (page === undefined || page === null)
+            throw new Error("The parameter 'page' must be defined and cannot be null.");
+        else
+            url_ += "page=" + encodeURIComponent("" + page) + "&";
+        if (pageSize === undefined || pageSize === null)
+            throw new Error("The parameter 'pageSize' must be defined and cannot be null.");
+        else
+            url_ += "pageSize=" + encodeURIComponent("" + pageSize) + "&";
+        if (configurationId !== undefined && configurationId !== null)
+            url_ += "configurationId=" + encodeURIComponent("" + configurationId) + "&";
+        if (status !== undefined && status !== null)
+            url_ += "status=" + encodeURIComponent("" + status) + "&";
+        if (minScore !== undefined && minScore !== null)
+            url_ += "minScore=" + encodeURIComponent("" + minScore) + "&";
+        if (maxScore !== undefined && maxScore !== null)
+            url_ += "maxScore=" + encodeURIComponent("" + maxScore) + "&";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            signal,
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processGetAllJobOffers(_response);
+        });
+    }
+
+    protected processGetAllJobOffers(response: Response): Promise<GetAllJobOffersResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = GetAllJobOffersResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<GetAllJobOffersResponse>(null as any);
     }
 
     getPendingFormQuestions(signal?: AbortSignal): Promise<GetPendingFormQuestionsResponse> {
@@ -9694,6 +9747,162 @@ export interface ITestJobAlertFilteringCommand {
     jobPostingText?: string;
     aiFilteringPrompt?: string;
     threshold?: number;
+}
+
+export class GetAllJobOffersResponse implements IGetAllJobOffersResponse {
+    jobOffers?: JobOfferDto[];
+    totalCount?: number;
+    page?: number;
+    pageSize?: number;
+    totalPages?: number;
+
+    constructor(data?: IGetAllJobOffersResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            if (Array.isArray(_data["jobOffers"])) {
+                this.jobOffers = [] as any;
+                for (let item of _data["jobOffers"])
+                    this.jobOffers!.push(JobOfferDto.fromJS(item));
+            }
+            this.totalCount = _data["totalCount"];
+            this.page = _data["page"];
+            this.pageSize = _data["pageSize"];
+            this.totalPages = _data["totalPages"];
+        }
+    }
+
+    static fromJS(data: any): GetAllJobOffersResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new GetAllJobOffersResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        if (Array.isArray(this.jobOffers)) {
+            data["jobOffers"] = [];
+            for (let item of this.jobOffers)
+                data["jobOffers"].push(item ? item.toJSON() : <any>undefined);
+        }
+        data["totalCount"] = this.totalCount;
+        data["page"] = this.page;
+        data["pageSize"] = this.pageSize;
+        data["totalPages"] = this.totalPages;
+        return data;
+    }
+}
+
+export interface IGetAllJobOffersResponse {
+    jobOffers?: JobOfferDto[];
+    totalCount?: number;
+    page?: number;
+    pageSize?: number;
+    totalPages?: number;
+}
+
+export class JobOfferDto implements IJobOfferDto {
+    id?: string;
+    title?: string;
+    url?: string;
+    rawContent?: string | undefined;
+    source?: string;
+    status?: JobOfferStatus;
+    scorePercentage?: number | undefined;
+    aiReasoning?: string | undefined;
+    fetchedAt?: Date;
+    processedAt?: Date | undefined;
+    configurationId?: string;
+    configurationName?: string;
+    providerId?: string;
+    providerName?: string;
+
+    constructor(data?: IJobOfferDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.title = _data["title"];
+            this.url = _data["url"];
+            this.rawContent = _data["rawContent"];
+            this.source = _data["source"];
+            this.status = _data["status"];
+            this.scorePercentage = _data["scorePercentage"];
+            this.aiReasoning = _data["aiReasoning"];
+            this.fetchedAt = _data["fetchedAt"] ? new Date(_data["fetchedAt"].toString()) : <any>undefined;
+            this.processedAt = _data["processedAt"] ? new Date(_data["processedAt"].toString()) : <any>undefined;
+            this.configurationId = _data["configurationId"];
+            this.configurationName = _data["configurationName"];
+            this.providerId = _data["providerId"];
+            this.providerName = _data["providerName"];
+        }
+    }
+
+    static fromJS(data: any): JobOfferDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new JobOfferDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["title"] = this.title;
+        data["url"] = this.url;
+        data["rawContent"] = this.rawContent;
+        data["source"] = this.source;
+        data["status"] = this.status;
+        data["scorePercentage"] = this.scorePercentage;
+        data["aiReasoning"] = this.aiReasoning;
+        data["fetchedAt"] = this.fetchedAt ? this.fetchedAt.toISOString() : <any>undefined;
+        data["processedAt"] = this.processedAt ? this.processedAt.toISOString() : <any>undefined;
+        data["configurationId"] = this.configurationId;
+        data["configurationName"] = this.configurationName;
+        data["providerId"] = this.providerId;
+        data["providerName"] = this.providerName;
+        return data;
+    }
+}
+
+export interface IJobOfferDto {
+    id?: string;
+    title?: string;
+    url?: string;
+    rawContent?: string | undefined;
+    source?: string;
+    status?: JobOfferStatus;
+    scorePercentage?: number | undefined;
+    aiReasoning?: string | undefined;
+    fetchedAt?: Date;
+    processedAt?: Date | undefined;
+    configurationId?: string;
+    configurationName?: string;
+    providerId?: string;
+    providerName?: string;
+}
+
+export enum JobOfferStatus {
+    Pending = "Pending",
+    Processing = "Processing",
+    Matched = "Matched",
+    Rejected = "Rejected",
+    Failed = "Failed",
 }
 
 export class GetPendingFormQuestionsResponse implements IGetPendingFormQuestionsResponse {
