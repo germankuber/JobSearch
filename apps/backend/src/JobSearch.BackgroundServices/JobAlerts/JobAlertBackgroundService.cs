@@ -75,9 +75,11 @@ public class JobAlertBackgroundService(
         logger.LogInformationEvent(ModuleName, "processing_configurations",
             ("ConfigurationCount", activeConfigurations.Count));
 
+        // Only fetch from RSS and API providers (exclude Scraping - handled by separate service)
         var providersToFetch = activeConfigurations
             .SelectMany(c => c.ConfigurationProviders)
             .Select(cp => cp.JobAlertProvider)
+            .Where(p => p.FetchType != JobAlertFetchType.Scraping)
             .DistinctBy(p => p.Id)
             .ToList();
 

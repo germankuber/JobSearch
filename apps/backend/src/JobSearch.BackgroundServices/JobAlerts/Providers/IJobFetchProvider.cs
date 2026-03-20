@@ -20,3 +20,22 @@ public interface IJobFetchProvider
     /// <returns>List of raw job offers</returns>
     Task<IEnumerable<RawJobOffer>> FetchAsync(string url, CancellationToken cancellationToken = default);
 }
+
+/// <summary>
+/// Interface for scraping-based job fetching providers that support pagination.
+/// These providers fetch multiple pages until jobs exceed the maximum age.
+/// </summary>
+public interface IScrapingJobFetchProvider : IJobFetchProvider
+{
+    /// <summary>
+    /// Fetches job offers with pagination, stopping when jobs are older than maxJobAgeDays.
+    /// </summary>
+    /// <param name="baseUrl">The base URL to fetch from</param>
+    /// <param name="maxJobAgeDays">Stop fetching when jobs are older than this many days</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <returns>List of raw job offers from all pages</returns>
+    Task<IEnumerable<RawJobOffer>> FetchWithPaginationAsync(
+        string baseUrl,
+        int maxJobAgeDays,
+        CancellationToken cancellationToken = default);
+}

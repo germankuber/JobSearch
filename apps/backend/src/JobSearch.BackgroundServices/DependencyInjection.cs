@@ -22,7 +22,10 @@ public static class DependencyInjection
         services.AddScoped<IJobFetchProviderFactory, JobFetchProviderFactory>();
 
         // Register background services
+        // RSS/API providers run frequently (every N minutes)
         services.AddHostedService<JobAlertBackgroundService>();
+        // Scraping providers run less frequently (every N hours) with pagination
+        services.AddHostedService<JobAlertScrapingBackgroundService>();
 
         return services;
     }

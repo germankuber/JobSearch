@@ -1,5 +1,5 @@
 using Azure.Storage.Blobs;
-using JobSearch.Api.Services.Browser;
+using JobSearch.Infrastructure.Browser;
 using JobSearch.Api.Services.Browser.Popups;
 using JobSearch.Api.Services.Events;
 using JobSearch.Api.Services.Executors;

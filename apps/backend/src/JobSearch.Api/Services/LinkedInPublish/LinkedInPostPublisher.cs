@@ -1,5 +1,5 @@
 using JobSearch.Infrastructure.Logging;
-using JobSearch.Api.Services.Browser;
+using JobSearch.Infrastructure.Browser;
 
 namespace JobSearch.Api.Services.LinkedInPublish;
 

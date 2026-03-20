@@ -1,6 +1,6 @@
 using System.Text.Json;
 using JobSearch.Infrastructure.Logging;
-using JobSearch.Api.Services.Browser;
+using JobSearch.Infrastructure.Browser;
 using JobSearch.Data.Models;
 
 namespace JobSearch.Api.Services.Executors.ExternalJobSites;

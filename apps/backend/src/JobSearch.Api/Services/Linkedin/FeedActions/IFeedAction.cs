@@ -1,5 +1,5 @@
 using JobSearch.Api.Services.AI;
-using JobSearch.Api.Services.Browser;
+using JobSearch.Infrastructure.Browser;
 using JobSearch.Data.Models;
 
 namespace JobSearch.Api.Services.Linkedin.FeedActions;

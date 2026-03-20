@@ -1,7 +1,7 @@
 using JobSearch.Api.Extensions;
 using JobSearch.Infrastructure.Logging;
 using JobSearch.Api.Services.AI;
-using JobSearch.Api.Services.Browser;
+using JobSearch.Infrastructure.Browser;
 using JobSearch.Api.Services.Events;
 using JobSearch.Api.Services.Linkedin;
 using JobSearch.Api.Services.Linkedin.FeedActions;

@@ -8,20 +8,24 @@ using Microsoft.Playwright;
 namespace JobSearch.BackgroundServices.JobAlerts.Providers;
 
 public partial class Web3CareerScrapingProvider(
-    IStructuredLogger<Web3CareerScrapingProvider> logger) : IJobFetchProvider
+    IStructuredLogger<Web3CareerScrapingProvider> logger) : IScrapingJobFetchProvider
 {
     private const string ModuleName = "job_alerts.web3career";
     private const int CloudflareWaitMs = 5000;
+    private const int MaxPagesLimit = 50; // Safety limit to prevent infinite loops
 
     public JobAlertProviderType ProviderType => JobAlertProviderType.Web3CareerScraping;
 
+    /// <summary>
+    /// Simple fetch without pagination (for backwards compatibility and tests)
+    /// </summary>
     public async Task<IEnumerable<RawJobOffer>> FetchAsync(string url, CancellationToken cancellationToken = default)
     {
         try
         {
             logger.LogInformationEvent(ModuleName, "fetch_started", ("Url", url));
 
-            var htmlContent = await FetchWithPlaywrightAsync(url);
+            var htmlContent = await FetchPageWithPlaywrightAsync(url);
 
             if (string.IsNullOrWhiteSpace(htmlContent))
             {
@@ -44,7 +48,125 @@ public partial class Web3CareerScrapingProvider(
         }
     }
 
-    private async Task<string> FetchWithPlaywrightAsync(string url)
+    /// <summary>
+    /// Fetches jobs with pagination, stopping when jobs are older than maxJobAgeDays.
+    /// </summary>
+    public async Task<IEnumerable<RawJobOffer>> FetchWithPaginationAsync(
+        string baseUrl,
+        int maxJobAgeDays,
+        CancellationToken cancellationToken = default)
+    {
+        var allJobs = new List<RawJobOffer>();
+        var cutoffDate = DateTime.UtcNow.AddDays(-maxJobAgeDays);
+        var currentPage = 1;
+
+        logger.LogInformationEvent(ModuleName, "pagination_fetch_started",
+            ("BaseUrl", baseUrl),
+            ("MaxJobAgeDays", maxJobAgeDays),
+            ("CutoffDate", cutoffDate.ToString("yyyy-MM-dd")));
+
+        try
+        {
+            using var playwright = await Playwright.CreateAsync();
+            await using var browser = await playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions
+            {
+                Headless = true
+            });
+
+            var context = await browser.NewContextAsync(new BrowserNewContextOptions
+            {
+                UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+            });
+
+            try
+            {
+                while (currentPage <= MaxPagesLimit && !cancellationToken.IsCancellationRequested)
+                {
+                    var pageUrl = currentPage == 1
+                        ? baseUrl
+                        : $"{baseUrl}?page={currentPage}";
+
+                    logger.LogDebugEvent(ModuleName, "fetching_page",
+                        ("Page", currentPage),
+                        ("Url", pageUrl));
+
+                    var page = await context.NewPageAsync();
+                    try
+                    {
+                        var htmlContent = await FetchPageContentAsync(page, pageUrl);
+
+                        if (string.IsNullOrWhiteSpace(htmlContent))
+                        {
+                            logger.LogWarningEvent(ModuleName, "empty_page_response",
+                                ("Page", currentPage));
+                            break;
+                        }
+
+                        var pageJobs = ExtractJobsFromJsonLd(htmlContent);
+
+                        if (pageJobs.Count == 0)
+                        {
+                            logger.LogInformationEvent(ModuleName, "no_jobs_on_page",
+                                ("Page", currentPage));
+                            break;
+                        }
+
+                        // Check if we found jobs older than cutoff
+                        var oldestJobOnPage = pageJobs.MinBy(j => j.PublishedAt);
+                        var newestJobOnPage = pageJobs.MaxBy(j => j.PublishedAt);
+
+                        logger.LogDebugEvent(ModuleName, "page_jobs_info",
+                            ("Page", currentPage),
+                            ("JobCount", pageJobs.Count),
+                            ("OldestJob", oldestJobOnPage?.PublishedAt?.ToString("yyyy-MM-dd") ?? "N/A"),
+                            ("NewestJob", newestJobOnPage?.PublishedAt?.ToString("yyyy-MM-dd") ?? "N/A"));
+
+                        // Add only jobs that are within the age limit
+                        var validJobs = pageJobs.Where(j => j.PublishedAt == null || j.PublishedAt >= cutoffDate).ToList();
+                        allJobs.AddRange(validJobs);
+
+                        // If the oldest job on this page is older than cutoff, we're done
+                        if (oldestJobOnPage?.PublishedAt < cutoffDate)
+                        {
+                            logger.LogInformationEvent(ModuleName, "reached_cutoff_date",
+                                ("Page", currentPage),
+                                ("OldestJobDate", oldestJobOnPage?.PublishedAt?.ToString("yyyy-MM-dd") ?? "N/A"),
+                                ("CutoffDate", cutoffDate.ToString("yyyy-MM-dd")));
+                            break;
+                        }
+
+                        currentPage++;
+                    }
+                    finally
+                    {
+                        await page.CloseAsync();
+                    }
+
+                    // Small delay between pages to be respectful
+                    await Task.Delay(1000, cancellationToken);
+                }
+            }
+            finally
+            {
+                await context.CloseAsync();
+            }
+        }
+        catch (Exception ex)
+        {
+            logger.LogErrorEvent(ex, ModuleName, "pagination_fetch_error",
+                ("BaseUrl", baseUrl),
+                ("CurrentPage", currentPage));
+        }
+
+        logger.LogInformationEvent(ModuleName, "pagination_fetch_completed",
+            ("BaseUrl", baseUrl),
+            ("TotalPages", currentPage),
+            ("TotalJobs", allJobs.Count));
+
+        return allJobs;
+    }
+
+    private async Task<string> FetchPageWithPlaywrightAsync(string url)
     {
         using var playwright = await Playwright.CreateAsync();
         await using var browser = await playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions
@@ -61,32 +183,37 @@ public partial class Web3CareerScrapingProvider(
 
         try
         {
-            await page.GotoAsync(url, new PageGotoOptions
-            {
-                WaitUntil = WaitUntilState.NetworkIdle,
-                Timeout = 30000
-            });
-
-            // Wait for Cloudflare challenge to complete
-            await page.WaitForTimeoutAsync(CloudflareWaitMs);
-
-            var content = await page.ContentAsync();
-
-            // Check if we got blocked by Cloudflare
-            if (content.Contains("Just a moment") || content.Contains("Checking your browser"))
-            {
-                logger.LogWarningEvent(ModuleName, "cloudflare_detected", ("Url", url));
-                await page.WaitForTimeoutAsync(CloudflareWaitMs * 2);
-                content = await page.ContentAsync();
-            }
-
-            return content;
+            return await FetchPageContentAsync(page, url);
         }
         finally
         {
             await page.CloseAsync();
             await context.CloseAsync();
         }
+    }
+
+    private async Task<string> FetchPageContentAsync(IPage page, string url)
+    {
+        await page.GotoAsync(url, new PageGotoOptions
+        {
+            WaitUntil = WaitUntilState.NetworkIdle,
+            Timeout = 30000
+        });
+
+        // Wait for Cloudflare challenge to complete
+        await page.WaitForTimeoutAsync(CloudflareWaitMs);
+
+        var content = await page.ContentAsync();
+
+        // Check if we got blocked by Cloudflare
+        if (content.Contains("Just a moment") || content.Contains("Checking your browser"))
+        {
+            logger.LogWarningEvent(ModuleName, "cloudflare_detected", ("Url", url));
+            await page.WaitForTimeoutAsync(CloudflareWaitMs * 2);
+            content = await page.ContentAsync();
+        }
+
+        return content;
     }
 
     private List<RawJobOffer> ExtractJobsFromJsonLd(string html)

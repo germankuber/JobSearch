@@ -1,6 +1,6 @@
 using System.Web;
 using JobSearch.Infrastructure.Logging;
-using JobSearch.Api.Services.Browser;
+using JobSearch.Infrastructure.Browser;
 using JobSearch.Api.Services.Browser.Popups;
 using JobSearch.Api.Services.Events;
 using JobSearch.Api.Services.JobProcessing;

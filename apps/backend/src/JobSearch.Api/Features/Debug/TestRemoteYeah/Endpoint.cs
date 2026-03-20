@@ -1,4 +1,4 @@
-using JobSearch.Api.Services.Browser;
+using JobSearch.Infrastructure.Browser;
 using JobSearch.Api.Services.Executors.ExternalJobSites;
 using JobSearch.Data;
 using Microsoft.EntityFrameworkCore;

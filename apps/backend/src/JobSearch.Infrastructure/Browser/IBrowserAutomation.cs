@@ -1,4 +1,4 @@
-namespace JobSearch.Api.Services.Browser;
+namespace JobSearch.Infrastructure.Browser;
 
 public interface IBrowserAutomation
 {

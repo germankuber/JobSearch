@@ -1,5 +1,5 @@
 using JobSearch.Infrastructure.Logging;
-using JobSearch.Api.Services.Browser;
+using JobSearch.Infrastructure.Browser;
 using JobSearch.Api.Services.Linkedin.FieldDetectors;
 using JobSearch.Data.Models;
 
