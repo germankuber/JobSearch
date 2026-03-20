@@ -43,5 +43,8 @@ public record CreateLinkedInFeedConfigurationCommand(
     // AI Comment generation
     bool AiCommentEnabled = false,
     string? AiCommentInstructions = null,
+    // AI Share with Comment generation
+    bool AiShareWithCommentEnabled = false,
+    string? AiShareWithCommentInstructions = null,
     // New action filters
     List<ActionFilterDto>? ActionFilters = null) : IRequest<IResult>;

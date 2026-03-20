@@ -43,6 +43,9 @@ public record CreateLinkedInFeedConfigurationResponse(
     // AI Comment generation
     bool AiCommentEnabled,
     string? AiCommentInstructions,
+    // AI Share with Comment generation
+    bool AiShareWithCommentEnabled,
+    string? AiShareWithCommentInstructions,
     // New action filters
     List<ActionFilterDto> ActionFilters,
     DateTime CreatedAt);

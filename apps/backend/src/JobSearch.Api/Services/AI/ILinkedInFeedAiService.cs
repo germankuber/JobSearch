@@ -55,6 +55,19 @@ public interface ILinkedInFeedAiService
         string? commentAuthor,
         string instructions,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Generates thoughts/commentary for sharing a LinkedIn post.
+    /// The generated text will appear as the user's thoughts when sharing the post.
+    /// </summary>
+    /// <param name="postText">The text content of the LinkedIn post being shared</param>
+    /// <param name="instructions">Custom instructions for generating the share commentary</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <returns>Generated share commentary text</returns>
+    Task<string> GenerateShareWithCommentAsync(
+        string postText,
+        string instructions,
+        CancellationToken cancellationToken = default);
 }
 
 /// <summary>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Rss, Plus, Loader2 } from "lucide-react";
+import { Rss, Plus, Loader2, ChevronDown } from "lucide-react";
 import { Button } from "@/shared/ui";
 import { apiClient, ConfigurationDto, ProviderType } from "@/shared/api";
 import { ConfigurationsTable } from "@/pages/configurations/ui/ConfigurationsTable";
@@ -11,6 +11,7 @@ export function FeedsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [executingId, setExecutingId] = useState<string | null>(null);
+  const [showNewMenu, setShowNewMenu] = useState(false);
 
   const handleExecute = async (id: string) => {
     setExecutingId(id);
@@ -34,7 +35,7 @@ export function FeedsPage() {
       try {
         const response = await apiClient.getAllConfigurations();
         const feedConfigs = (response.configurations || []).filter(
-          (config) => config.providerName === ProviderType.LinkedInFeed
+          (config) => config.providerName === ProviderType.LinkedInFeed || config.providerName === ProviderType.TwitterFeed
         );
         setConfigurations(feedConfigs);
       } catch (err) {
@@ -58,14 +59,39 @@ export function FeedsPage() {
           <div>
             <h1 className="text-2xl font-bold">Feeds</h1>
             <p className="text-sm text-muted-foreground">
-              Gestiona tus feeds de LinkedIn
+              Gestiona tus feeds de LinkedIn y Twitter
             </p>
           </div>
         </div>
-        <Button onClick={() => navigate("/configurations/new/linkedin-feed")}>
-          <Plus className="h-4 w-4" />
-          Nuevo Feed
-        </Button>
+        <div className="relative">
+          <Button onClick={() => setShowNewMenu(!showNewMenu)}>
+            <Plus className="h-4 w-4" />
+            Nuevo Feed
+            <ChevronDown className="h-4 w-4 ml-1" />
+          </Button>
+          {showNewMenu && (
+            <div className="absolute right-0 mt-2 w-48 rounded-md border bg-card shadow-lg z-10">
+              <button
+                className="w-full px-4 py-2 text-left hover:bg-accent rounded-t-md"
+                onClick={() => {
+                  navigate("/configurations/new/linkedin-feed");
+                  setShowNewMenu(false);
+                }}
+              >
+                LinkedIn Feed
+              </button>
+              <button
+                className="w-full px-4 py-2 text-left hover:bg-accent rounded-b-md"
+                onClick={() => {
+                  navigate("/configurations/new/twitter-feed");
+                  setShowNewMenu(false);
+                }}
+              >
+                Twitter/X Feed
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
       {loading && (

@@ -387,6 +387,75 @@ public class LinkedInFeedAiService(
         }
     }
 
+    public async Task<string> GenerateShareWithCommentAsync(
+        string postText,
+        string instructions,
+        CancellationToken cancellationToken = default)
+    {
+        // Sanitize input text to prevent JSON serialization issues
+        var sanitizedPostText = postText.SanitizeForAi() ?? string.Empty;
+
+        logger.LogInformationEvent(ModuleName, "GenerateShareWithComment_Started",
+            ("PostTextLength", sanitizedPostText.Length),
+            ("InstructionsLength", instructions?.Length ?? 0),
+            ("Model", CommentModelId));
+
+        try
+        {
+            var kernel = await CreateKernelAsync(CommentModelId, cancellationToken);
+
+            var prompt = """
+                            You are a real LinkedIn user sharing a post with your own thoughts added.
+
+                            ## Your voice
+                            {{$instructions}}
+
+                            ## The post you are sharing
+                            {{$postText}}
+
+                            ## How to write your thoughts
+                            Write exactly as a human would — imperfect, direct, specific.
+                            Your thoughts should add value for your network, not just praise the original post.
+                            Pick ONE of these approaches (vary based on the post):
+                            - Add your own perspective or experience related to the topic
+                            - Highlight why this is relevant to your network
+                            - Expand on a specific point with additional insight
+                            - Respectfully offer a different angle or consideration
+
+                            Avoid: generic praise like "Great post!", summarizing the post back, sounding like a LinkedIn influencer,
+                            using hollow phrases like "This resonated with me", using em dashes, being too promotional.
+
+                            Keep it concise - 2-4 sentences is ideal for share commentary.
+
+                            Output only your thoughts for sharing. No quotes, no labels.
+                        """;
+
+            var function = kernel.CreateFunctionFromPrompt(prompt);
+            var result = await kernel.InvokeAsync(function, new KernelArguments
+            {
+                ["instructions"] = instructions,
+                ["postText"] = sanitizedPostText
+            }, cancellationToken);
+
+            var shareComment = result.GetValue<string>()?.Trim() ?? string.Empty;
+
+            var commentPreview = shareComment.Length > 100 ? shareComment[..100] + "..." : shareComment;
+
+            logger.LogInformationEvent(ModuleName, "GenerateShareWithComment_Completed",
+                ("CommentLength", shareComment.Length),
+                ("CommentPreview", commentPreview));
+
+            return shareComment;
+        }
+        catch (Exception ex)
+        {
+            logger.LogErrorEvent(ex, ModuleName, "GenerateShareWithComment_Failed",
+                ("Error", ex.Message),
+                ("Model", CommentModelId));
+            throw;
+        }
+    }
+
     private async Task<Kernel> CreateKernelAsync(string modelId, CancellationToken cancellationToken)
     {
         var globalConfig = await dbContext.GlobalConfigurations

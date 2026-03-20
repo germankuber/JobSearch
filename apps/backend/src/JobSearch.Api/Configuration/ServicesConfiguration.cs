@@ -86,6 +86,7 @@ public static class ServicesConfiguration
         services.AddScoped<LinkedinConfigurationExecutor>();
         services.AddScoped<LinkedInFeedConfigurationExecutor>();
         services.AddScoped<RemoteYeahConfigurationExecutor>();
+        services.AddScoped<TwitterFeedConfigurationExecutor>();
         services.AddScoped<ApprovedPostsExecutor>();
         services.AddScoped<IConfigurationExecutorFactory, ConfigurationExecutorFactory>();
 
@@ -106,6 +107,10 @@ public static class ServicesConfiguration
 
         // Register LinkedIn Feed AI Service
         services.AddScoped<ILinkedInFeedAiService, LinkedInFeedAiService>();
+
+        // Register Twitter Feed AI Service
+        services.Configure<TwitterAiProviderSettings>(configuration.GetSection(TwitterAiProviderSettings.SectionName));
+        services.AddScoped<ITwitterFeedAiService, TwitterFeedAiService>();
 
         // Register HttpClient for external API calls
         services.AddHttpClient();

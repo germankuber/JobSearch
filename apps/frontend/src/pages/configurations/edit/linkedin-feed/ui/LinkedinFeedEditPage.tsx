@@ -101,6 +101,8 @@ export function LinkedinFeedEditPage() {
           aiFilteringShareWithCommentInstructions: response.aiFilteringShareWithCommentInstructions ?? "",
           aiCommentEnabled: response.aiCommentEnabled ?? false,
           aiCommentInstructions: response.aiCommentInstructions ?? "",
+          aiShareWithCommentEnabled: response.aiShareWithCommentEnabled ?? false,
+          aiShareWithCommentInstructions: response.aiShareWithCommentInstructions ?? "",
           likeMinFilters: extractMinFilters(response.actionFilters, ActionFilterType.Like),
           commentMinFilters: extractMinFilters(response.actionFilters, ActionFilterType.Comment),
           shareMinFilters: extractMinFilters(response.actionFilters, ActionFilterType.Share),
@@ -159,6 +161,8 @@ export function LinkedinFeedEditPage() {
         aiFilteringShareWithCommentInstructions: formData.aiFilteringShareWithCommentInstructions || undefined,
         aiCommentEnabled: formData.aiCommentEnabled,
         aiCommentInstructions: formData.aiCommentInstructions || undefined,
+        aiShareWithCommentEnabled: formData.aiShareWithCommentEnabled,
+        aiShareWithCommentInstructions: formData.aiShareWithCommentInstructions || undefined,
         actionFilters: buildActionFilters(formData),
       });
 

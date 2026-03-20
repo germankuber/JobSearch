@@ -61,6 +61,8 @@ export interface LinkedinFeedConfigFormData {
   aiFilteringShareWithCommentInstructions: string;
   aiCommentEnabled: boolean;
   aiCommentInstructions: string;
+  aiShareWithCommentEnabled: boolean;
+  aiShareWithCommentInstructions: string;
   // New min filters per action
   likeMinFilters: ActionMinFilters;
   commentMinFilters: ActionMinFilters;
@@ -107,6 +109,8 @@ export const defaultFormData: LinkedinFeedConfigFormData = {
   aiFilteringShareWithCommentInstructions: "",
   aiCommentEnabled: false,
   aiCommentInstructions: "",
+  aiShareWithCommentEnabled: false,
+  aiShareWithCommentInstructions: "",
   likeMinFilters: { ...defaultMinFilters },
   commentMinFilters: { ...defaultMinFilters },
   shareMinFilters: { ...defaultMinFilters },
@@ -478,6 +482,20 @@ export function LinkedinFeedConfigForm({
                     filters={formData.commentMinFilters}
                     onChange={(filters) => setFormData((prev) => ({ ...prev, commentMinFilters: filters }))}
                   />
+                  {/* AI Comment Generation */}
+                  <div className="pt-2 border-t space-y-2">
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <Sparkles className="h-3 w-3" />
+                      <span>Generacion con IA</span>
+                    </div>
+                    <textarea
+                      name="aiCommentInstructions"
+                      value={formData.aiCommentInstructions}
+                      onChange={handleChange}
+                      className="w-full rounded-lg border bg-background px-3 py-2 text-sm min-h-[60px]"
+                      placeholder="Ej: Genera un comentario profesional y tecnico. Menciona algo especifico del contenido."
+                    />
+                  </div>
                 </>
               )}
             </div>
@@ -536,6 +554,28 @@ export function LinkedinFeedConfigForm({
                     filters={formData.shareWithCommentMinFilters}
                     onChange={(filters) => setFormData((prev) => ({ ...prev, shareWithCommentMinFilters: filters }))}
                   />
+                  {/* AI Share with Comment Generation */}
+                  <div className="pt-2 border-t space-y-2">
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <Sparkles className="h-3 w-3" />
+                      <span>Generacion de pensamientos con IA</span>
+                    </div>
+                    <Switch
+                      checked={formData.aiShareWithCommentEnabled}
+                      onChange={(checked) => setFormData((prev) => ({ ...prev, aiShareWithCommentEnabled: checked }))}
+                      label="Usar IA"
+                      description="Genera pensamientos automaticamente en lugar de usar plantillas"
+                    />
+                    {formData.aiShareWithCommentEnabled && (
+                      <textarea
+                        name="aiShareWithCommentInstructions"
+                        value={formData.aiShareWithCommentInstructions}
+                        onChange={handleChange}
+                        className="w-full rounded-lg border bg-background px-3 py-2 text-sm min-h-[60px]"
+                        placeholder="Ej: Agrega tu perspectiva sobre el tema. Menciona por que es relevante para tu red."
+                      />
+                    )}
+                  </div>
                 </>
               )}
             </div>
@@ -709,30 +749,7 @@ export function LinkedinFeedConfigForm({
           </div>
         </div>
 
-        {/* 6. Comment Generation - only if commenting enabled */}
-        {formData.commentEnabled && (
-          <div className="rounded-xl border bg-card p-6">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-500/20">
-                <Sparkles className="h-5 w-5 text-emerald-500" />
-              </div>
-              <div>
-                <h2 className="text-lg font-semibold">Generacion de Comentarios</h2>
-                <p className="text-sm text-muted-foreground">Como debe generar la IA los comentarios</p>
-              </div>
-            </div>
-            <textarea
-              name="aiCommentInstructions"
-              value={formData.aiCommentInstructions}
-              onChange={handleChange}
-              className="w-full rounded-lg border bg-background px-3 py-2 text-sm min-h-[80px]"
-              placeholder="Ej: Genera un comentario profesional y tecnico. Menciona algo especifico del contenido. Maximo 2 oraciones."
-              required
-            />
-          </div>
-        )}
-
-        {/* 7. AI Test Section */}
+        {/* 6. AI Test Section */}
         <div className="rounded-xl border bg-card p-6">
           <div className="flex items-center gap-3 mb-4">
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-cyan-500/20">

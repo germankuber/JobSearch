@@ -352,6 +352,12 @@ namespace JobSearch.Data.Migrations
                     b.Property<int>("AiFilteringThreshold")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("AiShareWithCommentEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("AiShareWithCommentInstructions")
+                        .HasColumnType("text");
+
                     b.Property<int>("AuthorInteractionWindowMinutes")
                         .HasColumnType("integer");
 
@@ -689,6 +695,13 @@ namespace JobSearch.Data.Migrations
                             CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "RemoteYeah remote job search provider",
                             Name = "RemoteYeah"
+                        },
+                        new
+                        {
+                            Id = new Guid("44444444-4444-4444-4444-444444444444"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Twitter/X feed navigation and engagement provider",
+                            Name = "TwitterFeed"
                         });
                 });
 
@@ -819,6 +832,232 @@ namespace JobSearch.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("SearchFilters", (string)null);
+                });
+
+            modelBuilder.Entity("JobSearch.Data.Models.TwitterActionFilter", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("ActionType")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("FilterType")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Instructions")
+                        .HasColumnType("text");
+
+                    b.Property<int?>("MinValue")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Threshold")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("TwitterFeedConfigurationId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TwitterFeedConfigurationId");
+
+                    b.ToTable("TwitterActionFilters");
+                });
+
+            modelBuilder.Entity("JobSearch.Data.Models.TwitterFeedAuthorAction", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("ActionType")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("AuthorId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("AuthorUsername")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("ConfigurationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("PerformedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("ProcessId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("TweetId")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("TwitterFeedAuthorActions");
+                });
+
+            modelBuilder.Entity("JobSearch.Data.Models.TwitterFeedConfiguration", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("AiFilteringEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("AiFilteringInstructions")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("AiFilteringLikeEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("AiFilteringLikeInstructions")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("AiFilteringQuoteTweetEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("AiFilteringQuoteTweetInstructions")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("AiFilteringReplyEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("AiFilteringReplyInstructions")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("AiFilteringRetweetEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("AiFilteringRetweetInstructions")
+                        .HasColumnType("text");
+
+                    b.Property<int>("AiFilteringThreshold")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("AiReplyEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("AiReplyInstructions")
+                        .HasColumnType("text");
+
+                    b.Property<int>("AuthorInteractionWindowMinutes")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("ConfigurationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CustomSearchUrl")
+                        .HasColumnType("text");
+
+                    b.PrimitiveCollection<List<string>>("ExcludeKeywords")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.PrimitiveCollection<List<string>>("IncludeKeywords")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.Property<bool>("LikeEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("LikeMode")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("MaxInteractionsPerAuthor")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("MaxLikesPerSession")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("MaxPostsToProcess")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("MaxRepliesPerSession")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("MaxRetweetsPerSession")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("QuoteTweetEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("QuoteTweetMode")
+                        .HasColumnType("integer");
+
+                    b.PrimitiveCollection<List<string>>("QuoteTweetTemplates")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.Property<bool>("ReplyEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("ReplyMode")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("ReplyOnBestResponse")
+                        .HasColumnType("boolean");
+
+                    b.PrimitiveCollection<List<string>>("ReplyTemplates")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.Property<bool>("RetweetEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("RetweetMode")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConfigurationId");
+
+                    b.ToTable("TwitterFeedConfigurations");
+                });
+
+            modelBuilder.Entity("JobSearch.Data.Models.TwitterProcessedPost", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("ActionType")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("ConfigurationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("GeneratedContent")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("ProcessId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("TweetId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("TweetIdHash")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("TweetTextPreview")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("TwitterProcessedPosts");
                 });
 
             modelBuilder.Entity("JobSearch.Data.Models.ActionFilter", b =>
@@ -994,6 +1233,28 @@ namespace JobSearch.Data.Migrations
                     b.Navigation("Configuration");
                 });
 
+            modelBuilder.Entity("JobSearch.Data.Models.TwitterActionFilter", b =>
+                {
+                    b.HasOne("JobSearch.Data.Models.TwitterFeedConfiguration", "TwitterFeedConfiguration")
+                        .WithMany("ActionFilters")
+                        .HasForeignKey("TwitterFeedConfigurationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("TwitterFeedConfiguration");
+                });
+
+            modelBuilder.Entity("JobSearch.Data.Models.TwitterFeedConfiguration", b =>
+                {
+                    b.HasOne("JobSearch.Data.Models.Configuration", "Configuration")
+                        .WithMany()
+                        .HasForeignKey("ConfigurationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Configuration");
+                });
+
             modelBuilder.Entity("JobSearch.Data.Models.AppliedJob", b =>
                 {
                     b.Navigation("AppliedJobQuestions");
@@ -1037,6 +1298,11 @@ namespace JobSearch.Data.Migrations
             modelBuilder.Entity("JobSearch.Data.Models.Provider", b =>
                 {
                     b.Navigation("Configurations");
+                });
+
+            modelBuilder.Entity("JobSearch.Data.Models.TwitterFeedConfiguration", b =>
+                {
+                    b.Navigation("ActionFilters");
                 });
 #pragma warning restore 612, 618
         }

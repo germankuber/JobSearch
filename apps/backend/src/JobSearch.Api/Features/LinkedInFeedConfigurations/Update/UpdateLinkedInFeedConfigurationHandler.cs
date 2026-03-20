@@ -65,6 +65,8 @@ public class UpdateLinkedInFeedConfigurationHandler(ApplicationDbContext dbConte
         feedConfig.AiFilteringShareWithCommentInstructions = request.AiFilteringShareWithCommentInstructions;
         feedConfig.AiCommentEnabled = request.AiCommentEnabled;
         feedConfig.AiCommentInstructions = request.AiCommentInstructions;
+        feedConfig.AiShareWithCommentEnabled = request.AiShareWithCommentEnabled;
+        feedConfig.AiShareWithCommentInstructions = request.AiShareWithCommentInstructions;
 
         // Sync ActionFilters - always sync, even if null (treat as empty list)
         await SyncActionFiltersAsync(feedConfig, request.ActionFilters ?? [], cancellationToken);
@@ -121,6 +123,8 @@ public class UpdateLinkedInFeedConfigurationHandler(ApplicationDbContext dbConte
             feedConfig.AiFilteringShareWithCommentInstructions,
             feedConfig.AiCommentEnabled,
             feedConfig.AiCommentInstructions,
+            feedConfig.AiShareWithCommentEnabled,
+            feedConfig.AiShareWithCommentInstructions,
             actionFilterDtos,
             configuration.CreatedAt);
 

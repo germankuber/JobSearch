@@ -63,7 +63,9 @@ public class CreateLinkedInFeedConfigurationHandler(ApplicationDbContext dbConte
             AiFilteringShareWithCommentEnabled = request.AiFilteringShareWithCommentEnabled,
             AiFilteringShareWithCommentInstructions = request.AiFilteringShareWithCommentInstructions,
             AiCommentEnabled = request.AiCommentEnabled,
-            AiCommentInstructions = request.AiCommentInstructions
+            AiCommentInstructions = request.AiCommentInstructions,
+            AiShareWithCommentEnabled = request.AiShareWithCommentEnabled,
+            AiShareWithCommentInstructions = request.AiShareWithCommentInstructions
         };
 
         // Create ActionFilters if provided
@@ -137,6 +139,8 @@ public class CreateLinkedInFeedConfigurationHandler(ApplicationDbContext dbConte
             feedConfiguration.AiFilteringShareWithCommentInstructions,
             feedConfiguration.AiCommentEnabled,
             feedConfiguration.AiCommentInstructions,
+            feedConfiguration.AiShareWithCommentEnabled,
+            feedConfiguration.AiShareWithCommentInstructions,
             actionFilterDtos,
             configuration.CreatedAt);
 

@@ -141,6 +141,18 @@ public class LinkedInFeedConfiguration
     /// </summary>
     public string? AiCommentInstructions { get; set; }
 
+    // AI Share with Comment generation settings
+    /// <summary>
+    /// Enable AI-generated thoughts when sharing posts instead of using templates.
+    /// </summary>
+    public bool AiShareWithCommentEnabled { get; set; }
+
+    /// <summary>
+    /// Instructions for the AI to generate personalized thoughts when sharing a post.
+    /// Example: "Share your perspective on this post, highlighting how it relates to industry trends."
+    /// </summary>
+    public string? AiShareWithCommentInstructions { get; set; }
+
     // Comment templates - each template can be used for comments or share with thoughts
     public List<string> CommentTemplates { get; set; } = [];
 

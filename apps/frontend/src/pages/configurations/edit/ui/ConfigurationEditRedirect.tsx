@@ -43,6 +43,15 @@ export function ConfigurationEditRedirect() {
           // Not a RemoteYeah configuration either
         }
 
+        // Try Twitter Feed configuration
+        try {
+          await apiClient.getTwitterFeedConfiguration(configurationId);
+          navigate(`/configurations/${configurationId}/edit/twitter-feed`, { replace: true });
+          return;
+        } catch {
+          // Not a Twitter Feed configuration either
+        }
+
         setError("Tipo de configuracion no soportado");
       } catch (err) {
         setError("Error al cargar la configuracion");

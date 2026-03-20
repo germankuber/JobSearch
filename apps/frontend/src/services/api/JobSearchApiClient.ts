@@ -40,6 +40,20 @@ export interface IJobSearchApiClient {
 
     getProcessedFeedPosts(configurationId: string, pageNumber?: number | null | undefined, pageSize?: number | null | undefined, status?: LinkedInProcessedFeedPostStatus | null | undefined, processId?: string | null | undefined, contentFilter?: string | null | undefined): Promise<GetProcessedFeedPostsResponse>;
 
+    createTwitterFeedConfiguration(command: CreateTwitterFeedConfigurationCommand): Promise<CreateTwitterFeedConfigurationResponse>;
+
+    getTwitterFeedConfiguration(id: string): Promise<GetTwitterFeedConfigurationResponse>;
+
+    updateTwitterFeedConfiguration(id: string, command: UpdateTwitterFeedConfigurationCommand): Promise<void>;
+
+    testTwitterAiFiltering(command: TestTwitterAiFilteringCommand): Promise<TestTwitterAiFilteringResponse>;
+
+    testTwitterAiReply(command: TestTwitterAiReplyCommand): Promise<TestTwitterAiReplyResponse>;
+
+    getTwitterAuthorActions(configurationId: string, pageNumber?: number | null | undefined, pageSize?: number | null | undefined): Promise<GetTwitterAuthorActionsResponse>;
+
+    getTwitterProcessedPosts(configurationId: string, pageNumber?: number | null | undefined, pageSize?: number | null | undefined, status?: TwitterProcessedPostStatus | null | undefined, processId?: string | null | undefined, contentFilter?: string | null | undefined): Promise<GetTwitterProcessedPostsResponse>;
+
     getAllLinkedInPublishConfigurations(): Promise<GetAllLinkedInPublishConfigurationsResponse>;
 
     createLinkedInPublishConfiguration(command: CreateLinkedInPublishConfigurationCommand): Promise<CreateLinkedInPublishConfigurationResponse>;
@@ -786,6 +800,297 @@ export class JobSearchApiClient implements IJobSearchApiClient {
             });
         }
         return Promise.resolve<GetProcessedFeedPostsResponse>(null as any);
+    }
+
+    createTwitterFeedConfiguration(command: CreateTwitterFeedConfigurationCommand, signal?: AbortSignal): Promise<CreateTwitterFeedConfigurationResponse> {
+        let url_ = this.baseUrl + "/api/configurations/twitter-feed";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(command);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            signal,
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processCreateTwitterFeedConfiguration(_response);
+        });
+    }
+
+    protected processCreateTwitterFeedConfiguration(response: Response): Promise<CreateTwitterFeedConfigurationResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 201) {
+            return response.text().then((_responseText) => {
+            let result201: any = null;
+            let resultData201 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result201 = CreateTwitterFeedConfigurationResponse.fromJS(resultData201);
+            return result201;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<CreateTwitterFeedConfigurationResponse>(null as any);
+    }
+
+    getTwitterFeedConfiguration(id: string, signal?: AbortSignal): Promise<GetTwitterFeedConfigurationResponse> {
+        let url_ = this.baseUrl + "/api/configurations/twitter-feed/{id}";
+        if (id === undefined || id === null)
+            throw new Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            signal,
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processGetTwitterFeedConfiguration(_response);
+        });
+    }
+
+    protected processGetTwitterFeedConfiguration(response: Response): Promise<GetTwitterFeedConfigurationResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = GetTwitterFeedConfigurationResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<GetTwitterFeedConfigurationResponse>(null as any);
+    }
+
+    updateTwitterFeedConfiguration(id: string, command: UpdateTwitterFeedConfigurationCommand, signal?: AbortSignal): Promise<void> {
+        let url_ = this.baseUrl + "/api/configurations/twitter-feed/{id}";
+        if (id === undefined || id === null)
+            throw new Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(command);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "PUT",
+            signal,
+            headers: {
+                "Content-Type": "application/json",
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processUpdateTwitterFeedConfiguration(_response);
+        });
+    }
+
+    protected processUpdateTwitterFeedConfiguration(response: Response): Promise<void> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 204) {
+            return response.text().then((_responseText) => {
+            return;
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<void>(null as any);
+    }
+
+    testTwitterAiFiltering(command: TestTwitterAiFilteringCommand, signal?: AbortSignal): Promise<TestTwitterAiFilteringResponse> {
+        let url_ = this.baseUrl + "/api/configurations/twitter-feed/test-filtering";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(command);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            signal,
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processTestTwitterAiFiltering(_response);
+        });
+    }
+
+    protected processTestTwitterAiFiltering(response: Response): Promise<TestTwitterAiFilteringResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = TestTwitterAiFilteringResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<TestTwitterAiFilteringResponse>(null as any);
+    }
+
+    testTwitterAiReply(command: TestTwitterAiReplyCommand, signal?: AbortSignal): Promise<TestTwitterAiReplyResponse> {
+        let url_ = this.baseUrl + "/api/configurations/twitter-feed/test-reply";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(command);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            signal,
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processTestTwitterAiReply(_response);
+        });
+    }
+
+    protected processTestTwitterAiReply(response: Response): Promise<TestTwitterAiReplyResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = TestTwitterAiReplyResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<TestTwitterAiReplyResponse>(null as any);
+    }
+
+    getTwitterAuthorActions(configurationId: string, pageNumber?: number | null | undefined, pageSize?: number | null | undefined, signal?: AbortSignal): Promise<GetTwitterAuthorActionsResponse> {
+        let url_ = this.baseUrl + "/api/configurations/twitter-feed/{configurationId}/author-actions?";
+        if (configurationId === undefined || configurationId === null)
+            throw new Error("The parameter 'configurationId' must be defined.");
+        url_ = url_.replace("{configurationId}", encodeURIComponent("" + configurationId));
+        if (pageNumber !== undefined && pageNumber !== null)
+            url_ += "pageNumber=" + encodeURIComponent("" + pageNumber) + "&";
+        if (pageSize !== undefined && pageSize !== null)
+            url_ += "pageSize=" + encodeURIComponent("" + pageSize) + "&";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            signal,
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processGetTwitterAuthorActions(_response);
+        });
+    }
+
+    protected processGetTwitterAuthorActions(response: Response): Promise<GetTwitterAuthorActionsResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = GetTwitterAuthorActionsResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<GetTwitterAuthorActionsResponse>(null as any);
+    }
+
+    getTwitterProcessedPosts(configurationId: string, pageNumber?: number | null | undefined, pageSize?: number | null | undefined, status?: TwitterProcessedPostStatus | null | undefined, processId?: string | null | undefined, contentFilter?: string | null | undefined, signal?: AbortSignal): Promise<GetTwitterProcessedPostsResponse> {
+        let url_ = this.baseUrl + "/api/configurations/twitter-feed/{configurationId}/processed-posts?";
+        if (configurationId === undefined || configurationId === null)
+            throw new Error("The parameter 'configurationId' must be defined.");
+        url_ = url_.replace("{configurationId}", encodeURIComponent("" + configurationId));
+        if (pageNumber !== undefined && pageNumber !== null)
+            url_ += "pageNumber=" + encodeURIComponent("" + pageNumber) + "&";
+        if (pageSize !== undefined && pageSize !== null)
+            url_ += "pageSize=" + encodeURIComponent("" + pageSize) + "&";
+        if (status !== undefined && status !== null)
+            url_ += "status=" + encodeURIComponent("" + status) + "&";
+        if (processId !== undefined && processId !== null)
+            url_ += "processId=" + encodeURIComponent("" + processId) + "&";
+        if (contentFilter !== undefined && contentFilter !== null)
+            url_ += "contentFilter=" + encodeURIComponent("" + contentFilter) + "&";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            signal,
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processGetTwitterProcessedPosts(_response);
+        });
+    }
+
+    protected processGetTwitterProcessedPosts(response: Response): Promise<GetTwitterProcessedPostsResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = GetTwitterProcessedPostsResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<GetTwitterProcessedPostsResponse>(null as any);
     }
 
     getAllLinkedInPublishConfigurations(signal?: AbortSignal): Promise<GetAllLinkedInPublishConfigurationsResponse> {
@@ -2977,6 +3282,7 @@ export enum ProviderType {
     LinkedIn = "LinkedIn",
     LinkedInFeed = "LinkedInFeed",
     RemoteYeah = "RemoteYeah",
+    TwitterFeed = "TwitterFeed",
 }
 
 export class GetAllConfigurationsResponse implements IGetAllConfigurationsResponse {
@@ -3632,6 +3938,8 @@ export class CreateLinkedInFeedConfigurationResponse implements ICreateLinkedInF
     aiFilteringShareWithCommentInstructions?: string | undefined;
     aiCommentEnabled?: boolean;
     aiCommentInstructions?: string | undefined;
+    aiShareWithCommentEnabled?: boolean;
+    aiShareWithCommentInstructions?: string | undefined;
     actionFilters?: ActionFilterDto[];
     createdAt?: Date;
 
@@ -3698,6 +4006,8 @@ export class CreateLinkedInFeedConfigurationResponse implements ICreateLinkedInF
             this.aiFilteringShareWithCommentInstructions = _data["aiFilteringShareWithCommentInstructions"];
             this.aiCommentEnabled = _data["aiCommentEnabled"];
             this.aiCommentInstructions = _data["aiCommentInstructions"];
+            this.aiShareWithCommentEnabled = _data["aiShareWithCommentEnabled"];
+            this.aiShareWithCommentInstructions = _data["aiShareWithCommentInstructions"];
             if (Array.isArray(_data["actionFilters"])) {
                 this.actionFilters = [] as any;
                 for (let item of _data["actionFilters"])
@@ -3768,6 +4078,8 @@ export class CreateLinkedInFeedConfigurationResponse implements ICreateLinkedInF
         data["aiFilteringShareWithCommentInstructions"] = this.aiFilteringShareWithCommentInstructions;
         data["aiCommentEnabled"] = this.aiCommentEnabled;
         data["aiCommentInstructions"] = this.aiCommentInstructions;
+        data["aiShareWithCommentEnabled"] = this.aiShareWithCommentEnabled;
+        data["aiShareWithCommentInstructions"] = this.aiShareWithCommentInstructions;
         if (Array.isArray(this.actionFilters)) {
             data["actionFilters"] = [];
             for (let item of this.actionFilters)
@@ -3815,6 +4127,8 @@ export interface ICreateLinkedInFeedConfigurationResponse {
     aiFilteringShareWithCommentInstructions?: string | undefined;
     aiCommentEnabled?: boolean;
     aiCommentInstructions?: string | undefined;
+    aiShareWithCommentEnabled?: boolean;
+    aiShareWithCommentInstructions?: string | undefined;
     actionFilters?: ActionFilterDto[];
     createdAt?: Date;
 }
@@ -3934,6 +4248,8 @@ export class CreateLinkedInFeedConfigurationCommand implements ICreateLinkedInFe
     aiFilteringShareWithCommentInstructions?: string | undefined;
     aiCommentEnabled?: boolean;
     aiCommentInstructions?: string | undefined;
+    aiShareWithCommentEnabled?: boolean;
+    aiShareWithCommentInstructions?: string | undefined;
     actionFilters?: ActionFilterDto[] | undefined;
 
     constructor(data?: ICreateLinkedInFeedConfigurationCommand) {
@@ -3998,6 +4314,8 @@ export class CreateLinkedInFeedConfigurationCommand implements ICreateLinkedInFe
             this.aiFilteringShareWithCommentInstructions = _data["aiFilteringShareWithCommentInstructions"];
             this.aiCommentEnabled = _data["aiCommentEnabled"];
             this.aiCommentInstructions = _data["aiCommentInstructions"];
+            this.aiShareWithCommentEnabled = _data["aiShareWithCommentEnabled"];
+            this.aiShareWithCommentInstructions = _data["aiShareWithCommentInstructions"];
             if (Array.isArray(_data["actionFilters"])) {
                 this.actionFilters = [] as any;
                 for (let item of _data["actionFilters"])
@@ -4066,6 +4384,8 @@ export class CreateLinkedInFeedConfigurationCommand implements ICreateLinkedInFe
         data["aiFilteringShareWithCommentInstructions"] = this.aiFilteringShareWithCommentInstructions;
         data["aiCommentEnabled"] = this.aiCommentEnabled;
         data["aiCommentInstructions"] = this.aiCommentInstructions;
+        data["aiShareWithCommentEnabled"] = this.aiShareWithCommentEnabled;
+        data["aiShareWithCommentInstructions"] = this.aiShareWithCommentInstructions;
         if (Array.isArray(this.actionFilters)) {
             data["actionFilters"] = [];
             for (let item of this.actionFilters)
@@ -4111,6 +4431,8 @@ export interface ICreateLinkedInFeedConfigurationCommand {
     aiFilteringShareWithCommentInstructions?: string | undefined;
     aiCommentEnabled?: boolean;
     aiCommentInstructions?: string | undefined;
+    aiShareWithCommentEnabled?: boolean;
+    aiShareWithCommentInstructions?: string | undefined;
     actionFilters?: ActionFilterDto[] | undefined;
 }
 
@@ -4151,6 +4473,8 @@ export class GetLinkedInFeedConfigurationResponse implements IGetLinkedInFeedCon
     aiFilteringShareWithCommentInstructions?: string | undefined;
     aiCommentEnabled?: boolean;
     aiCommentInstructions?: string | undefined;
+    aiShareWithCommentEnabled?: boolean;
+    aiShareWithCommentInstructions?: string | undefined;
     actionFilters?: ActionFilterDto[];
     createdAt?: Date;
 
@@ -4217,6 +4541,8 @@ export class GetLinkedInFeedConfigurationResponse implements IGetLinkedInFeedCon
             this.aiFilteringShareWithCommentInstructions = _data["aiFilteringShareWithCommentInstructions"];
             this.aiCommentEnabled = _data["aiCommentEnabled"];
             this.aiCommentInstructions = _data["aiCommentInstructions"];
+            this.aiShareWithCommentEnabled = _data["aiShareWithCommentEnabled"];
+            this.aiShareWithCommentInstructions = _data["aiShareWithCommentInstructions"];
             if (Array.isArray(_data["actionFilters"])) {
                 this.actionFilters = [] as any;
                 for (let item of _data["actionFilters"])
@@ -4287,6 +4613,8 @@ export class GetLinkedInFeedConfigurationResponse implements IGetLinkedInFeedCon
         data["aiFilteringShareWithCommentInstructions"] = this.aiFilteringShareWithCommentInstructions;
         data["aiCommentEnabled"] = this.aiCommentEnabled;
         data["aiCommentInstructions"] = this.aiCommentInstructions;
+        data["aiShareWithCommentEnabled"] = this.aiShareWithCommentEnabled;
+        data["aiShareWithCommentInstructions"] = this.aiShareWithCommentInstructions;
         if (Array.isArray(this.actionFilters)) {
             data["actionFilters"] = [];
             for (let item of this.actionFilters)
@@ -4334,6 +4662,8 @@ export interface IGetLinkedInFeedConfigurationResponse {
     aiFilteringShareWithCommentInstructions?: string | undefined;
     aiCommentEnabled?: boolean;
     aiCommentInstructions?: string | undefined;
+    aiShareWithCommentEnabled?: boolean;
+    aiShareWithCommentInstructions?: string | undefined;
     actionFilters?: ActionFilterDto[];
     createdAt?: Date;
 }
@@ -4375,6 +4705,8 @@ export class UpdateLinkedInFeedConfigurationResponse implements IUpdateLinkedInF
     aiFilteringShareWithCommentInstructions?: string | undefined;
     aiCommentEnabled?: boolean;
     aiCommentInstructions?: string | undefined;
+    aiShareWithCommentEnabled?: boolean;
+    aiShareWithCommentInstructions?: string | undefined;
     actionFilters?: ActionFilterDto[];
     createdAt?: Date;
 
@@ -4441,6 +4773,8 @@ export class UpdateLinkedInFeedConfigurationResponse implements IUpdateLinkedInF
             this.aiFilteringShareWithCommentInstructions = _data["aiFilteringShareWithCommentInstructions"];
             this.aiCommentEnabled = _data["aiCommentEnabled"];
             this.aiCommentInstructions = _data["aiCommentInstructions"];
+            this.aiShareWithCommentEnabled = _data["aiShareWithCommentEnabled"];
+            this.aiShareWithCommentInstructions = _data["aiShareWithCommentInstructions"];
             if (Array.isArray(_data["actionFilters"])) {
                 this.actionFilters = [] as any;
                 for (let item of _data["actionFilters"])
@@ -4511,6 +4845,8 @@ export class UpdateLinkedInFeedConfigurationResponse implements IUpdateLinkedInF
         data["aiFilteringShareWithCommentInstructions"] = this.aiFilteringShareWithCommentInstructions;
         data["aiCommentEnabled"] = this.aiCommentEnabled;
         data["aiCommentInstructions"] = this.aiCommentInstructions;
+        data["aiShareWithCommentEnabled"] = this.aiShareWithCommentEnabled;
+        data["aiShareWithCommentInstructions"] = this.aiShareWithCommentInstructions;
         if (Array.isArray(this.actionFilters)) {
             data["actionFilters"] = [];
             for (let item of this.actionFilters)
@@ -4558,6 +4894,8 @@ export interface IUpdateLinkedInFeedConfigurationResponse {
     aiFilteringShareWithCommentInstructions?: string | undefined;
     aiCommentEnabled?: boolean;
     aiCommentInstructions?: string | undefined;
+    aiShareWithCommentEnabled?: boolean;
+    aiShareWithCommentInstructions?: string | undefined;
     actionFilters?: ActionFilterDto[];
     createdAt?: Date;
 }
@@ -4599,6 +4937,8 @@ export class UpdateLinkedInFeedConfigurationCommand implements IUpdateLinkedInFe
     aiFilteringShareWithCommentInstructions?: string | undefined;
     aiCommentEnabled?: boolean;
     aiCommentInstructions?: string | undefined;
+    aiShareWithCommentEnabled?: boolean;
+    aiShareWithCommentInstructions?: string | undefined;
     actionFilters?: ActionFilterDto[] | undefined;
 
     constructor(data?: IUpdateLinkedInFeedConfigurationCommand) {
@@ -4664,6 +5004,8 @@ export class UpdateLinkedInFeedConfigurationCommand implements IUpdateLinkedInFe
             this.aiFilteringShareWithCommentInstructions = _data["aiFilteringShareWithCommentInstructions"];
             this.aiCommentEnabled = _data["aiCommentEnabled"];
             this.aiCommentInstructions = _data["aiCommentInstructions"];
+            this.aiShareWithCommentEnabled = _data["aiShareWithCommentEnabled"];
+            this.aiShareWithCommentInstructions = _data["aiShareWithCommentInstructions"];
             if (Array.isArray(_data["actionFilters"])) {
                 this.actionFilters = [] as any;
                 for (let item of _data["actionFilters"])
@@ -4733,6 +5075,8 @@ export class UpdateLinkedInFeedConfigurationCommand implements IUpdateLinkedInFe
         data["aiFilteringShareWithCommentInstructions"] = this.aiFilteringShareWithCommentInstructions;
         data["aiCommentEnabled"] = this.aiCommentEnabled;
         data["aiCommentInstructions"] = this.aiCommentInstructions;
+        data["aiShareWithCommentEnabled"] = this.aiShareWithCommentEnabled;
+        data["aiShareWithCommentInstructions"] = this.aiShareWithCommentInstructions;
         if (Array.isArray(this.actionFilters)) {
             data["actionFilters"] = [];
             for (let item of this.actionFilters)
@@ -4779,6 +5123,8 @@ export interface IUpdateLinkedInFeedConfigurationCommand {
     aiFilteringShareWithCommentInstructions?: string | undefined;
     aiCommentEnabled?: boolean;
     aiCommentInstructions?: string | undefined;
+    aiShareWithCommentEnabled?: boolean;
+    aiShareWithCommentInstructions?: string | undefined;
     actionFilters?: ActionFilterDto[] | undefined;
 }
 
@@ -5454,6 +5800,1472 @@ export class ProcessedFeedPostsPaginationInfo implements IProcessedFeedPostsPagi
 }
 
 export interface IProcessedFeedPostsPaginationInfo {
+    pageNumber?: number;
+    pageSize?: number;
+    totalCount?: number;
+    totalPages?: number;
+}
+
+export class CreateTwitterFeedConfigurationResponse implements ICreateTwitterFeedConfigurationResponse {
+    id?: string;
+    name?: string;
+    description?: string | undefined;
+    includeKeywords?: string[];
+    excludeKeywords?: string[];
+    likeEnabled?: boolean;
+    likeMode?: ActionExecutionMode;
+    replyEnabled?: boolean;
+    replyMode?: ActionExecutionMode;
+    replyOnBestResponse?: boolean;
+    retweetEnabled?: boolean;
+    retweetMode?: ActionExecutionMode;
+    quoteTweetEnabled?: boolean;
+    quoteTweetMode?: ActionExecutionMode;
+    maxLikesPerSession?: number;
+    maxRepliesPerSession?: number;
+    maxRetweetsPerSession?: number;
+    maxPostsToProcess?: number;
+    maxInteractionsPerAuthor?: number;
+    authorInteractionWindowMinutes?: number;
+    customSearchUrl?: string | undefined;
+    replyTemplates?: string[];
+    quoteTweetTemplates?: string[];
+    aiFilteringEnabled?: boolean;
+    aiFilteringInstructions?: string | undefined;
+    aiFilteringThreshold?: number;
+    aiFilteringLikeEnabled?: boolean;
+    aiFilteringLikeInstructions?: string | undefined;
+    aiFilteringReplyEnabled?: boolean;
+    aiFilteringReplyInstructions?: string | undefined;
+    aiFilteringRetweetEnabled?: boolean;
+    aiFilteringRetweetInstructions?: string | undefined;
+    aiFilteringQuoteTweetEnabled?: boolean;
+    aiFilteringQuoteTweetInstructions?: string | undefined;
+    aiReplyEnabled?: boolean;
+    aiReplyInstructions?: string | undefined;
+    actionFilters?: TwitterActionFilterDto[];
+    createdAt?: Date;
+
+    constructor(data?: ICreateTwitterFeedConfigurationResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.name = _data["name"];
+            this.description = _data["description"];
+            if (Array.isArray(_data["includeKeywords"])) {
+                this.includeKeywords = [] as any;
+                for (let item of _data["includeKeywords"])
+                    this.includeKeywords!.push(item);
+            }
+            if (Array.isArray(_data["excludeKeywords"])) {
+                this.excludeKeywords = [] as any;
+                for (let item of _data["excludeKeywords"])
+                    this.excludeKeywords!.push(item);
+            }
+            this.likeEnabled = _data["likeEnabled"];
+            this.likeMode = _data["likeMode"];
+            this.replyEnabled = _data["replyEnabled"];
+            this.replyMode = _data["replyMode"];
+            this.replyOnBestResponse = _data["replyOnBestResponse"];
+            this.retweetEnabled = _data["retweetEnabled"];
+            this.retweetMode = _data["retweetMode"];
+            this.quoteTweetEnabled = _data["quoteTweetEnabled"];
+            this.quoteTweetMode = _data["quoteTweetMode"];
+            this.maxLikesPerSession = _data["maxLikesPerSession"];
+            this.maxRepliesPerSession = _data["maxRepliesPerSession"];
+            this.maxRetweetsPerSession = _data["maxRetweetsPerSession"];
+            this.maxPostsToProcess = _data["maxPostsToProcess"];
+            this.maxInteractionsPerAuthor = _data["maxInteractionsPerAuthor"];
+            this.authorInteractionWindowMinutes = _data["authorInteractionWindowMinutes"];
+            this.customSearchUrl = _data["customSearchUrl"];
+            if (Array.isArray(_data["replyTemplates"])) {
+                this.replyTemplates = [] as any;
+                for (let item of _data["replyTemplates"])
+                    this.replyTemplates!.push(item);
+            }
+            if (Array.isArray(_data["quoteTweetTemplates"])) {
+                this.quoteTweetTemplates = [] as any;
+                for (let item of _data["quoteTweetTemplates"])
+                    this.quoteTweetTemplates!.push(item);
+            }
+            this.aiFilteringEnabled = _data["aiFilteringEnabled"];
+            this.aiFilteringInstructions = _data["aiFilteringInstructions"];
+            this.aiFilteringThreshold = _data["aiFilteringThreshold"];
+            this.aiFilteringLikeEnabled = _data["aiFilteringLikeEnabled"];
+            this.aiFilteringLikeInstructions = _data["aiFilteringLikeInstructions"];
+            this.aiFilteringReplyEnabled = _data["aiFilteringReplyEnabled"];
+            this.aiFilteringReplyInstructions = _data["aiFilteringReplyInstructions"];
+            this.aiFilteringRetweetEnabled = _data["aiFilteringRetweetEnabled"];
+            this.aiFilteringRetweetInstructions = _data["aiFilteringRetweetInstructions"];
+            this.aiFilteringQuoteTweetEnabled = _data["aiFilteringQuoteTweetEnabled"];
+            this.aiFilteringQuoteTweetInstructions = _data["aiFilteringQuoteTweetInstructions"];
+            this.aiReplyEnabled = _data["aiReplyEnabled"];
+            this.aiReplyInstructions = _data["aiReplyInstructions"];
+            if (Array.isArray(_data["actionFilters"])) {
+                this.actionFilters = [] as any;
+                for (let item of _data["actionFilters"])
+                    this.actionFilters!.push(TwitterActionFilterDto.fromJS(item));
+            }
+            this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : <any>undefined;
+        }
+    }
+
+    static fromJS(data: any): CreateTwitterFeedConfigurationResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new CreateTwitterFeedConfigurationResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["name"] = this.name;
+        data["description"] = this.description;
+        if (Array.isArray(this.includeKeywords)) {
+            data["includeKeywords"] = [];
+            for (let item of this.includeKeywords)
+                data["includeKeywords"].push(item);
+        }
+        if (Array.isArray(this.excludeKeywords)) {
+            data["excludeKeywords"] = [];
+            for (let item of this.excludeKeywords)
+                data["excludeKeywords"].push(item);
+        }
+        data["likeEnabled"] = this.likeEnabled;
+        data["likeMode"] = this.likeMode;
+        data["replyEnabled"] = this.replyEnabled;
+        data["replyMode"] = this.replyMode;
+        data["replyOnBestResponse"] = this.replyOnBestResponse;
+        data["retweetEnabled"] = this.retweetEnabled;
+        data["retweetMode"] = this.retweetMode;
+        data["quoteTweetEnabled"] = this.quoteTweetEnabled;
+        data["quoteTweetMode"] = this.quoteTweetMode;
+        data["maxLikesPerSession"] = this.maxLikesPerSession;
+        data["maxRepliesPerSession"] = this.maxRepliesPerSession;
+        data["maxRetweetsPerSession"] = this.maxRetweetsPerSession;
+        data["maxPostsToProcess"] = this.maxPostsToProcess;
+        data["maxInteractionsPerAuthor"] = this.maxInteractionsPerAuthor;
+        data["authorInteractionWindowMinutes"] = this.authorInteractionWindowMinutes;
+        data["customSearchUrl"] = this.customSearchUrl;
+        if (Array.isArray(this.replyTemplates)) {
+            data["replyTemplates"] = [];
+            for (let item of this.replyTemplates)
+                data["replyTemplates"].push(item);
+        }
+        if (Array.isArray(this.quoteTweetTemplates)) {
+            data["quoteTweetTemplates"] = [];
+            for (let item of this.quoteTweetTemplates)
+                data["quoteTweetTemplates"].push(item);
+        }
+        data["aiFilteringEnabled"] = this.aiFilteringEnabled;
+        data["aiFilteringInstructions"] = this.aiFilteringInstructions;
+        data["aiFilteringThreshold"] = this.aiFilteringThreshold;
+        data["aiFilteringLikeEnabled"] = this.aiFilteringLikeEnabled;
+        data["aiFilteringLikeInstructions"] = this.aiFilteringLikeInstructions;
+        data["aiFilteringReplyEnabled"] = this.aiFilteringReplyEnabled;
+        data["aiFilteringReplyInstructions"] = this.aiFilteringReplyInstructions;
+        data["aiFilteringRetweetEnabled"] = this.aiFilteringRetweetEnabled;
+        data["aiFilteringRetweetInstructions"] = this.aiFilteringRetweetInstructions;
+        data["aiFilteringQuoteTweetEnabled"] = this.aiFilteringQuoteTweetEnabled;
+        data["aiFilteringQuoteTweetInstructions"] = this.aiFilteringQuoteTweetInstructions;
+        data["aiReplyEnabled"] = this.aiReplyEnabled;
+        data["aiReplyInstructions"] = this.aiReplyInstructions;
+        if (Array.isArray(this.actionFilters)) {
+            data["actionFilters"] = [];
+            for (let item of this.actionFilters)
+                data["actionFilters"].push(item ? item.toJSON() : <any>undefined);
+        }
+        data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : <any>undefined;
+        return data;
+    }
+}
+
+export interface ICreateTwitterFeedConfigurationResponse {
+    id?: string;
+    name?: string;
+    description?: string | undefined;
+    includeKeywords?: string[];
+    excludeKeywords?: string[];
+    likeEnabled?: boolean;
+    likeMode?: ActionExecutionMode;
+    replyEnabled?: boolean;
+    replyMode?: ActionExecutionMode;
+    replyOnBestResponse?: boolean;
+    retweetEnabled?: boolean;
+    retweetMode?: ActionExecutionMode;
+    quoteTweetEnabled?: boolean;
+    quoteTweetMode?: ActionExecutionMode;
+    maxLikesPerSession?: number;
+    maxRepliesPerSession?: number;
+    maxRetweetsPerSession?: number;
+    maxPostsToProcess?: number;
+    maxInteractionsPerAuthor?: number;
+    authorInteractionWindowMinutes?: number;
+    customSearchUrl?: string | undefined;
+    replyTemplates?: string[];
+    quoteTweetTemplates?: string[];
+    aiFilteringEnabled?: boolean;
+    aiFilteringInstructions?: string | undefined;
+    aiFilteringThreshold?: number;
+    aiFilteringLikeEnabled?: boolean;
+    aiFilteringLikeInstructions?: string | undefined;
+    aiFilteringReplyEnabled?: boolean;
+    aiFilteringReplyInstructions?: string | undefined;
+    aiFilteringRetweetEnabled?: boolean;
+    aiFilteringRetweetInstructions?: string | undefined;
+    aiFilteringQuoteTweetEnabled?: boolean;
+    aiFilteringQuoteTweetInstructions?: string | undefined;
+    aiReplyEnabled?: boolean;
+    aiReplyInstructions?: string | undefined;
+    actionFilters?: TwitterActionFilterDto[];
+    createdAt?: Date;
+}
+
+export class TwitterActionFilterDto implements ITwitterActionFilterDto {
+    id?: string | undefined;
+    actionType?: TwitterActionFilterType;
+    filterType?: FilterType;
+    enabled?: boolean;
+    instructions?: string | undefined;
+    threshold?: number;
+    minValue?: number | undefined;
+
+    constructor(data?: ITwitterActionFilterDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.actionType = _data["actionType"];
+            this.filterType = _data["filterType"];
+            this.enabled = _data["enabled"];
+            this.instructions = _data["instructions"];
+            this.threshold = _data["threshold"];
+            this.minValue = _data["minValue"];
+        }
+    }
+
+    static fromJS(data: any): TwitterActionFilterDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new TwitterActionFilterDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["actionType"] = this.actionType;
+        data["filterType"] = this.filterType;
+        data["enabled"] = this.enabled;
+        data["instructions"] = this.instructions;
+        data["threshold"] = this.threshold;
+        data["minValue"] = this.minValue;
+        return data;
+    }
+}
+
+export interface ITwitterActionFilterDto {
+    id?: string | undefined;
+    actionType?: TwitterActionFilterType;
+    filterType?: FilterType;
+    enabled?: boolean;
+    instructions?: string | undefined;
+    threshold?: number;
+    minValue?: number | undefined;
+}
+
+export enum TwitterActionFilterType {
+    General = "General",
+    Like = "Like",
+    Reply = "Reply",
+    Retweet = "Retweet",
+    QuoteTweet = "QuoteTweet",
+}
+
+export class CreateTwitterFeedConfigurationCommand implements ICreateTwitterFeedConfigurationCommand {
+    name?: string;
+    description?: string | undefined;
+    includeKeywords?: string[];
+    excludeKeywords?: string[];
+    likeEnabled?: boolean;
+    likeMode?: ActionExecutionMode;
+    replyEnabled?: boolean;
+    replyMode?: ActionExecutionMode;
+    replyOnBestResponse?: boolean;
+    retweetEnabled?: boolean;
+    retweetMode?: ActionExecutionMode;
+    quoteTweetEnabled?: boolean;
+    quoteTweetMode?: ActionExecutionMode;
+    maxLikesPerSession?: number;
+    maxRepliesPerSession?: number;
+    maxRetweetsPerSession?: number;
+    maxPostsToProcess?: number;
+    maxInteractionsPerAuthor?: number;
+    authorInteractionWindowMinutes?: number;
+    customSearchUrl?: string | undefined;
+    replyTemplates?: string[] | undefined;
+    quoteTweetTemplates?: string[] | undefined;
+    aiFilteringEnabled?: boolean;
+    aiFilteringInstructions?: string | undefined;
+    aiFilteringThreshold?: number;
+    aiFilteringLikeEnabled?: boolean;
+    aiFilteringLikeInstructions?: string | undefined;
+    aiFilteringReplyEnabled?: boolean;
+    aiFilteringReplyInstructions?: string | undefined;
+    aiFilteringRetweetEnabled?: boolean;
+    aiFilteringRetweetInstructions?: string | undefined;
+    aiFilteringQuoteTweetEnabled?: boolean;
+    aiFilteringQuoteTweetInstructions?: string | undefined;
+    aiReplyEnabled?: boolean;
+    aiReplyInstructions?: string | undefined;
+    actionFilters?: TwitterActionFilterDto[] | undefined;
+
+    constructor(data?: ICreateTwitterFeedConfigurationCommand) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.name = _data["name"];
+            this.description = _data["description"];
+            if (Array.isArray(_data["includeKeywords"])) {
+                this.includeKeywords = [] as any;
+                for (let item of _data["includeKeywords"])
+                    this.includeKeywords!.push(item);
+            }
+            if (Array.isArray(_data["excludeKeywords"])) {
+                this.excludeKeywords = [] as any;
+                for (let item of _data["excludeKeywords"])
+                    this.excludeKeywords!.push(item);
+            }
+            this.likeEnabled = _data["likeEnabled"];
+            this.likeMode = _data["likeMode"];
+            this.replyEnabled = _data["replyEnabled"];
+            this.replyMode = _data["replyMode"];
+            this.replyOnBestResponse = _data["replyOnBestResponse"];
+            this.retweetEnabled = _data["retweetEnabled"];
+            this.retweetMode = _data["retweetMode"];
+            this.quoteTweetEnabled = _data["quoteTweetEnabled"];
+            this.quoteTweetMode = _data["quoteTweetMode"];
+            this.maxLikesPerSession = _data["maxLikesPerSession"];
+            this.maxRepliesPerSession = _data["maxRepliesPerSession"];
+            this.maxRetweetsPerSession = _data["maxRetweetsPerSession"];
+            this.maxPostsToProcess = _data["maxPostsToProcess"];
+            this.maxInteractionsPerAuthor = _data["maxInteractionsPerAuthor"];
+            this.authorInteractionWindowMinutes = _data["authorInteractionWindowMinutes"];
+            this.customSearchUrl = _data["customSearchUrl"];
+            if (Array.isArray(_data["replyTemplates"])) {
+                this.replyTemplates = [] as any;
+                for (let item of _data["replyTemplates"])
+                    this.replyTemplates!.push(item);
+            }
+            if (Array.isArray(_data["quoteTweetTemplates"])) {
+                this.quoteTweetTemplates = [] as any;
+                for (let item of _data["quoteTweetTemplates"])
+                    this.quoteTweetTemplates!.push(item);
+            }
+            this.aiFilteringEnabled = _data["aiFilteringEnabled"];
+            this.aiFilteringInstructions = _data["aiFilteringInstructions"];
+            this.aiFilteringThreshold = _data["aiFilteringThreshold"];
+            this.aiFilteringLikeEnabled = _data["aiFilteringLikeEnabled"];
+            this.aiFilteringLikeInstructions = _data["aiFilteringLikeInstructions"];
+            this.aiFilteringReplyEnabled = _data["aiFilteringReplyEnabled"];
+            this.aiFilteringReplyInstructions = _data["aiFilteringReplyInstructions"];
+            this.aiFilteringRetweetEnabled = _data["aiFilteringRetweetEnabled"];
+            this.aiFilteringRetweetInstructions = _data["aiFilteringRetweetInstructions"];
+            this.aiFilteringQuoteTweetEnabled = _data["aiFilteringQuoteTweetEnabled"];
+            this.aiFilteringQuoteTweetInstructions = _data["aiFilteringQuoteTweetInstructions"];
+            this.aiReplyEnabled = _data["aiReplyEnabled"];
+            this.aiReplyInstructions = _data["aiReplyInstructions"];
+            if (Array.isArray(_data["actionFilters"])) {
+                this.actionFilters = [] as any;
+                for (let item of _data["actionFilters"])
+                    this.actionFilters!.push(TwitterActionFilterDto.fromJS(item));
+            }
+        }
+    }
+
+    static fromJS(data: any): CreateTwitterFeedConfigurationCommand {
+        data = typeof data === 'object' ? data : {};
+        let result = new CreateTwitterFeedConfigurationCommand();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["name"] = this.name;
+        data["description"] = this.description;
+        if (Array.isArray(this.includeKeywords)) {
+            data["includeKeywords"] = [];
+            for (let item of this.includeKeywords)
+                data["includeKeywords"].push(item);
+        }
+        if (Array.isArray(this.excludeKeywords)) {
+            data["excludeKeywords"] = [];
+            for (let item of this.excludeKeywords)
+                data["excludeKeywords"].push(item);
+        }
+        data["likeEnabled"] = this.likeEnabled;
+        data["likeMode"] = this.likeMode;
+        data["replyEnabled"] = this.replyEnabled;
+        data["replyMode"] = this.replyMode;
+        data["replyOnBestResponse"] = this.replyOnBestResponse;
+        data["retweetEnabled"] = this.retweetEnabled;
+        data["retweetMode"] = this.retweetMode;
+        data["quoteTweetEnabled"] = this.quoteTweetEnabled;
+        data["quoteTweetMode"] = this.quoteTweetMode;
+        data["maxLikesPerSession"] = this.maxLikesPerSession;
+        data["maxRepliesPerSession"] = this.maxRepliesPerSession;
+        data["maxRetweetsPerSession"] = this.maxRetweetsPerSession;
+        data["maxPostsToProcess"] = this.maxPostsToProcess;
+        data["maxInteractionsPerAuthor"] = this.maxInteractionsPerAuthor;
+        data["authorInteractionWindowMinutes"] = this.authorInteractionWindowMinutes;
+        data["customSearchUrl"] = this.customSearchUrl;
+        if (Array.isArray(this.replyTemplates)) {
+            data["replyTemplates"] = [];
+            for (let item of this.replyTemplates)
+                data["replyTemplates"].push(item);
+        }
+        if (Array.isArray(this.quoteTweetTemplates)) {
+            data["quoteTweetTemplates"] = [];
+            for (let item of this.quoteTweetTemplates)
+                data["quoteTweetTemplates"].push(item);
+        }
+        data["aiFilteringEnabled"] = this.aiFilteringEnabled;
+        data["aiFilteringInstructions"] = this.aiFilteringInstructions;
+        data["aiFilteringThreshold"] = this.aiFilteringThreshold;
+        data["aiFilteringLikeEnabled"] = this.aiFilteringLikeEnabled;
+        data["aiFilteringLikeInstructions"] = this.aiFilteringLikeInstructions;
+        data["aiFilteringReplyEnabled"] = this.aiFilteringReplyEnabled;
+        data["aiFilteringReplyInstructions"] = this.aiFilteringReplyInstructions;
+        data["aiFilteringRetweetEnabled"] = this.aiFilteringRetweetEnabled;
+        data["aiFilteringRetweetInstructions"] = this.aiFilteringRetweetInstructions;
+        data["aiFilteringQuoteTweetEnabled"] = this.aiFilteringQuoteTweetEnabled;
+        data["aiFilteringQuoteTweetInstructions"] = this.aiFilteringQuoteTweetInstructions;
+        data["aiReplyEnabled"] = this.aiReplyEnabled;
+        data["aiReplyInstructions"] = this.aiReplyInstructions;
+        if (Array.isArray(this.actionFilters)) {
+            data["actionFilters"] = [];
+            for (let item of this.actionFilters)
+                data["actionFilters"].push(item ? item.toJSON() : <any>undefined);
+        }
+        return data;
+    }
+}
+
+export interface ICreateTwitterFeedConfigurationCommand {
+    name?: string;
+    description?: string | undefined;
+    includeKeywords?: string[];
+    excludeKeywords?: string[];
+    likeEnabled?: boolean;
+    likeMode?: ActionExecutionMode;
+    replyEnabled?: boolean;
+    replyMode?: ActionExecutionMode;
+    replyOnBestResponse?: boolean;
+    retweetEnabled?: boolean;
+    retweetMode?: ActionExecutionMode;
+    quoteTweetEnabled?: boolean;
+    quoteTweetMode?: ActionExecutionMode;
+    maxLikesPerSession?: number;
+    maxRepliesPerSession?: number;
+    maxRetweetsPerSession?: number;
+    maxPostsToProcess?: number;
+    maxInteractionsPerAuthor?: number;
+    authorInteractionWindowMinutes?: number;
+    customSearchUrl?: string | undefined;
+    replyTemplates?: string[] | undefined;
+    quoteTweetTemplates?: string[] | undefined;
+    aiFilteringEnabled?: boolean;
+    aiFilteringInstructions?: string | undefined;
+    aiFilteringThreshold?: number;
+    aiFilteringLikeEnabled?: boolean;
+    aiFilteringLikeInstructions?: string | undefined;
+    aiFilteringReplyEnabled?: boolean;
+    aiFilteringReplyInstructions?: string | undefined;
+    aiFilteringRetweetEnabled?: boolean;
+    aiFilteringRetweetInstructions?: string | undefined;
+    aiFilteringQuoteTweetEnabled?: boolean;
+    aiFilteringQuoteTweetInstructions?: string | undefined;
+    aiReplyEnabled?: boolean;
+    aiReplyInstructions?: string | undefined;
+    actionFilters?: TwitterActionFilterDto[] | undefined;
+}
+
+export class GetTwitterFeedConfigurationResponse implements IGetTwitterFeedConfigurationResponse {
+    id?: string;
+    name?: string;
+    description?: string | undefined;
+    includeKeywords?: string[];
+    excludeKeywords?: string[];
+    likeEnabled?: boolean;
+    likeMode?: ActionExecutionMode;
+    replyEnabled?: boolean;
+    replyMode?: ActionExecutionMode;
+    replyOnBestResponse?: boolean;
+    retweetEnabled?: boolean;
+    retweetMode?: ActionExecutionMode;
+    quoteTweetEnabled?: boolean;
+    quoteTweetMode?: ActionExecutionMode;
+    maxLikesPerSession?: number;
+    maxRepliesPerSession?: number;
+    maxRetweetsPerSession?: number;
+    maxPostsToProcess?: number;
+    maxInteractionsPerAuthor?: number;
+    authorInteractionWindowMinutes?: number;
+    customSearchUrl?: string | undefined;
+    replyTemplates?: string[];
+    quoteTweetTemplates?: string[];
+    aiFilteringEnabled?: boolean;
+    aiFilteringInstructions?: string | undefined;
+    aiFilteringThreshold?: number;
+    aiFilteringLikeEnabled?: boolean;
+    aiFilteringLikeInstructions?: string | undefined;
+    aiFilteringReplyEnabled?: boolean;
+    aiFilteringReplyInstructions?: string | undefined;
+    aiFilteringRetweetEnabled?: boolean;
+    aiFilteringRetweetInstructions?: string | undefined;
+    aiFilteringQuoteTweetEnabled?: boolean;
+    aiFilteringQuoteTweetInstructions?: string | undefined;
+    aiReplyEnabled?: boolean;
+    aiReplyInstructions?: string | undefined;
+    actionFilters?: TwitterActionFilterDto[];
+    createdAt?: Date;
+
+    constructor(data?: IGetTwitterFeedConfigurationResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.name = _data["name"];
+            this.description = _data["description"];
+            if (Array.isArray(_data["includeKeywords"])) {
+                this.includeKeywords = [] as any;
+                for (let item of _data["includeKeywords"])
+                    this.includeKeywords!.push(item);
+            }
+            if (Array.isArray(_data["excludeKeywords"])) {
+                this.excludeKeywords = [] as any;
+                for (let item of _data["excludeKeywords"])
+                    this.excludeKeywords!.push(item);
+            }
+            this.likeEnabled = _data["likeEnabled"];
+            this.likeMode = _data["likeMode"];
+            this.replyEnabled = _data["replyEnabled"];
+            this.replyMode = _data["replyMode"];
+            this.replyOnBestResponse = _data["replyOnBestResponse"];
+            this.retweetEnabled = _data["retweetEnabled"];
+            this.retweetMode = _data["retweetMode"];
+            this.quoteTweetEnabled = _data["quoteTweetEnabled"];
+            this.quoteTweetMode = _data["quoteTweetMode"];
+            this.maxLikesPerSession = _data["maxLikesPerSession"];
+            this.maxRepliesPerSession = _data["maxRepliesPerSession"];
+            this.maxRetweetsPerSession = _data["maxRetweetsPerSession"];
+            this.maxPostsToProcess = _data["maxPostsToProcess"];
+            this.maxInteractionsPerAuthor = _data["maxInteractionsPerAuthor"];
+            this.authorInteractionWindowMinutes = _data["authorInteractionWindowMinutes"];
+            this.customSearchUrl = _data["customSearchUrl"];
+            if (Array.isArray(_data["replyTemplates"])) {
+                this.replyTemplates = [] as any;
+                for (let item of _data["replyTemplates"])
+                    this.replyTemplates!.push(item);
+            }
+            if (Array.isArray(_data["quoteTweetTemplates"])) {
+                this.quoteTweetTemplates = [] as any;
+                for (let item of _data["quoteTweetTemplates"])
+                    this.quoteTweetTemplates!.push(item);
+            }
+            this.aiFilteringEnabled = _data["aiFilteringEnabled"];
+            this.aiFilteringInstructions = _data["aiFilteringInstructions"];
+            this.aiFilteringThreshold = _data["aiFilteringThreshold"];
+            this.aiFilteringLikeEnabled = _data["aiFilteringLikeEnabled"];
+            this.aiFilteringLikeInstructions = _data["aiFilteringLikeInstructions"];
+            this.aiFilteringReplyEnabled = _data["aiFilteringReplyEnabled"];
+            this.aiFilteringReplyInstructions = _data["aiFilteringReplyInstructions"];
+            this.aiFilteringRetweetEnabled = _data["aiFilteringRetweetEnabled"];
+            this.aiFilteringRetweetInstructions = _data["aiFilteringRetweetInstructions"];
+            this.aiFilteringQuoteTweetEnabled = _data["aiFilteringQuoteTweetEnabled"];
+            this.aiFilteringQuoteTweetInstructions = _data["aiFilteringQuoteTweetInstructions"];
+            this.aiReplyEnabled = _data["aiReplyEnabled"];
+            this.aiReplyInstructions = _data["aiReplyInstructions"];
+            if (Array.isArray(_data["actionFilters"])) {
+                this.actionFilters = [] as any;
+                for (let item of _data["actionFilters"])
+                    this.actionFilters!.push(TwitterActionFilterDto.fromJS(item));
+            }
+            this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : <any>undefined;
+        }
+    }
+
+    static fromJS(data: any): GetTwitterFeedConfigurationResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new GetTwitterFeedConfigurationResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["name"] = this.name;
+        data["description"] = this.description;
+        if (Array.isArray(this.includeKeywords)) {
+            data["includeKeywords"] = [];
+            for (let item of this.includeKeywords)
+                data["includeKeywords"].push(item);
+        }
+        if (Array.isArray(this.excludeKeywords)) {
+            data["excludeKeywords"] = [];
+            for (let item of this.excludeKeywords)
+                data["excludeKeywords"].push(item);
+        }
+        data["likeEnabled"] = this.likeEnabled;
+        data["likeMode"] = this.likeMode;
+        data["replyEnabled"] = this.replyEnabled;
+        data["replyMode"] = this.replyMode;
+        data["replyOnBestResponse"] = this.replyOnBestResponse;
+        data["retweetEnabled"] = this.retweetEnabled;
+        data["retweetMode"] = this.retweetMode;
+        data["quoteTweetEnabled"] = this.quoteTweetEnabled;
+        data["quoteTweetMode"] = this.quoteTweetMode;
+        data["maxLikesPerSession"] = this.maxLikesPerSession;
+        data["maxRepliesPerSession"] = this.maxRepliesPerSession;
+        data["maxRetweetsPerSession"] = this.maxRetweetsPerSession;
+        data["maxPostsToProcess"] = this.maxPostsToProcess;
+        data["maxInteractionsPerAuthor"] = this.maxInteractionsPerAuthor;
+        data["authorInteractionWindowMinutes"] = this.authorInteractionWindowMinutes;
+        data["customSearchUrl"] = this.customSearchUrl;
+        if (Array.isArray(this.replyTemplates)) {
+            data["replyTemplates"] = [];
+            for (let item of this.replyTemplates)
+                data["replyTemplates"].push(item);
+        }
+        if (Array.isArray(this.quoteTweetTemplates)) {
+            data["quoteTweetTemplates"] = [];
+            for (let item of this.quoteTweetTemplates)
+                data["quoteTweetTemplates"].push(item);
+        }
+        data["aiFilteringEnabled"] = this.aiFilteringEnabled;
+        data["aiFilteringInstructions"] = this.aiFilteringInstructions;
+        data["aiFilteringThreshold"] = this.aiFilteringThreshold;
+        data["aiFilteringLikeEnabled"] = this.aiFilteringLikeEnabled;
+        data["aiFilteringLikeInstructions"] = this.aiFilteringLikeInstructions;
+        data["aiFilteringReplyEnabled"] = this.aiFilteringReplyEnabled;
+        data["aiFilteringReplyInstructions"] = this.aiFilteringReplyInstructions;
+        data["aiFilteringRetweetEnabled"] = this.aiFilteringRetweetEnabled;
+        data["aiFilteringRetweetInstructions"] = this.aiFilteringRetweetInstructions;
+        data["aiFilteringQuoteTweetEnabled"] = this.aiFilteringQuoteTweetEnabled;
+        data["aiFilteringQuoteTweetInstructions"] = this.aiFilteringQuoteTweetInstructions;
+        data["aiReplyEnabled"] = this.aiReplyEnabled;
+        data["aiReplyInstructions"] = this.aiReplyInstructions;
+        if (Array.isArray(this.actionFilters)) {
+            data["actionFilters"] = [];
+            for (let item of this.actionFilters)
+                data["actionFilters"].push(item ? item.toJSON() : <any>undefined);
+        }
+        data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : <any>undefined;
+        return data;
+    }
+}
+
+export interface IGetTwitterFeedConfigurationResponse {
+    id?: string;
+    name?: string;
+    description?: string | undefined;
+    includeKeywords?: string[];
+    excludeKeywords?: string[];
+    likeEnabled?: boolean;
+    likeMode?: ActionExecutionMode;
+    replyEnabled?: boolean;
+    replyMode?: ActionExecutionMode;
+    replyOnBestResponse?: boolean;
+    retweetEnabled?: boolean;
+    retweetMode?: ActionExecutionMode;
+    quoteTweetEnabled?: boolean;
+    quoteTweetMode?: ActionExecutionMode;
+    maxLikesPerSession?: number;
+    maxRepliesPerSession?: number;
+    maxRetweetsPerSession?: number;
+    maxPostsToProcess?: number;
+    maxInteractionsPerAuthor?: number;
+    authorInteractionWindowMinutes?: number;
+    customSearchUrl?: string | undefined;
+    replyTemplates?: string[];
+    quoteTweetTemplates?: string[];
+    aiFilteringEnabled?: boolean;
+    aiFilteringInstructions?: string | undefined;
+    aiFilteringThreshold?: number;
+    aiFilteringLikeEnabled?: boolean;
+    aiFilteringLikeInstructions?: string | undefined;
+    aiFilteringReplyEnabled?: boolean;
+    aiFilteringReplyInstructions?: string | undefined;
+    aiFilteringRetweetEnabled?: boolean;
+    aiFilteringRetweetInstructions?: string | undefined;
+    aiFilteringQuoteTweetEnabled?: boolean;
+    aiFilteringQuoteTweetInstructions?: string | undefined;
+    aiReplyEnabled?: boolean;
+    aiReplyInstructions?: string | undefined;
+    actionFilters?: TwitterActionFilterDto[];
+    createdAt?: Date;
+}
+
+export class UpdateTwitterFeedConfigurationCommand implements IUpdateTwitterFeedConfigurationCommand {
+    id?: string;
+    name?: string;
+    description?: string | undefined;
+    includeKeywords?: string[];
+    excludeKeywords?: string[];
+    likeEnabled?: boolean;
+    likeMode?: ActionExecutionMode;
+    replyEnabled?: boolean;
+    replyMode?: ActionExecutionMode;
+    replyOnBestResponse?: boolean;
+    retweetEnabled?: boolean;
+    retweetMode?: ActionExecutionMode;
+    quoteTweetEnabled?: boolean;
+    quoteTweetMode?: ActionExecutionMode;
+    maxLikesPerSession?: number;
+    maxRepliesPerSession?: number;
+    maxRetweetsPerSession?: number;
+    maxPostsToProcess?: number;
+    maxInteractionsPerAuthor?: number;
+    authorInteractionWindowMinutes?: number;
+    customSearchUrl?: string | undefined;
+    replyTemplates?: string[] | undefined;
+    quoteTweetTemplates?: string[] | undefined;
+    aiFilteringEnabled?: boolean;
+    aiFilteringInstructions?: string | undefined;
+    aiFilteringThreshold?: number;
+    aiFilteringLikeEnabled?: boolean;
+    aiFilteringLikeInstructions?: string | undefined;
+    aiFilteringReplyEnabled?: boolean;
+    aiFilteringReplyInstructions?: string | undefined;
+    aiFilteringRetweetEnabled?: boolean;
+    aiFilteringRetweetInstructions?: string | undefined;
+    aiFilteringQuoteTweetEnabled?: boolean;
+    aiFilteringQuoteTweetInstructions?: string | undefined;
+    aiReplyEnabled?: boolean;
+    aiReplyInstructions?: string | undefined;
+    actionFilters?: TwitterActionFilterDto[] | undefined;
+
+    constructor(data?: IUpdateTwitterFeedConfigurationCommand) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.name = _data["name"];
+            this.description = _data["description"];
+            if (Array.isArray(_data["includeKeywords"])) {
+                this.includeKeywords = [] as any;
+                for (let item of _data["includeKeywords"])
+                    this.includeKeywords!.push(item);
+            }
+            if (Array.isArray(_data["excludeKeywords"])) {
+                this.excludeKeywords = [] as any;
+                for (let item of _data["excludeKeywords"])
+                    this.excludeKeywords!.push(item);
+            }
+            this.likeEnabled = _data["likeEnabled"];
+            this.likeMode = _data["likeMode"];
+            this.replyEnabled = _data["replyEnabled"];
+            this.replyMode = _data["replyMode"];
+            this.replyOnBestResponse = _data["replyOnBestResponse"];
+            this.retweetEnabled = _data["retweetEnabled"];
+            this.retweetMode = _data["retweetMode"];
+            this.quoteTweetEnabled = _data["quoteTweetEnabled"];
+            this.quoteTweetMode = _data["quoteTweetMode"];
+            this.maxLikesPerSession = _data["maxLikesPerSession"];
+            this.maxRepliesPerSession = _data["maxRepliesPerSession"];
+            this.maxRetweetsPerSession = _data["maxRetweetsPerSession"];
+            this.maxPostsToProcess = _data["maxPostsToProcess"];
+            this.maxInteractionsPerAuthor = _data["maxInteractionsPerAuthor"];
+            this.authorInteractionWindowMinutes = _data["authorInteractionWindowMinutes"];
+            this.customSearchUrl = _data["customSearchUrl"];
+            if (Array.isArray(_data["replyTemplates"])) {
+                this.replyTemplates = [] as any;
+                for (let item of _data["replyTemplates"])
+                    this.replyTemplates!.push(item);
+            }
+            if (Array.isArray(_data["quoteTweetTemplates"])) {
+                this.quoteTweetTemplates = [] as any;
+                for (let item of _data["quoteTweetTemplates"])
+                    this.quoteTweetTemplates!.push(item);
+            }
+            this.aiFilteringEnabled = _data["aiFilteringEnabled"];
+            this.aiFilteringInstructions = _data["aiFilteringInstructions"];
+            this.aiFilteringThreshold = _data["aiFilteringThreshold"];
+            this.aiFilteringLikeEnabled = _data["aiFilteringLikeEnabled"];
+            this.aiFilteringLikeInstructions = _data["aiFilteringLikeInstructions"];
+            this.aiFilteringReplyEnabled = _data["aiFilteringReplyEnabled"];
+            this.aiFilteringReplyInstructions = _data["aiFilteringReplyInstructions"];
+            this.aiFilteringRetweetEnabled = _data["aiFilteringRetweetEnabled"];
+            this.aiFilteringRetweetInstructions = _data["aiFilteringRetweetInstructions"];
+            this.aiFilteringQuoteTweetEnabled = _data["aiFilteringQuoteTweetEnabled"];
+            this.aiFilteringQuoteTweetInstructions = _data["aiFilteringQuoteTweetInstructions"];
+            this.aiReplyEnabled = _data["aiReplyEnabled"];
+            this.aiReplyInstructions = _data["aiReplyInstructions"];
+            if (Array.isArray(_data["actionFilters"])) {
+                this.actionFilters = [] as any;
+                for (let item of _data["actionFilters"])
+                    this.actionFilters!.push(TwitterActionFilterDto.fromJS(item));
+            }
+        }
+    }
+
+    static fromJS(data: any): UpdateTwitterFeedConfigurationCommand {
+        data = typeof data === 'object' ? data : {};
+        let result = new UpdateTwitterFeedConfigurationCommand();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["name"] = this.name;
+        data["description"] = this.description;
+        if (Array.isArray(this.includeKeywords)) {
+            data["includeKeywords"] = [];
+            for (let item of this.includeKeywords)
+                data["includeKeywords"].push(item);
+        }
+        if (Array.isArray(this.excludeKeywords)) {
+            data["excludeKeywords"] = [];
+            for (let item of this.excludeKeywords)
+                data["excludeKeywords"].push(item);
+        }
+        data["likeEnabled"] = this.likeEnabled;
+        data["likeMode"] = this.likeMode;
+        data["replyEnabled"] = this.replyEnabled;
+        data["replyMode"] = this.replyMode;
+        data["replyOnBestResponse"] = this.replyOnBestResponse;
+        data["retweetEnabled"] = this.retweetEnabled;
+        data["retweetMode"] = this.retweetMode;
+        data["quoteTweetEnabled"] = this.quoteTweetEnabled;
+        data["quoteTweetMode"] = this.quoteTweetMode;
+        data["maxLikesPerSession"] = this.maxLikesPerSession;
+        data["maxRepliesPerSession"] = this.maxRepliesPerSession;
+        data["maxRetweetsPerSession"] = this.maxRetweetsPerSession;
+        data["maxPostsToProcess"] = this.maxPostsToProcess;
+        data["maxInteractionsPerAuthor"] = this.maxInteractionsPerAuthor;
+        data["authorInteractionWindowMinutes"] = this.authorInteractionWindowMinutes;
+        data["customSearchUrl"] = this.customSearchUrl;
+        if (Array.isArray(this.replyTemplates)) {
+            data["replyTemplates"] = [];
+            for (let item of this.replyTemplates)
+                data["replyTemplates"].push(item);
+        }
+        if (Array.isArray(this.quoteTweetTemplates)) {
+            data["quoteTweetTemplates"] = [];
+            for (let item of this.quoteTweetTemplates)
+                data["quoteTweetTemplates"].push(item);
+        }
+        data["aiFilteringEnabled"] = this.aiFilteringEnabled;
+        data["aiFilteringInstructions"] = this.aiFilteringInstructions;
+        data["aiFilteringThreshold"] = this.aiFilteringThreshold;
+        data["aiFilteringLikeEnabled"] = this.aiFilteringLikeEnabled;
+        data["aiFilteringLikeInstructions"] = this.aiFilteringLikeInstructions;
+        data["aiFilteringReplyEnabled"] = this.aiFilteringReplyEnabled;
+        data["aiFilteringReplyInstructions"] = this.aiFilteringReplyInstructions;
+        data["aiFilteringRetweetEnabled"] = this.aiFilteringRetweetEnabled;
+        data["aiFilteringRetweetInstructions"] = this.aiFilteringRetweetInstructions;
+        data["aiFilteringQuoteTweetEnabled"] = this.aiFilteringQuoteTweetEnabled;
+        data["aiFilteringQuoteTweetInstructions"] = this.aiFilteringQuoteTweetInstructions;
+        data["aiReplyEnabled"] = this.aiReplyEnabled;
+        data["aiReplyInstructions"] = this.aiReplyInstructions;
+        if (Array.isArray(this.actionFilters)) {
+            data["actionFilters"] = [];
+            for (let item of this.actionFilters)
+                data["actionFilters"].push(item ? item.toJSON() : <any>undefined);
+        }
+        return data;
+    }
+}
+
+export interface IUpdateTwitterFeedConfigurationCommand {
+    id?: string;
+    name?: string;
+    description?: string | undefined;
+    includeKeywords?: string[];
+    excludeKeywords?: string[];
+    likeEnabled?: boolean;
+    likeMode?: ActionExecutionMode;
+    replyEnabled?: boolean;
+    replyMode?: ActionExecutionMode;
+    replyOnBestResponse?: boolean;
+    retweetEnabled?: boolean;
+    retweetMode?: ActionExecutionMode;
+    quoteTweetEnabled?: boolean;
+    quoteTweetMode?: ActionExecutionMode;
+    maxLikesPerSession?: number;
+    maxRepliesPerSession?: number;
+    maxRetweetsPerSession?: number;
+    maxPostsToProcess?: number;
+    maxInteractionsPerAuthor?: number;
+    authorInteractionWindowMinutes?: number;
+    customSearchUrl?: string | undefined;
+    replyTemplates?: string[] | undefined;
+    quoteTweetTemplates?: string[] | undefined;
+    aiFilteringEnabled?: boolean;
+    aiFilteringInstructions?: string | undefined;
+    aiFilteringThreshold?: number;
+    aiFilteringLikeEnabled?: boolean;
+    aiFilteringLikeInstructions?: string | undefined;
+    aiFilteringReplyEnabled?: boolean;
+    aiFilteringReplyInstructions?: string | undefined;
+    aiFilteringRetweetEnabled?: boolean;
+    aiFilteringRetweetInstructions?: string | undefined;
+    aiFilteringQuoteTweetEnabled?: boolean;
+    aiFilteringQuoteTweetInstructions?: string | undefined;
+    aiReplyEnabled?: boolean;
+    aiReplyInstructions?: string | undefined;
+    actionFilters?: TwitterActionFilterDto[] | undefined;
+}
+
+export class TestTwitterAiFilteringResponse implements ITestTwitterAiFilteringResponse {
+    generalScore?: number | undefined;
+    likeScore?: number | undefined;
+    replyScore?: number | undefined;
+    retweetScore?: number | undefined;
+    quoteTweetScore?: number | undefined;
+
+    constructor(data?: ITestTwitterAiFilteringResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.generalScore = _data["generalScore"];
+            this.likeScore = _data["likeScore"];
+            this.replyScore = _data["replyScore"];
+            this.retweetScore = _data["retweetScore"];
+            this.quoteTweetScore = _data["quoteTweetScore"];
+        }
+    }
+
+    static fromJS(data: any): TestTwitterAiFilteringResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new TestTwitterAiFilteringResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["generalScore"] = this.generalScore;
+        data["likeScore"] = this.likeScore;
+        data["replyScore"] = this.replyScore;
+        data["retweetScore"] = this.retweetScore;
+        data["quoteTweetScore"] = this.quoteTweetScore;
+        return data;
+    }
+}
+
+export interface ITestTwitterAiFilteringResponse {
+    generalScore?: number | undefined;
+    likeScore?: number | undefined;
+    replyScore?: number | undefined;
+    retweetScore?: number | undefined;
+    quoteTweetScore?: number | undefined;
+}
+
+export class TestTwitterAiFilteringCommand implements ITestTwitterAiFilteringCommand {
+    tweetText?: string;
+    generalInstructions?: string | undefined;
+    likeInstructions?: string | undefined;
+    replyInstructions?: string | undefined;
+    retweetInstructions?: string | undefined;
+    quoteTweetInstructions?: string | undefined;
+
+    constructor(data?: ITestTwitterAiFilteringCommand) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.tweetText = _data["tweetText"];
+            this.generalInstructions = _data["generalInstructions"];
+            this.likeInstructions = _data["likeInstructions"];
+            this.replyInstructions = _data["replyInstructions"];
+            this.retweetInstructions = _data["retweetInstructions"];
+            this.quoteTweetInstructions = _data["quoteTweetInstructions"];
+        }
+    }
+
+    static fromJS(data: any): TestTwitterAiFilteringCommand {
+        data = typeof data === 'object' ? data : {};
+        let result = new TestTwitterAiFilteringCommand();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["tweetText"] = this.tweetText;
+        data["generalInstructions"] = this.generalInstructions;
+        data["likeInstructions"] = this.likeInstructions;
+        data["replyInstructions"] = this.replyInstructions;
+        data["retweetInstructions"] = this.retweetInstructions;
+        data["quoteTweetInstructions"] = this.quoteTweetInstructions;
+        return data;
+    }
+}
+
+export interface ITestTwitterAiFilteringCommand {
+    tweetText?: string;
+    generalInstructions?: string | undefined;
+    likeInstructions?: string | undefined;
+    replyInstructions?: string | undefined;
+    retweetInstructions?: string | undefined;
+    quoteTweetInstructions?: string | undefined;
+}
+
+export class TestTwitterAiReplyResponse implements ITestTwitterAiReplyResponse {
+    generatedReply?: string;
+
+    constructor(data?: ITestTwitterAiReplyResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.generatedReply = _data["generatedReply"];
+        }
+    }
+
+    static fromJS(data: any): TestTwitterAiReplyResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new TestTwitterAiReplyResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["generatedReply"] = this.generatedReply;
+        return data;
+    }
+}
+
+export interface ITestTwitterAiReplyResponse {
+    generatedReply?: string;
+}
+
+export class TestTwitterAiReplyCommand implements ITestTwitterAiReplyCommand {
+    tweetText?: string;
+    instructions?: string;
+
+    constructor(data?: ITestTwitterAiReplyCommand) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.tweetText = _data["tweetText"];
+            this.instructions = _data["instructions"];
+        }
+    }
+
+    static fromJS(data: any): TestTwitterAiReplyCommand {
+        data = typeof data === 'object' ? data : {};
+        let result = new TestTwitterAiReplyCommand();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["tweetText"] = this.tweetText;
+        data["instructions"] = this.instructions;
+        return data;
+    }
+}
+
+export interface ITestTwitterAiReplyCommand {
+    tweetText?: string;
+    instructions?: string;
+}
+
+export class GetTwitterAuthorActionsResponse implements IGetTwitterAuthorActionsResponse {
+    actions?: TwitterAuthorActionDto[];
+    pagination?: AuthorActionsPaginationInfo;
+
+    constructor(data?: IGetTwitterAuthorActionsResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            if (Array.isArray(_data["actions"])) {
+                this.actions = [] as any;
+                for (let item of _data["actions"])
+                    this.actions!.push(TwitterAuthorActionDto.fromJS(item));
+            }
+            this.pagination = _data["pagination"] ? AuthorActionsPaginationInfo.fromJS(_data["pagination"]) : <any>undefined;
+        }
+    }
+
+    static fromJS(data: any): GetTwitterAuthorActionsResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new GetTwitterAuthorActionsResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        if (Array.isArray(this.actions)) {
+            data["actions"] = [];
+            for (let item of this.actions)
+                data["actions"].push(item ? item.toJSON() : <any>undefined);
+        }
+        data["pagination"] = this.pagination ? this.pagination.toJSON() : <any>undefined;
+        return data;
+    }
+}
+
+export interface IGetTwitterAuthorActionsResponse {
+    actions?: TwitterAuthorActionDto[];
+    pagination?: AuthorActionsPaginationInfo;
+}
+
+export class TwitterAuthorActionDto implements ITwitterAuthorActionDto {
+    id?: string;
+    authorId?: string;
+    authorUsername?: string | undefined;
+    actionType?: TwitterFeedActionType;
+    tweetId?: string | undefined;
+    performedAt?: Date;
+
+    constructor(data?: ITwitterAuthorActionDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.authorId = _data["authorId"];
+            this.authorUsername = _data["authorUsername"];
+            this.actionType = _data["actionType"];
+            this.tweetId = _data["tweetId"];
+            this.performedAt = _data["performedAt"] ? new Date(_data["performedAt"].toString()) : <any>undefined;
+        }
+    }
+
+    static fromJS(data: any): TwitterAuthorActionDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new TwitterAuthorActionDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["authorId"] = this.authorId;
+        data["authorUsername"] = this.authorUsername;
+        data["actionType"] = this.actionType;
+        data["tweetId"] = this.tweetId;
+        data["performedAt"] = this.performedAt ? this.performedAt.toISOString() : <any>undefined;
+        return data;
+    }
+}
+
+export interface ITwitterAuthorActionDto {
+    id?: string;
+    authorId?: string;
+    authorUsername?: string | undefined;
+    actionType?: TwitterFeedActionType;
+    tweetId?: string | undefined;
+    performedAt?: Date;
+}
+
+export enum TwitterFeedActionType {
+    Like = "Like",
+    Reply = "Reply",
+    Retweet = "Retweet",
+    QuoteTweet = "QuoteTweet",
+    Skipped = "Skipped",
+}
+
+export class AuthorActionsPaginationInfo implements IAuthorActionsPaginationInfo {
+    pageNumber?: number;
+    pageSize?: number;
+    totalCount?: number;
+    totalPages?: number;
+
+    constructor(data?: IAuthorActionsPaginationInfo) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.pageNumber = _data["pageNumber"];
+            this.pageSize = _data["pageSize"];
+            this.totalCount = _data["totalCount"];
+            this.totalPages = _data["totalPages"];
+        }
+    }
+
+    static fromJS(data: any): AuthorActionsPaginationInfo {
+        data = typeof data === 'object' ? data : {};
+        let result = new AuthorActionsPaginationInfo();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["pageNumber"] = this.pageNumber;
+        data["pageSize"] = this.pageSize;
+        data["totalCount"] = this.totalCount;
+        data["totalPages"] = this.totalPages;
+        return data;
+    }
+}
+
+export interface IAuthorActionsPaginationInfo {
+    pageNumber?: number;
+    pageSize?: number;
+    totalCount?: number;
+    totalPages?: number;
+}
+
+export class GetTwitterProcessedPostsResponse implements IGetTwitterProcessedPostsResponse {
+    posts?: TwitterProcessedPostDto[];
+    pagination?: TwitterProcessedPostsPaginationInfo;
+
+    constructor(data?: IGetTwitterProcessedPostsResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            if (Array.isArray(_data["posts"])) {
+                this.posts = [] as any;
+                for (let item of _data["posts"])
+                    this.posts!.push(TwitterProcessedPostDto.fromJS(item));
+            }
+            this.pagination = _data["pagination"] ? TwitterProcessedPostsPaginationInfo.fromJS(_data["pagination"]) : <any>undefined;
+        }
+    }
+
+    static fromJS(data: any): GetTwitterProcessedPostsResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new GetTwitterProcessedPostsResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        if (Array.isArray(this.posts)) {
+            data["posts"] = [];
+            for (let item of this.posts)
+                data["posts"].push(item ? item.toJSON() : <any>undefined);
+        }
+        data["pagination"] = this.pagination ? this.pagination.toJSON() : <any>undefined;
+        return data;
+    }
+}
+
+export interface IGetTwitterProcessedPostsResponse {
+    posts?: TwitterProcessedPostDto[];
+    pagination?: TwitterProcessedPostsPaginationInfo;
+}
+
+export class TwitterProcessedPostDto implements ITwitterProcessedPostDto {
+    id?: string;
+    tweetId?: string;
+    tweetTextPreview?: string | undefined;
+    actionType?: TwitterFeedActionType;
+    status?: TwitterProcessedPostStatus;
+    generatedContent?: string | undefined;
+    processId?: string;
+    createdAt?: Date;
+
+    constructor(data?: ITwitterProcessedPostDto) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.id = _data["id"];
+            this.tweetId = _data["tweetId"];
+            this.tweetTextPreview = _data["tweetTextPreview"];
+            this.actionType = _data["actionType"];
+            this.status = _data["status"];
+            this.generatedContent = _data["generatedContent"];
+            this.processId = _data["processId"];
+            this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : <any>undefined;
+        }
+    }
+
+    static fromJS(data: any): TwitterProcessedPostDto {
+        data = typeof data === 'object' ? data : {};
+        let result = new TwitterProcessedPostDto();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["id"] = this.id;
+        data["tweetId"] = this.tweetId;
+        data["tweetTextPreview"] = this.tweetTextPreview;
+        data["actionType"] = this.actionType;
+        data["status"] = this.status;
+        data["generatedContent"] = this.generatedContent;
+        data["processId"] = this.processId;
+        data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : <any>undefined;
+        return data;
+    }
+}
+
+export interface ITwitterProcessedPostDto {
+    id?: string;
+    tweetId?: string;
+    tweetTextPreview?: string | undefined;
+    actionType?: TwitterFeedActionType;
+    status?: TwitterProcessedPostStatus;
+    generatedContent?: string | undefined;
+    processId?: string;
+    createdAt?: Date;
+}
+
+export enum TwitterProcessedPostStatus {
+    Executed = "Executed",
+    PendingApproval = "PendingApproval",
+    Approved = "Approved",
+    Rejected = "Rejected",
+    EmptyText = "EmptyText",
+    FilteredByKeywords = "FilteredByKeywords",
+    FilteredByAi = "FilteredByAi",
+}
+
+export class TwitterProcessedPostsPaginationInfo implements ITwitterProcessedPostsPaginationInfo {
+    pageNumber?: number;
+    pageSize?: number;
+    totalCount?: number;
+    totalPages?: number;
+
+    constructor(data?: ITwitterProcessedPostsPaginationInfo) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.pageNumber = _data["pageNumber"];
+            this.pageSize = _data["pageSize"];
+            this.totalCount = _data["totalCount"];
+            this.totalPages = _data["totalPages"];
+        }
+    }
+
+    static fromJS(data: any): TwitterProcessedPostsPaginationInfo {
+        data = typeof data === 'object' ? data : {};
+        let result = new TwitterProcessedPostsPaginationInfo();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["pageNumber"] = this.pageNumber;
+        data["pageSize"] = this.pageSize;
+        data["totalCount"] = this.totalCount;
+        data["totalPages"] = this.totalPages;
+        return data;
+    }
+}
+
+export interface ITwitterProcessedPostsPaginationInfo {
     pageNumber?: number;
     pageSize?: number;
     totalCount?: number;

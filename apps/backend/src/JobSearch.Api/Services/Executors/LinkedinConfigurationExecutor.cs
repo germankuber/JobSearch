@@ -196,6 +196,12 @@ public class LinkedinConfigurationExecutor(
                             await tracker.RecordResultAsync(
                                 new JobResult(JobResultType.Applied, jobResult.AppliedJob),
                                 cancellationToken);
+
+                            // Random delay between 2-5 seconds after successful application
+                            var randomDelay = Random.Shared.Next(2000, 5001);
+                            logger.LogInformationEvent("linkedin", "waiting_between_applications",
+                                ("DelayMs", randomDelay));
+                            await page.WaitAsync(randomDelay, cancellationToken);
                             break;
                         case JobProcessStatus.NeedsAnswers:
                             logger.LogInformationEvent("linkedin", "job_result_needs_answers",
@@ -878,7 +884,8 @@ public class LinkedinConfigurationExecutor(
     {
         for (var step = 0; step < MaxFormSteps; step++)
         {
-            await page.WaitAsync(1500, cancellationToken);
+            // Random delay 1-3 seconds at start of each step
+            await page.WaitAsync(Random.Shared.Next(1000, 3001), cancellationToken);
 
             // Check if success modal appeared (application sent)
             var successVisible = await page.IsVisibleAsync(LinkedinSelectors.SuccessModal, cancellationToken);
@@ -971,7 +978,8 @@ public class LinkedinConfigurationExecutor(
                 logger.LogInformationEvent("linkedin", "clicking_submit",
                     ("JobTitle", jobTitle ?? "Unknown"));
                 await page.ClickAsync(LinkedinSelectors.SubmitButton, cancellationToken);
-                await page.WaitAsync(2000, cancellationToken);
+                // Random delay 2-4 seconds after submit
+                await page.WaitAsync(Random.Shared.Next(2000, 4001), cancellationToken);
 
                 // Check for validation errors after submit
                 var hasError = await page.IsVisibleAsync(LinkedinSelectors.FormError, cancellationToken);
@@ -993,7 +1001,8 @@ public class LinkedinConfigurationExecutor(
                 logger.LogInformationEvent("linkedin", "clicking_review",
                     ("JobTitle", jobTitle ?? "Unknown"));
                 await page.ClickAsync(LinkedinSelectors.ReviewButton, cancellationToken);
-                await page.WaitAsync(1500, cancellationToken);
+                // Random delay 1-3 seconds after review
+                await page.WaitAsync(Random.Shared.Next(1000, 3001), cancellationToken);
 
                 // Check for validation errors after clicking review
                 var hasErrorAfterReview = await page.IsVisibleAsync(LinkedinSelectors.FormError, cancellationToken);
@@ -1017,7 +1026,8 @@ public class LinkedinConfigurationExecutor(
                     ("Step", step + 1),
                     ("StepType", stepInfo));
                 await page.ClickAsync(LinkedinSelectors.NextButton, cancellationToken);
-                await page.WaitAsync(1500, cancellationToken);
+                // Random delay 1-3 seconds after next
+                await page.WaitAsync(Random.Shared.Next(1000, 3001), cancellationToken);
 
                 // Check for validation errors after clicking next
                 var hasError = await page.IsVisibleAsync(LinkedinSelectors.FormError, cancellationToken);

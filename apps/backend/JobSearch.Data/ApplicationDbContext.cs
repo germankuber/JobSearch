@@ -23,6 +23,10 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<LinkedInPublishConfiguration> LinkedInPublishConfigurations { get; set; }
     public DbSet<LinkedInPublishLink> LinkedInPublishLinks { get; set; }
     public DbSet<ActionFilter> ActionFilters { get; set; }
+    public DbSet<TwitterFeedConfiguration> TwitterFeedConfigurations { get; set; }
+    public DbSet<TwitterProcessedPost> TwitterProcessedPosts { get; set; }
+    public DbSet<TwitterFeedAuthorAction> TwitterFeedAuthorActions { get; set; }
+    public DbSet<TwitterActionFilter> TwitterActionFilters { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

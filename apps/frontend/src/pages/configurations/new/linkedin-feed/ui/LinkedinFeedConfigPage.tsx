@@ -80,6 +80,8 @@ export function LinkedinFeedConfigPage() {
         aiFilteringShareWithCommentInstructions: formData.aiFilteringShareWithCommentInstructions || undefined,
         aiCommentEnabled: formData.aiCommentEnabled,
         aiCommentInstructions: formData.aiCommentInstructions || undefined,
+        aiShareWithCommentEnabled: formData.aiShareWithCommentEnabled,
+        aiShareWithCommentInstructions: formData.aiShareWithCommentInstructions || undefined,
         actionFilters: buildActionFilters(formData),
       });
 

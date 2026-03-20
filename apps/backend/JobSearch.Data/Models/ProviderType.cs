@@ -4,5 +4,6 @@ public enum ProviderType
 {
     LinkedIn,
     LinkedInFeed,
-    RemoteYeah
+    RemoteYeah,
+    TwitterFeed
 }

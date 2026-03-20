@@ -70,6 +70,8 @@ public class GetLinkedInFeedConfigurationHandler(ApplicationDbContext dbContext)
             feedConfig.AiFilteringShareWithCommentInstructions,
             feedConfig.AiCommentEnabled,
             feedConfig.AiCommentInstructions,
+            feedConfig.AiShareWithCommentEnabled,
+            feedConfig.AiShareWithCommentInstructions,
             actionFilterDtos,
             configuration.CreatedAt);
 

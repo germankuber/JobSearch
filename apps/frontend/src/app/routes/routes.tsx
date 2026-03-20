@@ -7,10 +7,12 @@ import { SelectProviderPage } from "@/pages/configurations/new";
 import { LinkedinConfigPage } from "@/pages/configurations/new/linkedin";
 import { LinkedinFeedConfigPage } from "@/pages/configurations/new/linkedin-feed";
 import { RemoteYeahConfigPage } from "@/pages/configurations/new/remoteyeah";
+import { TwitterFeedConfigPage } from "@/pages/configurations/new/twitter-feed";
 import { ConfigurationEditRedirect } from "@/pages/configurations/edit";
 import { LinkedinEditPage } from "@/pages/configurations/edit/linkedin";
 import { LinkedinFeedEditPage } from "@/pages/configurations/edit/linkedin-feed";
 import { RemoteYeahEditPage } from "@/pages/configurations/edit/remoteyeah";
+import { TwitterFeedEditPage } from "@/pages/configurations/edit/twitter-feed";
 import { ConfigurationQuestionsPage } from "@/pages/configurations/questions";
 import { ConfigurationProcessesRedirect } from "@/pages/configurations/processes-redirect";
 import { ConfigurationProcessesPage } from "@/pages/configurations/processes";
@@ -71,6 +73,10 @@ export const router = createBrowserRouter([
         element: <RemoteYeahConfigPage />,
       },
       {
+        path: "configurations/new/twitter-feed",
+        element: <TwitterFeedConfigPage />,
+      },
+      {
         path: "configurations/:configurationId/edit",
         element: <ConfigurationEditRedirect />,
       },
@@ -85,6 +91,10 @@ export const router = createBrowserRouter([
       {
         path: "configurations/:configurationId/edit/remoteyeah",
         element: <RemoteYeahEditPage />,
+      },
+      {
+        path: "configurations/:configurationId/edit/twitter-feed",
+        element: <TwitterFeedEditPage />,
       },
       {
         path: "configurations/:configurationId/questions",
