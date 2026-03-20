@@ -35,6 +35,15 @@ public class JobAlertProviderSeeder : IDbSeeder
                 Url = "https://weworkremotely.com/remote-jobs.rss",
                 FetchType = JobAlertFetchType.Rss,
                 CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+            },
+            new()
+            {
+                Id = JobAlertProviderIds.RemoteOKApi,
+                Name = JobAlertProviderType.RemoteOKApi,
+                Description = "RemoteOK JSON API for remote job listings",
+                Url = "https://remoteok.com/api",
+                FetchType = JobAlertFetchType.Api,
+                CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc)
             }
         };
 

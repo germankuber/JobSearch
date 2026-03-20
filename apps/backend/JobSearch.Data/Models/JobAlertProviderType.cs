@@ -4,5 +4,6 @@ public enum JobAlertProviderType
 {
     RemoteYeahRss,
     CryptoJobsListRss,
-    WeWorkRemotelyRss
+    WeWorkRemotelyRss,
+    RemoteOKApi
 }

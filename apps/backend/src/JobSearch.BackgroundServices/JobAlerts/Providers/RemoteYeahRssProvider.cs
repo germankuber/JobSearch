@@ -4,14 +4,15 @@ using System.Xml;
 using System.Xml.Linq;
 using JobSearch.Data.Models;
 using JobSearch.Infrastructure.Logging;
+using Microsoft.Playwright;
 
 namespace JobSearch.BackgroundServices.JobAlerts.Providers;
 
 public partial class RemoteYeahRssProvider(
-    HttpClient httpClient,
     IStructuredLogger<RemoteYeahRssProvider> logger) : IJobFetchProvider
 {
     private const string ModuleName = "job_alerts.remoteyeah";
+    private const int CloudflareWaitMs = 5000;
 
     public JobAlertProviderType ProviderType => JobAlertProviderType.RemoteYeahRss;
 
@@ -22,11 +23,23 @@ public partial class RemoteYeahRssProvider(
             logger.LogInformationEvent(ModuleName, "fetch_started",
                 ("Url", url));
 
-            var response = await httpClient.GetStringAsync(url, cancellationToken);
-            var sanitizedXml = SanitizeXml(response);
+            var xmlContent = await FetchWithPlaywrightAsync(url);
+
+            if (string.IsNullOrWhiteSpace(xmlContent))
+            {
+                logger.LogWarningEvent(ModuleName, "empty_response", ("Url", url));
+                return [];
+            }
+
+            var sanitizedXml = SanitizeXml(xmlContent);
 
             using var stringReader = new StringReader(sanitizedXml);
-            using var xmlReader = XmlReader.Create(stringReader);
+            var xmlSettings = new XmlReaderSettings
+            {
+                DtdProcessing = DtdProcessing.Parse,
+                XmlResolver = null
+            };
+            using var xmlReader = XmlReader.Create(stringReader, xmlSettings);
 
             var feed = SyndicationFeed.Load(xmlReader);
 
@@ -45,6 +58,90 @@ public partial class RemoteYeahRssProvider(
             return [];
         }
     }
+
+    private async Task<string> FetchWithPlaywrightAsync(string url)
+    {
+        using var playwright = await Playwright.CreateAsync();
+        await using var browser = await playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions
+        {
+            Headless = true
+        });
+
+        var context = await browser.NewContextAsync(new BrowserNewContextOptions
+        {
+            UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+        });
+
+        var page = await context.NewPageAsync();
+
+        try
+        {
+            await page.GotoAsync(url, new PageGotoOptions
+            {
+                WaitUntil = WaitUntilState.NetworkIdle,
+                Timeout = 30000
+            });
+
+            // Wait for Cloudflare challenge to complete
+            await page.WaitForTimeoutAsync(CloudflareWaitMs);
+
+            // Get the page content (should be XML after Cloudflare passes)
+            var content = await page.ContentAsync();
+
+            // Check if we got XML or still HTML (Cloudflare page)
+            if (content.Contains("<!DOCTYPE html>") && content.Contains("Just a moment"))
+            {
+                logger.LogWarningEvent(ModuleName, "cloudflare_blocked", ("Url", url));
+
+                // Try waiting longer
+                await page.WaitForTimeoutAsync(CloudflareWaitMs * 2);
+                content = await page.ContentAsync();
+            }
+
+            // Extract XML from the page - it might be wrapped in HTML pre tags
+            return ExtractXmlContent(content);
+        }
+        finally
+        {
+            await page.CloseAsync();
+            await context.CloseAsync();
+        }
+    }
+
+    private static string ExtractXmlContent(string content)
+    {
+        // If it's already pure XML, return as is
+        if (content.TrimStart().StartsWith("<?xml") || content.TrimStart().StartsWith("<rss"))
+        {
+            return content;
+        }
+
+        // Try to extract XML from pre tags (browsers sometimes wrap XML in HTML)
+        var preMatch = PreTagRegex().Match(content);
+        if (preMatch.Success)
+        {
+            var xmlContent = System.Net.WebUtility.HtmlDecode(preMatch.Groups[1].Value);
+            if (xmlContent.Contains("<rss") || xmlContent.Contains("<?xml"))
+            {
+                return xmlContent;
+            }
+        }
+
+        // Try to find RSS content in the body
+        var rssMatch = RssContentRegex().Match(content);
+        if (rssMatch.Success)
+        {
+            return rssMatch.Groups[1].Value;
+        }
+
+        return content;
+    }
+
+    [GeneratedRegex(@"<pre[^>]*>(.*?)</pre>", RegexOptions.Singleline)]
+    private static partial Regex PreTagRegex();
+
+    [GeneratedRegex(@"(<\?xml.*?</rss>)", RegexOptions.Singleline)]
+    private static partial Regex RssContentRegex();
 
     [GeneratedRegex(@"&(?!(amp|lt|gt|apos|quot|#\d+|#x[\da-fA-F]+);)")]
     private static partial Regex UnescapedAmpersandRegex();
