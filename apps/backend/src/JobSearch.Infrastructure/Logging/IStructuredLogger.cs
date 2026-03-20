@@ -1,4 +1,4 @@
-namespace JobSearch.Api.Interfaces;
+namespace JobSearch.Infrastructure.Logging;
 
 /// <summary>
 /// Non-generic base interface for structured logging.

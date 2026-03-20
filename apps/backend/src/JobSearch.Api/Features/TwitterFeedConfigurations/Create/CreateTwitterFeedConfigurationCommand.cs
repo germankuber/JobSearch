@@ -1,5 +1,6 @@
 using JobSearch.Api.Features.TwitterFeedConfigurations.Shared;
 using JobSearch.Api.Interfaces;
+using JobSearch.Infrastructure.Logging;
 using JobSearch.Data.Models;
 
 namespace JobSearch.Api.Features.TwitterFeedConfigurations.Create;

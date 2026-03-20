@@ -1,6 +1,6 @@
 using JobSearch.Data.Models;
 
-namespace JobSearch.Api.Services.JobAlerts.Providers;
+namespace JobSearch.BackgroundServices.JobAlerts.Providers;
 
 /// <summary>
 /// Interface for job fetching providers. Each provider knows how to fetch jobs from a specific source.

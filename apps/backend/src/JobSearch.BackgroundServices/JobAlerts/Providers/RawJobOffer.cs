@@ -1,4 +1,4 @@
-namespace JobSearch.Api.Services.JobAlerts.Providers;
+namespace JobSearch.BackgroundServices.JobAlerts.Providers;
 
 /// <summary>
 /// Represents a raw job offer fetched from a provider before processing.

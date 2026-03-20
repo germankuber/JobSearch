@@ -1,5 +1,5 @@
 using JobSearch.Api.Extensions;
-using JobSearch.Api.Interfaces;
+using JobSearch.Infrastructure.Logging;
 using JobSearch.Api.Services.AI.Providers;
 
 namespace JobSearch.Api.Services.AI;

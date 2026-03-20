@@ -1,4 +1,5 @@
 using JobSearch.Api.Interfaces;
+using JobSearch.Infrastructure.Logging;
 using JobSearch.Api.Services.AI;
 
 namespace JobSearch.Api.Features.RewriteConfigurations.Standardize;

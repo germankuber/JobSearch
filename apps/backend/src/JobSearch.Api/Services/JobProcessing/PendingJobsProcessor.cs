@@ -1,4 +1,4 @@
-using JobSearch.Api.Interfaces;
+using JobSearch.Infrastructure.Logging;
 using JobSearch.Api.Services.Browser;
 using JobSearch.Api.Services.Executors.ExternalJobSites;
 using JobSearch.Data;

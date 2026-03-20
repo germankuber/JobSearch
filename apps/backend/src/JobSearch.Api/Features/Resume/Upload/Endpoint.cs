@@ -1,4 +1,4 @@
-using JobSearch.Api.Interfaces;
+using JobSearch.Infrastructure.Logging;
 using JobSearch.Api.Services.Storage;
 using JobSearch.Api.Services.TextExtraction;
 using JobSearch.Data;

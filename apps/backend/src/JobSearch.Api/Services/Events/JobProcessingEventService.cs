@@ -1,6 +1,6 @@
 using System.Collections.Concurrent;
 using System.Threading.Channels;
-using JobSearch.Api.Interfaces;
+using JobSearch.Infrastructure.Logging;
 
 namespace JobSearch.Api.Services.Events;
 

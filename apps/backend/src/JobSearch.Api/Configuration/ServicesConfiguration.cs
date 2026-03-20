@@ -1,6 +1,4 @@
 using Azure.Storage.Blobs;
-using JobSearch.Api.Infrastructure.Logging;
-using JobSearch.Api.Interfaces;
 using JobSearch.Api.Services.Browser;
 using JobSearch.Api.Services.Browser.Popups;
 using JobSearch.Api.Services.Events;
@@ -19,8 +17,8 @@ using JobSearch.Api.Services.LinkedInPublish;
 using JobSearch.Api.Services.SearchFiltering;
 using JobSearch.Api.Services.TextExtraction;
 using JobSearch.Api.Services.TextProcessing;
-using JobSearch.Api.Services.JobAlerts;
-using JobSearch.Api.Services.JobAlerts.Providers;
+using JobSearch.BackgroundServices;
+using JobSearch.Infrastructure;
 
 namespace JobSearch.Api.Configuration;
 
@@ -28,13 +26,16 @@ public static class ServicesConfiguration
 {
     public static IServiceCollection ConfigureServices(this IServiceCollection services, IConfiguration configuration)
     {
+        // Register Infrastructure (StructuredLogger, etc.)
+        services.AddInfrastructure();
+
+        // Register Background Services (JobAlerts, etc.)
+        services.AddBackgroundServices();
+
         // Register Azure Blob Storage
         var azureStorageConnectionString = configuration["AzureStorage:ConnectionString"];
         services.AddSingleton(new BlobServiceClient(azureStorageConnectionString));
         services.AddScoped<IBlobStorageService, AzureBlobStorageService>();
-
-        // Register StructuredLogger
-        services.AddSingleton(typeof(IStructuredLogger<>), typeof(StructuredLogger<>));
 
         // Register Event Services for SSE
         services.AddSingleton<IJobProcessingEventService, JobProcessingEventService>();
@@ -134,11 +135,6 @@ public static class ServicesConfiguration
 
         // Register Keyword Extractor Service
         services.AddSingleton<IKeywordExtractor, KeywordExtractor>();
-
-        // Register Job Alerts Services
-        services.AddScoped<IJobFetchProvider, RemoteYeahRssProvider>();
-        services.AddScoped<IJobFetchProviderFactory, JobFetchProviderFactory>();
-        services.AddHostedService<JobAlertBackgroundService>();
 
         return services;
     }

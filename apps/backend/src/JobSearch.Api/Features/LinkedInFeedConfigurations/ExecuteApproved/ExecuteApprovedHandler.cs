@@ -1,5 +1,6 @@
 using Hangfire;
 using JobSearch.Api.Interfaces;
+using JobSearch.Infrastructure.Logging;
 using JobSearch.Api.Services.Executors;
 using JobSearch.Data;
 using JobSearch.Data.Models;

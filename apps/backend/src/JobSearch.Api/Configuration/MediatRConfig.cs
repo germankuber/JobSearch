@@ -1,4 +1,5 @@
 using JobSearch.Api.Interfaces;
+using JobSearch.Infrastructure.Logging;
 using SlimMessageBus.Host;
 using SlimMessageBus.Host.Memory;
 

@@ -1,7 +1,7 @@
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using JobSearch.Api.Interfaces;
+using JobSearch.Infrastructure.Logging;
 using Microsoft.Extensions.Options;
 
 namespace JobSearch.Api.Services.AI.Providers;

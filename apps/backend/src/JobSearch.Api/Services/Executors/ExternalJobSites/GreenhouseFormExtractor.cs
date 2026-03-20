@@ -1,5 +1,5 @@
 using System.Text.Json;
-using JobSearch.Api.Interfaces;
+using JobSearch.Infrastructure.Logging;
 using JobSearch.Api.Services.Browser;
 using JobSearch.Data.Models;
 

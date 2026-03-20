@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\JobSearch.Infrastructure\JobSearch.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\JobSearch.Data\JobSearch.Data.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Http" />
+    <PackageReference Include="System.ServiceModel.Syndication" />
+  </ItemGroup>
+
+</Project>

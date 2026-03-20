@@ -1,5 +1,5 @@
 using JobSearch.Api.Extensions;
-using JobSearch.Api.Interfaces;
+using JobSearch.Infrastructure.Logging;
 using JobSearch.Api.Services.AI;
 using JobSearch.Api.Services.Browser;
 using JobSearch.Api.Services.Events;

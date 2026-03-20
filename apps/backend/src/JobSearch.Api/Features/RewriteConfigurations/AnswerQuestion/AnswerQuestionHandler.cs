@@ -1,4 +1,5 @@
 using JobSearch.Api.Interfaces;
+using JobSearch.Infrastructure.Logging;
 using JobSearch.Api.Services.AI;
 using JobSearch.Data;
 using Microsoft.EntityFrameworkCore;

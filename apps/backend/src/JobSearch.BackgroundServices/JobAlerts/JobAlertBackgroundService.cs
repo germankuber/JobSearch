@@ -1,12 +1,14 @@
 using System.Security.Cryptography;
 using System.Text;
-using JobSearch.Api.Interfaces;
-using JobSearch.Api.Services.JobAlerts.Providers;
+using JobSearch.BackgroundServices.JobAlerts.Providers;
 using JobSearch.Data;
 using JobSearch.Data.Models;
+using JobSearch.Infrastructure.Logging;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
-namespace JobSearch.Api.Services.JobAlerts;
+namespace JobSearch.BackgroundServices.JobAlerts;
 
 public class JobAlertBackgroundService : BackgroundService
 {

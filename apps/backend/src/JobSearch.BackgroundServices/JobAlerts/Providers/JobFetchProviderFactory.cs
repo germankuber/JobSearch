@@ -1,6 +1,7 @@
 using JobSearch.Data.Models;
+using Microsoft.Extensions.Logging;
 
-namespace JobSearch.Api.Services.JobAlerts.Providers;
+namespace JobSearch.BackgroundServices.JobAlerts.Providers;
 
 public class JobFetchProviderFactory : IJobFetchProviderFactory
 {

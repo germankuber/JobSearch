@@ -27,6 +27,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\JobSearch.Data\JobSearch.Data.csproj" />
+    <ProjectReference Include="..\JobSearch.BackgroundServices\JobSearch.BackgroundServices.csproj" />
   </ItemGroup>
 
 </Project>

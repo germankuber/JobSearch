@@ -1,7 +1,6 @@
-using JobSearch.Api.Interfaces;
 using Microsoft.Extensions.Logging;
 
-namespace JobSearch.Api.Infrastructure.Logging;
+namespace JobSearch.Infrastructure.Logging;
 
 public class StructuredLogger<T>(ILogger<T> logger) : IStructuredLogger<T>
 {

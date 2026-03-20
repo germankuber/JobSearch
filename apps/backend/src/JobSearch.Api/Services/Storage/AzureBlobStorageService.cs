@@ -1,6 +1,6 @@
 using Azure.Storage.Blobs;
 using Azure.Storage.Blobs.Models;
-using JobSearch.Api.Interfaces;
+using JobSearch.Infrastructure.Logging;
 
 namespace JobSearch.Api.Services.Storage;
 

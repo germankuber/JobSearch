@@ -1,4 +1,4 @@
-using JobSearch.Api.Interfaces;
+using JobSearch.Infrastructure.Logging;
 
 namespace JobSearch.Api.Services.Browser.Popups;
 

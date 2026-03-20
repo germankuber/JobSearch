@@ -1,4 +1,4 @@
-using JobSearch.Api.Interfaces;
+using JobSearch.Infrastructure.Logging;
 using JobSearch.Api.Services.Browser;
 
 namespace JobSearch.Api.Services.LinkedInPublish;

@@ -1,5 +1,7 @@
 <Solution>
   <Project Path="JobSearch.Data/JobSearch.Data.csproj" />
   <Project Path="src/JobSearch.Api/JobSearch.Api.csproj" />
+  <Project Path="src/JobSearch.Infrastructure/JobSearch.Infrastructure.csproj" />
+  <Project Path="src/JobSearch.BackgroundServices/JobSearch.BackgroundServices.csproj" />
   <Project Path="tests/JobSearch.Api.Tests/JobSearch.Api.Tests.csproj" />
 </Solution>

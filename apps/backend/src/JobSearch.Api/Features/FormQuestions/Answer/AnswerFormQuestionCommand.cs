@@ -1,4 +1,5 @@
 using JobSearch.Api.Interfaces;
+using JobSearch.Infrastructure.Logging;
 using JobSearch.Data.Models;
 
 namespace JobSearch.Api.Features.FormQuestions.Answer;

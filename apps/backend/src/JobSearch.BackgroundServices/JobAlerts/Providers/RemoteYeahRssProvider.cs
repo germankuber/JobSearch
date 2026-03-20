@@ -1,10 +1,10 @@
 using System.ServiceModel.Syndication;
 using System.Xml;
 using System.Xml.Linq;
-using JobSearch.Api.Interfaces;
 using JobSearch.Data.Models;
+using JobSearch.Infrastructure.Logging;
 
-namespace JobSearch.Api.Services.JobAlerts.Providers;
+namespace JobSearch.BackgroundServices.JobAlerts.Providers;
 
 public class RemoteYeahRssProvider : IJobFetchProvider
 {

@@ -1,6 +1,6 @@
 using JobSearch.Data.Models;
 
-namespace JobSearch.Api.Services.JobAlerts.Providers;
+namespace JobSearch.BackgroundServices.JobAlerts.Providers;
 
 /// <summary>
 /// Factory for creating job fetch providers based on the provider type.

@@ -1,5 +1,6 @@
 using JobSearch.Api.Features.LinkedinConfigurations.Shared;
 using JobSearch.Api.Interfaces;
+using JobSearch.Infrastructure.Logging;
 using JobSearch.Data;
 using Microsoft.EntityFrameworkCore;
 

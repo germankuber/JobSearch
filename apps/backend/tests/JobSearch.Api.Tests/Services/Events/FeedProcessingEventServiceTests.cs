@@ -1,7 +1,7 @@
 using System.Threading.Channels;
-using JobSearch.Api.Interfaces;
 using JobSearch.Api.Services.Events;
 using JobSearch.Data.Models;
+using JobSearch.Infrastructure.Logging;
 using Moq;
 using Shouldly;
 
