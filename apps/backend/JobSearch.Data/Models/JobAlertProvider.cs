@@ -34,4 +34,5 @@ public static class JobAlertProviderIds
 {
     public static readonly Guid RemoteYeahRss = new("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
     public static readonly Guid CryptoJobsListRss = new("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
+    public static readonly Guid WeWorkRemotelyRss = new("cccccccc-cccc-cccc-cccc-cccccccccccc");
 }

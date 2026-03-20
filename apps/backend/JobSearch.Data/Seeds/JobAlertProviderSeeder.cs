@@ -26,6 +26,15 @@ public class JobAlertProviderSeeder : IDbSeeder
                 Url = "https://cryptojobslist.com/jobs.rss",
                 FetchType = JobAlertFetchType.Rss,
                 CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+            },
+            new()
+            {
+                Id = JobAlertProviderIds.WeWorkRemotelyRss,
+                Name = JobAlertProviderType.WeWorkRemotelyRss,
+                Description = "WeWorkRemotely RSS feed for remote job listings",
+                Url = "https://weworkremotely.com/remote-jobs.rss",
+                FetchType = JobAlertFetchType.Rss,
+                CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc)
             }
         };
 
