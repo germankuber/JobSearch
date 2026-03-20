@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Loader2, X, ThumbsUp, MessageSquare, Share2, MessageCircle, Brain, Sparkles, FlaskConical, Link, Heart, Filter } from "lucide-react";
-import { Button, Switch, RadioGroup, Slider } from "@/shared/ui";
+import { Button, Switch, RadioGroup, Slider, Tabs, TabsList, TabsTrigger, TabsContent } from "@/shared/ui";
 import { apiClient, ActionExecutionMode, TestAiFilteringCommand, TestAiCommentCommand } from "@/shared/api";
 
 const executionModeOptions = [
@@ -221,6 +221,7 @@ export function LinkedinFeedConfigForm({
   const [testCommentResult, setTestCommentResult] = useState<string | null>(null);
   const [testingFiltering, setTestingFiltering] = useState(false);
   const [testingComment, setTestingComment] = useState(false);
+  const [activeActionTab, setActiveActionTab] = useState("like");
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
@@ -416,170 +417,259 @@ export function LinkedinFeedConfigForm({
           </div>
         </div>
 
-        {/* 3. Actions - Simplified */}
+        {/* 3. Actions with Tabs */}
         <div className="rounded-xl border bg-card p-6">
           <h2 className="mb-4 text-lg font-semibold">Acciones</h2>
-          <div className="grid gap-4 md:grid-cols-2">
-            {/* Like */}
-            <div className="rounded-lg border p-4 space-y-3">
-              <div className="flex items-center gap-3">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-500/20">
-                  <ThumbsUp className="h-4 w-4 text-blue-500" />
-                </div>
+          <Tabs value={activeActionTab} onChange={setActiveActionTab}>
+            <TabsList className="w-full flex">
+              <TabsTrigger value="like" icon={<ThumbsUp className="h-4 w-4" />}>
+                Like {formData.likeEnabled && <span className="ml-1 h-2 w-2 rounded-full bg-blue-500" />}
+              </TabsTrigger>
+              <TabsTrigger value="comment" icon={<MessageSquare className="h-4 w-4" />}>
+                Comentar {formData.commentEnabled && <span className="ml-1 h-2 w-2 rounded-full bg-green-500" />}
+              </TabsTrigger>
+              <TabsTrigger value="share" icon={<Share2 className="h-4 w-4" />}>
+                Compartir {formData.shareEnabled && <span className="ml-1 h-2 w-2 rounded-full bg-purple-500" />}
+              </TabsTrigger>
+              <TabsTrigger value="shareWithComment" icon={<MessageCircle className="h-4 w-4" />}>
+                Compartir+ {formData.shareWithCommentEnabled && <span className="ml-1 h-2 w-2 rounded-full bg-orange-500" />}
+              </TabsTrigger>
+            </TabsList>
+
+            {/* Like Tab */}
+            <TabsContent value="like">
+              <div className="space-y-4">
                 <Switch
                   checked={formData.likeEnabled}
                   onChange={(checked) => setFormData((prev) => ({ ...prev, likeEnabled: checked }))}
-                  label="Me Gusta"
+                  label="Habilitar Me Gusta"
+                  description="Dar like a posts que cumplan los criterios"
                 />
+                {formData.likeEnabled && (
+                  <div className="space-y-4 pt-4 border-t">
+                    <div>
+                      <p className="text-sm font-medium mb-2">Modo de ejecucion</p>
+                      <RadioGroup
+                        options={executionModeOptions}
+                        value={formData.likeMode}
+                        onChange={(value) => setFormData((prev) => ({ ...prev, likeMode: value }))}
+                        direction="horizontal"
+                        size="sm"
+                      />
+                    </div>
+                    <MinFiltersSection
+                      filters={formData.likeMinFilters}
+                      onChange={(filters) => setFormData((prev) => ({ ...prev, likeMinFilters: filters }))}
+                    />
+                    {/* AI Filter for Like */}
+                    <div className="pt-4 border-t space-y-2">
+                      <div className="flex items-center gap-2">
+                        <Brain className="h-4 w-4 text-blue-500" />
+                        <Switch
+                          checked={formData.aiFilteringLikeEnabled}
+                          onChange={(checked) => setFormData((prev) => ({ ...prev, aiFilteringLikeEnabled: checked }))}
+                          label="Filtro IA para Like"
+                        />
+                      </div>
+                      {formData.aiFilteringLikeEnabled && (
+                        <textarea
+                          name="aiFilteringLikeInstructions"
+                          value={formData.aiFilteringLikeInstructions}
+                          onChange={handleChange}
+                          className="w-full rounded-lg border bg-background px-3 py-2 text-sm min-h-[80px]"
+                          placeholder="Ej: Like si es propuesta laboral o contenido tecnico relevante..."
+                        />
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
-              {formData.likeEnabled && (
-                <>
-                  <RadioGroup
-                    options={executionModeOptions}
-                    value={formData.likeMode}
-                    onChange={(value) => setFormData((prev) => ({ ...prev, likeMode: value }))}
-                    direction="horizontal"
-                    size="sm"
-                  />
-                  <MinFiltersSection
-                    filters={formData.likeMinFilters}
-                    onChange={(filters) => setFormData((prev) => ({ ...prev, likeMinFilters: filters }))}
-                  />
-                </>
-              )}
-            </div>
+            </TabsContent>
 
-            {/* Comment */}
-            <div className="rounded-lg border p-4 space-y-3">
-              <div className="flex items-center gap-3">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-green-500/20">
-                  <MessageSquare className="h-4 w-4 text-green-500" />
-                </div>
+            {/* Comment Tab */}
+            <TabsContent value="comment">
+              <div className="space-y-4">
                 <Switch
                   checked={formData.commentEnabled}
                   onChange={(checked) => setFormData((prev) => ({ ...prev, commentEnabled: checked, aiCommentEnabled: checked }))}
-                  label="Comentar"
+                  label="Habilitar Comentarios"
+                  description="Comentar en posts que cumplan los criterios"
                 />
-              </div>
-              {formData.commentEnabled && (
-                <>
-                  <RadioGroup
-                    options={executionModeOptions}
-                    value={formData.commentMode}
-                    onChange={(value) => setFormData((prev) => ({ ...prev, commentMode: value }))}
-                    direction="horizontal"
-                    size="sm"
-                  />
-                  <div className="pt-2 border-t">
+                {formData.commentEnabled && (
+                  <div className="space-y-4 pt-4 border-t">
+                    <div>
+                      <p className="text-sm font-medium mb-2">Modo de ejecucion</p>
+                      <RadioGroup
+                        options={executionModeOptions}
+                        value={formData.commentMode}
+                        onChange={(value) => setFormData((prev) => ({ ...prev, commentMode: value }))}
+                        direction="horizontal"
+                        size="sm"
+                      />
+                    </div>
                     <Switch
                       checked={formData.commentOnBestResponse}
                       onChange={(checked) => setFormData((prev) => ({ ...prev, commentOnBestResponse: checked }))}
                       label="Responder al mejor comentario"
                       description="En lugar de comentar el post, responde al comentario con mas reacciones"
                     />
-                  </div>
-                  <MinFiltersSection
-                    filters={formData.commentMinFilters}
-                    onChange={(filters) => setFormData((prev) => ({ ...prev, commentMinFilters: filters }))}
-                  />
-                  {/* AI Comment Generation */}
-                  <div className="pt-2 border-t space-y-2">
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <Sparkles className="h-3 w-3" />
-                      <span>Generacion con IA</span>
-                    </div>
-                    <textarea
-                      name="aiCommentInstructions"
-                      value={formData.aiCommentInstructions}
-                      onChange={handleChange}
-                      className="w-full rounded-lg border bg-background px-3 py-2 text-sm min-h-[60px]"
-                      placeholder="Ej: Genera un comentario profesional y tecnico. Menciona algo especifico del contenido."
+                    <MinFiltersSection
+                      filters={formData.commentMinFilters}
+                      onChange={(filters) => setFormData((prev) => ({ ...prev, commentMinFilters: filters }))}
                     />
+                    {/* AI Filter for Comment */}
+                    <div className="pt-4 border-t space-y-2">
+                      <div className="flex items-center gap-2">
+                        <Brain className="h-4 w-4 text-green-500" />
+                        <Switch
+                          checked={formData.aiFilteringCommentEnabled}
+                          onChange={(checked) => setFormData((prev) => ({ ...prev, aiFilteringCommentEnabled: checked }))}
+                          label="Filtro IA para Comentar"
+                        />
+                      </div>
+                      {formData.aiFilteringCommentEnabled && (
+                        <textarea
+                          name="aiFilteringCommentInstructions"
+                          value={formData.aiFilteringCommentInstructions}
+                          onChange={handleChange}
+                          className="w-full rounded-lg border bg-background px-3 py-2 text-sm min-h-[80px]"
+                          placeholder="Ej: Comentar si puedo agregar valor tecnico a la conversacion..."
+                        />
+                      )}
+                    </div>
+                    {/* AI Comment Generation */}
+                    <div className="pt-4 border-t space-y-2">
+                      <div className="flex items-center gap-2">
+                        <Sparkles className="h-4 w-4 text-emerald-500" />
+                        <p className="text-sm font-medium">Instrucciones para generar comentarios</p>
+                      </div>
+                      <textarea
+                        name="aiCommentInstructions"
+                        value={formData.aiCommentInstructions}
+                        onChange={handleChange}
+                        className="w-full rounded-lg border bg-background px-3 py-2 text-sm min-h-[100px]"
+                        placeholder="Ej: Genera un comentario profesional y tecnico. Menciona algo especifico del contenido. Maximo 2 oraciones."
+                      />
+                    </div>
                   </div>
-                </>
-              )}
-            </div>
+                )}
+              </div>
+            </TabsContent>
 
-            {/* Share */}
-            <div className="rounded-lg border p-4 space-y-3">
-              <div className="flex items-center gap-3">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-purple-500/20">
-                  <Share2 className="h-4 w-4 text-purple-500" />
-                </div>
+            {/* Share Tab */}
+            <TabsContent value="share">
+              <div className="space-y-4">
                 <Switch
                   checked={formData.shareEnabled}
                   onChange={(checked) => setFormData((prev) => ({ ...prev, shareEnabled: checked }))}
-                  label="Compartir"
+                  label="Habilitar Compartir"
+                  description="Compartir posts sin agregar comentario"
                 />
+                {formData.shareEnabled && (
+                  <div className="space-y-4 pt-4 border-t">
+                    <div>
+                      <p className="text-sm font-medium mb-2">Modo de ejecucion</p>
+                      <RadioGroup
+                        options={executionModeOptions}
+                        value={formData.shareMode}
+                        onChange={(value) => setFormData((prev) => ({ ...prev, shareMode: value }))}
+                        direction="horizontal"
+                        size="sm"
+                      />
+                    </div>
+                    <MinFiltersSection
+                      filters={formData.shareMinFilters}
+                      onChange={(filters) => setFormData((prev) => ({ ...prev, shareMinFilters: filters }))}
+                    />
+                    {/* AI Filter for Share */}
+                    <div className="pt-4 border-t space-y-2">
+                      <div className="flex items-center gap-2">
+                        <Brain className="h-4 w-4 text-purple-500" />
+                        <Switch
+                          checked={formData.aiFilteringShareEnabled}
+                          onChange={(checked) => setFormData((prev) => ({ ...prev, aiFilteringShareEnabled: checked }))}
+                          label="Filtro IA para Compartir"
+                        />
+                      </div>
+                      {formData.aiFilteringShareEnabled && (
+                        <textarea
+                          name="aiFilteringShareInstructions"
+                          value={formData.aiFilteringShareInstructions}
+                          onChange={handleChange}
+                          className="w-full rounded-lg border bg-background px-3 py-2 text-sm min-h-[80px]"
+                          placeholder="Ej: Compartir si es contenido educativo de alta calidad..."
+                        />
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
-              {formData.shareEnabled && (
-                <>
-                  <RadioGroup
-                    options={executionModeOptions}
-                    value={formData.shareMode}
-                    onChange={(value) => setFormData((prev) => ({ ...prev, shareMode: value }))}
-                    direction="horizontal"
-                    size="sm"
-                  />
-                  <MinFiltersSection
-                    filters={formData.shareMinFilters}
-                    onChange={(filters) => setFormData((prev) => ({ ...prev, shareMinFilters: filters }))}
-                  />
-                </>
-              )}
-            </div>
+            </TabsContent>
 
-            {/* Share with Comment */}
-            <div className="rounded-lg border p-4 space-y-3">
-              <div className="flex items-center gap-3">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-orange-500/20">
-                  <MessageCircle className="h-4 w-4 text-orange-500" />
-                </div>
+            {/* Share with Comment Tab */}
+            <TabsContent value="shareWithComment">
+              <div className="space-y-4">
                 <Switch
                   checked={formData.shareWithCommentEnabled}
-                  onChange={(checked) => setFormData((prev) => ({ ...prev, shareWithCommentEnabled: checked }))}
-                  label="Compartir + Comentario"
+                  onChange={(checked) => setFormData((prev) => ({ ...prev, shareWithCommentEnabled: checked, aiShareWithCommentEnabled: checked }))}
+                  label="Habilitar Compartir con Pensamientos"
+                  description="Compartir posts agregando tus pensamientos"
                 />
-              </div>
-              {formData.shareWithCommentEnabled && (
-                <>
-                  <RadioGroup
-                    options={executionModeOptions}
-                    value={formData.shareWithCommentMode}
-                    onChange={(value) => setFormData((prev) => ({ ...prev, shareWithCommentMode: value }))}
-                    direction="horizontal"
-                    size="sm"
-                  />
-                  <MinFiltersSection
-                    filters={formData.shareWithCommentMinFilters}
-                    onChange={(filters) => setFormData((prev) => ({ ...prev, shareWithCommentMinFilters: filters }))}
-                  />
-                  {/* AI Share with Comment Generation */}
-                  <div className="pt-2 border-t space-y-2">
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <Sparkles className="h-3 w-3" />
-                      <span>Generacion de pensamientos con IA</span>
+                {formData.shareWithCommentEnabled && (
+                  <div className="space-y-4 pt-4 border-t">
+                    <div>
+                      <p className="text-sm font-medium mb-2">Modo de ejecucion</p>
+                      <RadioGroup
+                        options={executionModeOptions}
+                        value={formData.shareWithCommentMode}
+                        onChange={(value) => setFormData((prev) => ({ ...prev, shareWithCommentMode: value }))}
+                        direction="horizontal"
+                        size="sm"
+                      />
                     </div>
-                    <Switch
-                      checked={formData.aiShareWithCommentEnabled}
-                      onChange={(checked) => setFormData((prev) => ({ ...prev, aiShareWithCommentEnabled: checked }))}
-                      label="Usar IA"
-                      description="Genera pensamientos automaticamente en lugar de usar plantillas"
+                    <MinFiltersSection
+                      filters={formData.shareWithCommentMinFilters}
+                      onChange={(filters) => setFormData((prev) => ({ ...prev, shareWithCommentMinFilters: filters }))}
                     />
-                    {formData.aiShareWithCommentEnabled && (
+                    {/* AI Filter for Share with Comment */}
+                    <div className="pt-4 border-t space-y-2">
+                      <div className="flex items-center gap-2">
+                        <Brain className="h-4 w-4 text-orange-500" />
+                        <Switch
+                          checked={formData.aiFilteringShareWithCommentEnabled}
+                          onChange={(checked) => setFormData((prev) => ({ ...prev, aiFilteringShareWithCommentEnabled: checked }))}
+                          label="Filtro IA para Compartir+"
+                        />
+                      </div>
+                      {formData.aiFilteringShareWithCommentEnabled && (
+                        <textarea
+                          name="aiFilteringShareWithCommentInstructions"
+                          value={formData.aiFilteringShareWithCommentInstructions}
+                          onChange={handleChange}
+                          className="w-full rounded-lg border bg-background px-3 py-2 text-sm min-h-[80px]"
+                          placeholder="Ej: Si tengo insights unicos para agregar..."
+                        />
+                      )}
+                    </div>
+                    {/* AI Share with Comment Generation */}
+                    <div className="pt-4 border-t space-y-2">
+                      <div className="flex items-center gap-2">
+                        <Sparkles className="h-4 w-4 text-orange-500" />
+                        <p className="text-sm font-medium">Instrucciones para generar pensamientos</p>
+                      </div>
                       <textarea
                         name="aiShareWithCommentInstructions"
                         value={formData.aiShareWithCommentInstructions}
                         onChange={handleChange}
-                        className="w-full rounded-lg border bg-background px-3 py-2 text-sm min-h-[60px]"
-                        placeholder="Ej: Agrega tu perspectiva sobre el tema. Menciona por que es relevante para tu red."
+                        className="w-full rounded-lg border bg-background px-3 py-2 text-sm min-h-[100px]"
+                        placeholder="Ej: Agrega tu perspectiva sobre el tema. Menciona por que es relevante para tu red. Maximo 3 oraciones."
                       />
-                    )}
+                    </div>
                   </div>
-                </>
-              )}
-            </div>
-          </div>
+                )}
+              </div>
+            </TabsContent>
+          </Tabs>
         </div>
 
         {/* 4. Session Limits */}
@@ -615,20 +705,20 @@ export function LinkedinFeedConfigForm({
           </div>
         </div>
 
-        {/* 5. AI Filtering - All in one section */}
+        {/* 5. AI Filtering - General settings */}
         <div className="rounded-xl border bg-card p-6">
           <div className="flex items-center gap-3 mb-4">
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-violet-500/20">
               <Brain className="h-5 w-5 text-violet-500" />
             </div>
             <div>
-              <h2 className="text-lg font-semibold">Filtrado con IA</h2>
-              <p className="text-sm text-muted-foreground">Evalua posts con IA antes de ejecutar acciones</p>
+              <h2 className="text-lg font-semibold">Filtrado General con IA</h2>
+              <p className="text-sm text-muted-foreground">Filtro que aplica a todas las acciones. Los filtros por accion estan en cada tab.</p>
             </div>
           </div>
 
           <div className="space-y-4">
-            {/* Threshold - always visible */}
+            {/* Threshold */}
             <Slider
               value={formData.aiFilteringThreshold}
               onChange={(value) => setFormData((prev) => ({ ...prev, aiFilteringThreshold: value }))}
@@ -643,107 +733,16 @@ export function LinkedinFeedConfigForm({
                 checked={formData.aiFilteringEnabled}
                 onChange={(checked) => setFormData((prev) => ({ ...prev, aiFilteringEnabled: checked }))}
                 label="Filtro General"
-                description="Posts que no pasen son descartados completamente"
+                description="Posts que no pasen son descartados completamente antes de evaluar acciones individuales"
               />
               {formData.aiFilteringEnabled && (
                 <textarea
                   name="aiFilteringInstructions"
                   value={formData.aiFilteringInstructions}
                   onChange={handleChange}
-                  className="w-full rounded-lg border bg-background px-3 py-2 text-sm min-h-[60px]"
-                  placeholder="Ej: Solo posts relevantes para desarrolladores senior..."
+                  className="w-full rounded-lg border bg-background px-3 py-2 text-sm min-h-[80px]"
+                  placeholder="Ej: Solo posts relevantes para desarrolladores senior en tecnologias cloud..."
                 />
-              )}
-            </div>
-
-            {/* Per-action filters - only show for enabled actions */}
-            <div className="grid gap-3 md:grid-cols-2">
-              {formData.likeEnabled && (
-                <div className="rounded-lg border border-blue-500/30 p-3 space-y-2">
-                  <div className="flex items-center gap-2">
-                    <ThumbsUp className="h-4 w-4 text-blue-500" />
-                    <Switch
-                      checked={formData.aiFilteringLikeEnabled}
-                      onChange={(checked) => setFormData((prev) => ({ ...prev, aiFilteringLikeEnabled: checked }))}
-                      label="Filtro Like"
-                    />
-                  </div>
-                  {formData.aiFilteringLikeEnabled && (
-                    <textarea
-                      name="aiFilteringLikeInstructions"
-                      value={formData.aiFilteringLikeInstructions}
-                      onChange={handleChange}
-                      className="w-full rounded-lg border bg-background px-3 py-2 text-sm min-h-[50px]"
-                      placeholder="Ej: Like si es propuesta laboral..."
-                    />
-                  )}
-                </div>
-              )}
-
-              {formData.commentEnabled && (
-                <div className="rounded-lg border border-green-500/30 p-3 space-y-2">
-                  <div className="flex items-center gap-2">
-                    <MessageSquare className="h-4 w-4 text-green-500" />
-                    <Switch
-                      checked={formData.aiFilteringCommentEnabled}
-                      onChange={(checked) => setFormData((prev) => ({ ...prev, aiFilteringCommentEnabled: checked }))}
-                      label="Filtro Comentar"
-                    />
-                  </div>
-                  {formData.aiFilteringCommentEnabled && (
-                    <textarea
-                      name="aiFilteringCommentInstructions"
-                      value={formData.aiFilteringCommentInstructions}
-                      onChange={handleChange}
-                      className="w-full rounded-lg border bg-background px-3 py-2 text-sm min-h-[50px]"
-                      placeholder="Ej: Comentar si puedo agregar valor..."
-                    />
-                  )}
-                </div>
-              )}
-
-              {formData.shareEnabled && (
-                <div className="rounded-lg border border-purple-500/30 p-3 space-y-2">
-                  <div className="flex items-center gap-2">
-                    <Share2 className="h-4 w-4 text-purple-500" />
-                    <Switch
-                      checked={formData.aiFilteringShareEnabled}
-                      onChange={(checked) => setFormData((prev) => ({ ...prev, aiFilteringShareEnabled: checked }))}
-                      label="Filtro Compartir"
-                    />
-                  </div>
-                  {formData.aiFilteringShareEnabled && (
-                    <textarea
-                      name="aiFilteringShareInstructions"
-                      value={formData.aiFilteringShareInstructions}
-                      onChange={handleChange}
-                      className="w-full rounded-lg border bg-background px-3 py-2 text-sm min-h-[50px]"
-                      placeholder="Ej: Compartir si es contenido educativo..."
-                    />
-                  )}
-                </div>
-              )}
-
-              {formData.shareWithCommentEnabled && (
-                <div className="rounded-lg border border-orange-500/30 p-3 space-y-2">
-                  <div className="flex items-center gap-2">
-                    <MessageCircle className="h-4 w-4 text-orange-500" />
-                    <Switch
-                      checked={formData.aiFilteringShareWithCommentEnabled}
-                      onChange={(checked) => setFormData((prev) => ({ ...prev, aiFilteringShareWithCommentEnabled: checked }))}
-                      label="Filtro Compartir+"
-                    />
-                  </div>
-                  {formData.aiFilteringShareWithCommentEnabled && (
-                    <textarea
-                      name="aiFilteringShareWithCommentInstructions"
-                      value={formData.aiFilteringShareWithCommentInstructions}
-                      onChange={handleChange}
-                      className="w-full rounded-lg border bg-background px-3 py-2 text-sm min-h-[50px]"
-                      placeholder="Ej: Si tengo insights unicos..."
-                    />
-                  )}
-                </div>
               )}
             </div>
           </div>
