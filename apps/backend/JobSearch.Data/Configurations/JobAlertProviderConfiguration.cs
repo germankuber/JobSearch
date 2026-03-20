@@ -32,17 +32,5 @@ public class JobAlertProviderConfiguration : IEntityTypeConfiguration<JobAlertPr
         builder.Property(x => x.CreatedAt)
             .IsRequired();
 
-        // Seed data
-        builder.HasData(
-            new JobAlertProvider
-            {
-                Id = JobAlertProviderIds.RemoteYeahRss,
-                Name = JobAlertProviderType.RemoteYeahRss,
-                Description = "RemoteYeah RSS feed for remote job listings",
-                Url = "https://remoteyeah.com/rss.xml",
-                FetchType = JobAlertFetchType.Rss,
-                CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc)
-            }
-        );
     }
 }

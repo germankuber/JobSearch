@@ -70,7 +70,6 @@ public class UpdateJobAlertConfigurationHandler(ApplicationDbContext dbContext)
         {
             configuration.ConfigurationProviders.Add(new JobAlertConfigurationProvider
             {
-                Id = Guid.NewGuid(),
                 JobAlertConfigurationId = configuration.Id,
                 JobAlertProviderId = providerId,
                 CreatedAt = DateTime.UtcNow

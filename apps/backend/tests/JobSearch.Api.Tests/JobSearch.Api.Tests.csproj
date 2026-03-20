@@ -22,6 +22,7 @@
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
     <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" />
+    <PackageReference Include="Microsoft.Playwright" />
   </ItemGroup>
 
   <ItemGroup>
@@ -30,6 +31,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\JobSearch.Api\JobSearch.Api.csproj" />
+    <ProjectReference Include="..\..\src\JobSearch.BackgroundServices\JobSearch.BackgroundServices.csproj" />
   </ItemGroup>
 
 </Project>

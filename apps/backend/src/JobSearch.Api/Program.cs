@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using JobSearch.Api.Configuration;
 using JobSearch.Api.Infrastructure.Logging;
+using JobSearch.Data.Seeds;
 using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -55,6 +56,9 @@ builder.Services.AddCors(options =>
 });
 
 var app = builder.Build();
+
+// Run database seeds
+await DbSeederRunner.RunSeedsAsync(app.Services);
 
 // Configure the HTTP request pipeline
 if (app.Environment.IsDevelopment())

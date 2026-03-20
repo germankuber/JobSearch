@@ -1,0 +1,47 @@
+using JobSearch.Data.Models;
+using Microsoft.EntityFrameworkCore;
+
+namespace JobSearch.Data.Seeds;
+
+public class JobAlertProviderSeeder : IDbSeeder
+{
+    public async Task SeedAsync(ApplicationDbContext context, CancellationToken cancellationToken = default)
+    {
+        var providers = new List<JobAlertProvider>
+        {
+            new()
+            {
+                Id = JobAlertProviderIds.RemoteYeahRss,
+                Name = JobAlertProviderType.RemoteYeahRss,
+                Description = "RemoteYeah RSS feed for remote job listings",
+                Url = "https://remoteyeah.com/rss.xml",
+                FetchType = JobAlertFetchType.Rss,
+                CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+            },
+            new()
+            {
+                Id = JobAlertProviderIds.CryptoJobsListRss,
+                Name = JobAlertProviderType.CryptoJobsListRss,
+                Description = "CryptoJobsList RSS feed for crypto and web3 job listings",
+                Url = "https://cryptojobslist.com/jobs.rss",
+                FetchType = JobAlertFetchType.Rss,
+                CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+            }
+        };
+
+        var existingIds = await context.JobAlertProviders
+            .AsNoTracking()
+            .Select(p => p.Id)
+            .ToListAsync(cancellationToken);
+
+        var providersToAdd = providers
+            .Where(p => !existingIds.Contains(p.Id))
+            .ToList();
+
+        if (providersToAdd.Count > 0)
+        {
+            await context.JobAlertProviders.AddRangeAsync(providersToAdd, cancellationToken);
+            await context.SaveChangesAsync(cancellationToken);
+        }
+    }
+}

@@ -18,7 +18,7 @@ namespace JobSearch.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.4")
+                .HasAnnotation("ProductVersion", "10.0.0")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "vector");
@@ -365,17 +365,6 @@ namespace JobSearch.Data.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("JobAlertProviders", (string)null);
-
-                    b.HasData(
-                        new
-                        {
-                            Id = new Guid("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"),
-                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
-                            Description = "RemoteYeah RSS feed for remote job listings",
-                            FetchType = "Rss",
-                            Name = "RemoteYeahRss",
-                            Url = "https://remoteyeah.com/rss.xml"
-                        });
                 });
 
             modelBuilder.Entity("JobSearch.Data.Models.JobOffer", b =>

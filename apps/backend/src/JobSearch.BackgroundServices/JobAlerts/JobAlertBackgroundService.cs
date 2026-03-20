@@ -10,25 +10,17 @@ using Microsoft.Extensions.Hosting;
 
 namespace JobSearch.BackgroundServices.JobAlerts;
 
-public class JobAlertBackgroundService : BackgroundService
+public class JobAlertBackgroundService(
+    IServiceProvider serviceProvider,
+    IStructuredLogger<JobAlertBackgroundService> logger) : BackgroundService
 {
     private const string ModuleName = "job_alerts";
 
-    private readonly IServiceProvider _serviceProvider;
-    private readonly IStructuredLogger<JobAlertBackgroundService> _logger;
     private readonly TimeSpan _pollingInterval = TimeSpan.FromMinutes(1);
-
-    public JobAlertBackgroundService(
-        IServiceProvider serviceProvider,
-        IStructuredLogger<JobAlertBackgroundService> logger)
-    {
-        _serviceProvider = serviceProvider;
-        _logger = logger;
-    }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        _logger.LogInformationEvent(ModuleName, "service_started");
+        logger.LogInformationEvent(ModuleName, "service_started");
 
         await Task.Delay(TimeSpan.FromSeconds(10), stoppingToken);
 
@@ -40,18 +32,18 @@ public class JobAlertBackgroundService : BackgroundService
             }
             catch (Exception ex)
             {
-                _logger.LogErrorEvent(ex, ModuleName, "processing_error");
+                logger.LogErrorEvent(ex, ModuleName, "processing_error");
             }
 
             await Task.Delay(_pollingInterval, stoppingToken);
         }
 
-        _logger.LogInformationEvent(ModuleName, "service_stopped");
+        logger.LogInformationEvent(ModuleName, "service_stopped");
     }
 
     private async Task ProcessJobAlertsAsync(CancellationToken cancellationToken)
     {
-        using var scope = _serviceProvider.CreateScope();
+        using var scope = serviceProvider.CreateScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         var providerFactory = scope.ServiceProvider.GetRequiredService<IJobFetchProviderFactory>();
 
@@ -63,11 +55,11 @@ public class JobAlertBackgroundService : BackgroundService
 
         if (activeConfigurations.Count == 0)
         {
-            _logger.LogDebugEvent(ModuleName, "no_active_configurations");
+            logger.LogDebugEvent(ModuleName, "no_active_configurations");
             return;
         }
 
-        _logger.LogInformationEvent(ModuleName, "processing_configurations",
+        logger.LogInformationEvent(ModuleName, "processing_configurations",
             ("ConfigurationCount", activeConfigurations.Count));
 
         var providersToFetch = activeConfigurations
@@ -76,7 +68,7 @@ public class JobAlertBackgroundService : BackgroundService
             .DistinctBy(p => p.Id)
             .ToList();
 
-        _logger.LogInformationEvent(ModuleName, "fetching_providers",
+        logger.LogInformationEvent(ModuleName, "fetching_providers",
             ("ProviderCount", providersToFetch.Count));
 
         var fetchedJobsByProvider = new Dictionary<Guid, List<RawJobOffer>>();
@@ -87,16 +79,16 @@ public class JobAlertBackgroundService : BackgroundService
             {
                 var fetcher = providerFactory.GetProvider(provider.Name);
                 var jobs = await fetcher.FetchAsync(provider.Url, cancellationToken);
-                fetchedJobsByProvider[provider.Id] = jobs.ToList();
+                fetchedJobsByProvider[provider.Id] = [..jobs];
 
-                _logger.LogInformationEvent(ModuleName, "provider_fetch_completed",
+                logger.LogInformationEvent(ModuleName, "provider_fetch_completed",
                     ("ProviderId", provider.Id),
                     ("ProviderName", provider.Name.ToString()),
                     ("JobCount", fetchedJobsByProvider[provider.Id].Count));
             }
             catch (Exception ex)
             {
-                _logger.LogErrorEvent(ex, ModuleName, "provider_fetch_error",
+                logger.LogErrorEvent(ex, ModuleName, "provider_fetch_error",
                     ("ProviderId", provider.Id),
                     ("ProviderName", provider.Name.ToString()));
                 fetchedJobsByProvider[provider.Id] = [];
@@ -177,7 +169,7 @@ public class JobAlertBackgroundService : BackgroundService
 
         if (jobsAdded > 0)
         {
-            _logger.LogInformationEvent(ModuleName, "jobs_added_to_configuration",
+            logger.LogInformationEvent(ModuleName, "jobs_added_to_configuration",
                 ("ConfigurationId", config.Id),
                 ("ConfigurationName", config.Name),
                 ("JobsAdded", jobsAdded));

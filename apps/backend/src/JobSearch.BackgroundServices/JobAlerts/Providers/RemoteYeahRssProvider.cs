@@ -1,4 +1,5 @@
 using System.ServiceModel.Syndication;
+using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
 using JobSearch.Data.Models;
@@ -6,18 +7,11 @@ using JobSearch.Infrastructure.Logging;
 
 namespace JobSearch.BackgroundServices.JobAlerts.Providers;
 
-public class RemoteYeahRssProvider : IJobFetchProvider
+public partial class RemoteYeahRssProvider(
+    HttpClient httpClient,
+    IStructuredLogger<RemoteYeahRssProvider> logger) : IJobFetchProvider
 {
     private const string ModuleName = "job_alerts.remoteyeah";
-
-    private readonly HttpClient _httpClient;
-    private readonly IStructuredLogger<RemoteYeahRssProvider> _logger;
-
-    public RemoteYeahRssProvider(HttpClient httpClient, IStructuredLogger<RemoteYeahRssProvider> logger)
-    {
-        _httpClient = httpClient;
-        _logger = logger;
-    }
 
     public JobAlertProviderType ProviderType => JobAlertProviderType.RemoteYeahRss;
 
@@ -25,19 +19,20 @@ public class RemoteYeahRssProvider : IJobFetchProvider
     {
         try
         {
-            _logger.LogInformationEvent(ModuleName, "fetch_started",
+            logger.LogInformationEvent(ModuleName, "fetch_started",
                 ("Url", url));
 
-            var response = await _httpClient.GetStringAsync(url, cancellationToken);
+            var response = await httpClient.GetStringAsync(url, cancellationToken);
+            var sanitizedXml = SanitizeXml(response);
 
-            using var stringReader = new StringReader(response);
+            using var stringReader = new StringReader(sanitizedXml);
             using var xmlReader = XmlReader.Create(stringReader);
 
             var feed = SyndicationFeed.Load(xmlReader);
 
-            var jobs = feed.Items.Select(item => ParseJobItem(item)).ToList();
+            var jobs = feed.Items.Select(ParseJobItem).ToList();
 
-            _logger.LogInformationEvent(ModuleName, "fetch_completed",
+            logger.LogInformationEvent(ModuleName, "fetch_completed",
                 ("Url", url),
                 ("JobCount", jobs.Count));
 
@@ -45,13 +40,19 @@ public class RemoteYeahRssProvider : IJobFetchProvider
         }
         catch (Exception ex)
         {
-            _logger.LogErrorEvent(ex, ModuleName, "fetch_error",
+            logger.LogErrorEvent(ex, ModuleName, "fetch_error",
                 ("Url", url));
             return [];
         }
     }
 
-    private RawJobOffer ParseJobItem(SyndicationItem item)
+    [GeneratedRegex(@"&(?!(amp|lt|gt|apos|quot|#\d+|#x[\da-fA-F]+);)")]
+    private static partial Regex UnescapedAmpersandRegex();
+
+    private static string SanitizeXml(string xml) =>
+        UnescapedAmpersandRegex().Replace(xml, "&amp;");
+
+    private static RawJobOffer ParseJobItem(SyndicationItem item)
     {
         var title = item.Title?.Text ?? "Untitled";
         var url = item.Links.FirstOrDefault()?.Uri?.ToString() ?? "";

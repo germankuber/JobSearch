@@ -11,6 +11,7 @@ public static class DependencyInjection
         // Register job fetch providers
         services.AddHttpClient<RemoteYeahRssProvider>();
         services.AddScoped<IJobFetchProvider, RemoteYeahRssProvider>();
+        services.AddScoped<IJobFetchProvider, CryptoJobsListRssProvider>();
         services.AddScoped<IJobFetchProviderFactory, JobFetchProviderFactory>();
 
         // Register background services
