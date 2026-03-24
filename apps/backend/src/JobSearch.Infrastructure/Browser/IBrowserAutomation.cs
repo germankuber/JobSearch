@@ -53,6 +53,9 @@ public interface IBrowserPage : IAsyncDisposable
     // Human-like typing - types text character by character with random delays
     Task TypeHumanLikeFirstInsideNthAsync(string parentSelector, int parentIndex, string childSelector, string value, int minDelayMs = 30, int maxDelayMs = 100, CancellationToken cancellationToken = default);
 
+    // Type text using keyboard simulation (works with contenteditable)
+    Task TypeAsync(string selector, string value, int delayMs = 0, CancellationToken cancellationToken = default);
+
     // JavaScript evaluation
     Task<T> EvaluateAsync<T>(string expression, CancellationToken cancellationToken = default);
     Task EvaluateAsync(string expression, CancellationToken cancellationToken = default);
@@ -162,6 +165,9 @@ public class BrowserPage(IBrowserPage page) : IAsyncDisposable
 
     public Task TypeHumanLikeFirstInsideNthAsync(string parentSelector, int parentIndex, string childSelector, string value, int minDelayMs = 30, int maxDelayMs = 100, CancellationToken cancellationToken = default) =>
         page.TypeHumanLikeFirstInsideNthAsync(parentSelector, parentIndex, childSelector, value, minDelayMs, maxDelayMs, cancellationToken);
+
+    public Task TypeAsync(string selector, string value, int delayMs = 0, CancellationToken cancellationToken = default) =>
+        page.TypeAsync(selector, value, delayMs, cancellationToken);
 
     public Task<T> EvaluateAsync<T>(string expression, CancellationToken cancellationToken = default) =>
         page.EvaluateAsync<T>(expression, cancellationToken);

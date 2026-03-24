@@ -9,6 +9,7 @@ public class PlaywrightBrowserAutomation : IBrowserAutomation, IAsyncDisposable
         Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
         ".jobsearch-browser");
 
+    private readonly SemaphoreSlim _initLock = new(1, 1);
     private IPlaywright? _playwright;
     private IBrowser? _browser;
     private IBrowserContext? _context;
@@ -46,37 +47,62 @@ public class PlaywrightBrowserAutomation : IBrowserAutomation, IAsyncDisposable
 
     private async Task EnsureConnectedAsync()
     {
+        // Quick check without lock
         if (_browser?.IsConnected == true || _context?.Browser?.IsConnected == true)
             return;
 
-        _playwright = await Playwright.CreateAsync();
+        await _initLock.WaitAsync();
+        try
+        {
+            // Double-check after acquiring lock
+            if (_browser?.IsConnected == true || _context?.Browser?.IsConnected == true)
+                return;
 
-        Console.WriteLine("=== BROWSER AUTOMATION ===");
-        Console.WriteLine($"Profile: {AutomationProfileDir}");
+            _playwright = await Playwright.CreateAsync();
 
-        // Launch Chrome with automation profile (copy of Profile 9)
-        // IgnoreDefaultArgs removes flags that break cookie persistence
-        _context = await _playwright.Chromium.LaunchPersistentContextAsync(
-            AutomationProfileDir,
-            new BrowserTypeLaunchPersistentContextOptions
+            Console.WriteLine("=== BROWSER AUTOMATION ===");
+            Console.WriteLine($"Profile: {AutomationProfileDir}");
+
+            try
             {
-                Headless = false,
-                Channel = "chrome",
-                IgnoreDefaultArgs = [
-                    "--enable-automation",
-                    "--password-store=basic",
-                    "--use-mock-keychain",
-                    "--disable-extensions"
-                ],
-                Args = [
-                    "--start-maximized",
-                    "--disable-blink-features=AutomationControlled"
-                ],
-                ViewportSize = null
-            });
-        _launchedByUs = true;
+                // Launch Chrome with automation profile (copy of Profile 9)
+                // IgnoreDefaultArgs removes flags that break cookie persistence
+                _context = await _playwright.Chromium.LaunchPersistentContextAsync(
+                    AutomationProfileDir,
+                    new BrowserTypeLaunchPersistentContextOptions
+                    {
+                        Headless = false,
+                        Channel = "chrome",
+                        IgnoreDefaultArgs = [
+                            "--enable-automation",
+                            "--password-store=basic",
+                            "--use-mock-keychain",
+                            "--disable-extensions"
+                        ],
+                        Args = [
+                            "--start-maximized",
+                            "--disable-blink-features=AutomationControlled"
+                        ],
+                        ViewportSize = null
+                    });
+                _launchedByUs = true;
 
-        Console.WriteLine($"Browser OK - Version: {_context.Browser?.Version}");
+                Console.WriteLine($"Browser OK - Version: {_context.Browser?.Version}");
+            }
+            catch (PlaywrightException ex) when (ex.Message.Contains("Opening in existing browser session") ||
+                                                  ex.Message.Contains("Target page, context or browser has been closed"))
+            {
+                _playwright?.Dispose();
+                _playwright = null;
+                throw new InvalidOperationException(
+                    $"Chrome is already running with the automation profile at '{AutomationProfileDir}'. " +
+                    "Please close all Chrome windows using this profile and try again.", ex);
+            }
+        }
+        finally
+        {
+            _initLock.Release();
+        }
     }
 
     public async Task CloseBrowserAsync()
@@ -99,15 +125,24 @@ public class PlaywrightBrowserAutomation : IBrowserAutomation, IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        if (_launchedByUs && _context != null)
+        await _initLock.WaitAsync();
+        try
         {
-            await _context.CloseAsync();
-        }
+            if (_launchedByUs && _context != null)
+            {
+                await _context.CloseAsync();
+            }
 
-        _browser = null;
-        _context = null;
-        _playwright?.Dispose();
-        _playwright = null;
+            _browser = null;
+            _context = null;
+            _playwright?.Dispose();
+            _playwright = null;
+        }
+        finally
+        {
+            _initLock.Release();
+            _initLock.Dispose();
+        }
     }
 }
 
@@ -219,6 +254,9 @@ internal class PlaywrightPage(IPage page) : IBrowserPage
             await Task.Delay(delay, cancellationToken);
         }
     }
+
+    public async Task TypeAsync(string selector, string value, int delayMs = 0, CancellationToken cancellationToken = default) =>
+        await page.Locator(selector).PressSequentiallyAsync(value, new() { Delay = delayMs });
 
     public async Task<T> EvaluateAsync<T>(string expression, CancellationToken cancellationToken = default) =>
         await page.EvaluateAsync<T>(expression);
