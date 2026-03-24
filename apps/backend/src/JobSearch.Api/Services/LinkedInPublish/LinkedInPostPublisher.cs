@@ -134,47 +134,11 @@ public class LinkedInPostPublisher(
             logger.LogInformationEvent(ModuleName, "FilledContent",
                 ("ContentLength", content.Length));
 
-            // Wait for Post button to become enabled (retry up to 10 times)
-            var postButtonEnabled = false;
-            for (var i = 0; i < 10 && !postButtonEnabled; i++)
-            {
-                await page.WaitAsync(1000, cancellationToken);
+            // Wait a bit for LinkedIn to process the input
+            await page.WaitAsync(3000, cancellationToken);
 
-                // Check if button is enabled by checking if it doesn't have disabled attribute
-                postButtonEnabled = await page.EvaluateAsync<bool>(@"
-                    (() => {
-                        const btn = document.querySelector('button.share-actions__primary-action');
-                        return btn && !btn.disabled && !btn.classList.contains('artdeco-button--disabled');
-                    })()
-                ", cancellationToken);
-
-                if (!postButtonEnabled)
-                {
-                    logger.LogInformationEvent(ModuleName, "WaitingForPostButton",
-                        ("Attempt", i + 1));
-
-                    // Try re-triggering the input event
-                    await page.EvaluateAsync(@"
-                        const editor = document.querySelector('div.ql-editor[contenteditable=""true""]');
-                        if (editor && editor.textContent.trim().length > 0) {
-                            editor.dispatchEvent(new InputEvent('input', {
-                                bubbles: true,
-                                cancelable: true,
-                                inputType: 'insertText'
-                            }));
-                        }
-                    ", cancellationToken);
-                }
-            }
-
-            if (!postButtonEnabled)
-            {
-                throw new InvalidOperationException("Post button did not become enabled after filling content. LinkedIn may not have detected the text input.");
-            }
-
-            logger.LogInformationEvent(ModuleName, "PostButtonEnabled");
-
-            // Click Post button
+            // Click Post button - Playwright will wait for it to be enabled
+            logger.LogInformationEvent(ModuleName, "ClickingPostButton");
             await page.ClickAsync(Selectors.PostButton, cancellationToken);
             await page.WaitAsync(4000, cancellationToken);
 
