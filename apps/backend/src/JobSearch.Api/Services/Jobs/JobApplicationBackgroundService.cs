@@ -19,8 +19,11 @@ public class JobApplicationBackgroundService(
     public async Task ExecuteAsync(Guid processId, CancellationToken cancellationToken = default)
     {
         logger.LogInformationEvent("job_application", "process_started",
-            ("ProcessId", processId));
+            ("ProcessId", processId),
+            ("CancellationToken_CanBeCanceled", cancellationToken.CanBeCanceled),
+            ("CancellationToken_IsCancellationRequested", cancellationToken.IsCancellationRequested));
 
+        // Use CancellationToken.None for DB operations - they should always complete
         var process = await dbContext.Processes
             .Include(p => p.Configuration)
                 .ThenInclude(c => c.LinkedinConfiguration)
@@ -30,7 +33,7 @@ public class JobApplicationBackgroundService(
                 .ThenInclude(c => c.RemoteYeahConfiguration)
             .Include(p => p.Configuration)
                 .ThenInclude(c => c.Provider)
-            .FirstOrDefaultAsync(p => p.Id == processId, cancellationToken);
+            .FirstOrDefaultAsync(p => p.Id == processId, CancellationToken.None);
 
         if (process == null)
         {
@@ -56,6 +59,10 @@ public class JobApplicationBackgroundService(
                 throw new InvalidOperationException($"No executor found for provider {process.Configuration.Provider.Name}");
             }
 
+            logger.LogInformationEvent("job_application", "executor_starting",
+                ("ProcessId", processId),
+                ("CancellationToken_IsCancellationRequested", cancellationToken.IsCancellationRequested));
+
             var result = await executor.ExecuteAsync(process, cancellationToken);
 
             process.Status = result.Success
@@ -76,14 +83,17 @@ public class JobApplicationBackgroundService(
                     ("Error", result.Error ?? ""));
             }
 
-            await dbContext.SaveChangesAsync(cancellationToken);
+            // Use CancellationToken.None for DB operations - they should always complete
+            await dbContext.SaveChangesAsync(CancellationToken.None);
         }
         catch (OperationCanceledException ex)
         {
-            // Cancellation is expected (server shutdown, job canceled, etc.)
+            // Cancellation - log details to understand the source
             logger.LogWarningEvent("job_application", "process_canceled",
                 ("ProcessId", processId),
-                ("Message", ex.Message));
+                ("Message", ex.Message),
+                ("CancellationToken_IsCancellationRequested", cancellationToken.IsCancellationRequested),
+                ("StackTrace", ex.StackTrace?.Split('\n').FirstOrDefault() ?? "unknown"));
 
             process.Status = ProcessStatus.Error;
             process.FinishedAt = DateTime.UtcNow;

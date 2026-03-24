@@ -121,12 +121,13 @@ public class FeedActionHandler(
             var actionType = MapActionNameToType(action.Name);
 
             // Check if this post was already processed for this action
+            // Use CancellationToken.None for DB operations - they should always complete
             if (!string.IsNullOrEmpty(context.PostUrn) &&
                 await processedPostRepository.IsProcessedAsync(
                     context.PostUrn,
                     context.Config.ConfigurationId,
                     actionType,
-                    cancellationToken))
+                    CancellationToken.None))
             {
                 logger.LogInformationEvent("feed-action-handler", "action_already_processed",
                     ("Action", action.Name),
@@ -150,6 +151,7 @@ public class FeedActionHandler(
                     ? sanitizedText[..200]
                     : sanitizedText;
 
+                // Use CancellationToken.None for DB operations - they should always complete
                 await processedPostRepository.MarkAsProcessedAsync(
                     context.PostUrn,
                     postTextPreview,
@@ -157,7 +159,7 @@ public class FeedActionHandler(
                     context.Config.ConfigurationId,
                     actionType,
                     status,
-                    cancellationToken);
+                    CancellationToken.None);
 
                 logger.LogInformationEvent("feed-action-handler", "action_persisted",
                     ("Action", action.Name),
@@ -166,6 +168,7 @@ public class FeedActionHandler(
                     ("Status", status.ToString()));
 
                 // Record author action for cooldown tracking (only for executed actions, not approvals)
+                // Use CancellationToken.None for DB operations - they should always complete
                 if (!result.RequiresApproval && !string.IsNullOrEmpty(context.AuthorUrn))
                 {
                     await authorActionRepository.RecordActionAsync(
@@ -175,7 +178,7 @@ public class FeedActionHandler(
                         context.ProcessId,
                         context.Config.ConfigurationId,
                         actionType,
-                        cancellationToken);
+                        CancellationToken.None);
 
                     logger.LogInformationEvent("feed-action-handler", "author_action_recorded",
                         ("Action", action.Name),

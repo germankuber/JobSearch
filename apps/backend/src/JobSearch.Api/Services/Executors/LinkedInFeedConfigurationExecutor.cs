@@ -208,6 +208,14 @@ public class LinkedInFeedConfigurationExecutor(
         int startFromIndex,
         CancellationToken cancellationToken)
     {
+        // Log cancellation token state at start of processing batch
+        if (cancellationToken.IsCancellationRequested)
+        {
+            logger.LogWarningEvent("linkedin-feed", "cancellation_requested_before_processing",
+                ("StartIndex", startFromIndex),
+                ("PostCount", postCount));
+        }
+
         var lastProcessedIndex = startFromIndex;
 
         for (var i = startFromIndex + 1; i < postCount && stats.PostsProcessed < maxPostsToProcess; i++)
