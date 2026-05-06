@@ -21,6 +21,9 @@ public static class DependencyInjection
         services.AddScoped<IJobFetchProvider, Web3CareerScrapingProvider>();
         services.AddScoped<IJobFetchProviderFactory, JobFetchProviderFactory>();
 
+        // Shared executor used by background services and the on-demand "Run" endpoint
+        services.AddSingleton<IJobAlertExecutor, JobAlertExecutor>();
+
         // Register background services
         // RSS/API providers run frequently (every N minutes)
         // services.AddHostedService<JobAlertBackgroundService>();

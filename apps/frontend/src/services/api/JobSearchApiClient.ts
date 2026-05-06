@@ -98,6 +98,8 @@ export interface IJobSearchApiClient {
 
     testJobAlertFiltering(command: TestJobAlertFilteringCommand): Promise<TestJobAlertFilteringResponse>;
 
+    runJobAlert(id: string): Promise<RunJobAlertResponse>;
+
     getAllJobOffers(page: number, pageSize: number, configurationId?: string | null | undefined, status?: JobOfferStatus | null | undefined, minScore?: number | null | undefined, maxScore?: number | null | undefined, titleFilter?: string | null | undefined): Promise<GetAllJobOffersResponse>;
 
     getPendingFormQuestions(): Promise<GetPendingFormQuestionsResponse>;
@@ -163,6 +165,10 @@ export interface IJobSearchApiClient {
     extractKeywords(query: ExtractKeywordsQuery): Promise<ExtractKeywordsResponse>;
 
     testAshby(request: TestAshbyRequest): Promise<TestAshbyResponse>;
+
+    testBrowserConnection(): Promise<TestBrowserResponse>;
+
+    testCryptoJobs(): Promise<TestBrowserResponse>;
 
     testRemoteYeah(request: TestRemoteYeahRequest): Promise<TestRemoteYeahResponse>;
 }
@@ -2064,6 +2070,52 @@ export class JobSearchApiClient implements IJobSearchApiClient {
         return Promise.resolve<TestJobAlertFilteringResponse>(null as any);
     }
 
+    runJobAlert(id: string, signal?: AbortSignal): Promise<RunJobAlertResponse> {
+        let url_ = this.baseUrl + "/api/job-alerts/configurations/{id}/run";
+        if (id === undefined || id === null)
+            throw new Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "POST",
+            signal,
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processRunJobAlert(_response);
+        });
+    }
+
+    protected processRunJobAlert(response: Response): Promise<RunJobAlertResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = RunJobAlertResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<RunJobAlertResponse>(null as any);
+    }
+
     getAllJobOffers(page: number, pageSize: number, configurationId?: string | null | undefined, status?: JobOfferStatus | null | undefined, minScore?: number | null | undefined, maxScore?: number | null | undefined, titleFilter?: string | null | undefined, signal?: AbortSignal): Promise<GetAllJobOffersResponse> {
         let url_ = this.baseUrl + "/api/job-offers?";
         if (page === undefined || page === null)
@@ -3459,6 +3511,76 @@ export class JobSearchApiClient implements IJobSearchApiClient {
             });
         }
         return Promise.resolve<TestAshbyResponse>(null as any);
+    }
+
+    testBrowserConnection(signal?: AbortSignal): Promise<TestBrowserResponse> {
+        let url_ = this.baseUrl + "/api/debug/test-browser";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            signal,
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processTestBrowserConnection(_response);
+        });
+    }
+
+    protected processTestBrowserConnection(response: Response): Promise<TestBrowserResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = TestBrowserResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<TestBrowserResponse>(null as any);
+    }
+
+    testCryptoJobs(signal?: AbortSignal): Promise<TestBrowserResponse> {
+        let url_ = this.baseUrl + "/api/debug/test-cryptojobs";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            signal,
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processTestCryptoJobs(_response);
+        });
+    }
+
+    protected processTestCryptoJobs(response: Response): Promise<TestBrowserResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = TestBrowserResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<TestBrowserResponse>(null as any);
     }
 
     testRemoteYeah(request: TestRemoteYeahRequest, signal?: AbortSignal): Promise<TestRemoteYeahResponse> {
@@ -9751,6 +9873,58 @@ export interface ITestJobAlertFilteringCommand {
     threshold?: number;
 }
 
+export class RunJobAlertResponse implements IRunJobAlertResponse {
+    configurationId?: string;
+    providersFetched?: number;
+    jobsFetched?: number;
+    jobsAdded?: number;
+    jobsEnqueued?: number;
+
+    constructor(data?: IRunJobAlertResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.configurationId = _data["configurationId"];
+            this.providersFetched = _data["providersFetched"];
+            this.jobsFetched = _data["jobsFetched"];
+            this.jobsAdded = _data["jobsAdded"];
+            this.jobsEnqueued = _data["jobsEnqueued"];
+        }
+    }
+
+    static fromJS(data: any): RunJobAlertResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new RunJobAlertResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["configurationId"] = this.configurationId;
+        data["providersFetched"] = this.providersFetched;
+        data["jobsFetched"] = this.jobsFetched;
+        data["jobsAdded"] = this.jobsAdded;
+        data["jobsEnqueued"] = this.jobsEnqueued;
+        return data;
+    }
+}
+
+export interface IRunJobAlertResponse {
+    configurationId?: string;
+    providersFetched?: number;
+    jobsFetched?: number;
+    jobsAdded?: number;
+    jobsEnqueued?: number;
+}
+
 export class GetAllJobOffersResponse implements IGetAllJobOffersResponse {
     jobOffers?: JobOfferDto[];
     totalCount?: number;
@@ -12807,6 +12981,130 @@ export class TestAshbyRequest implements ITestAshbyRequest {
 
 export interface ITestAshbyRequest {
     url?: string;
+}
+
+export class TestBrowserResponse implements ITestBrowserResponse {
+    success?: boolean;
+    isBlocked?: boolean;
+    url?: string | undefined;
+    title?: string | undefined;
+    logs?: string[];
+    jobs?: JobInfo[] | undefined;
+
+    constructor(data?: ITestBrowserResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.success = _data["success"];
+            this.isBlocked = _data["isBlocked"];
+            this.url = _data["url"];
+            this.title = _data["title"];
+            if (Array.isArray(_data["logs"])) {
+                this.logs = [] as any;
+                for (let item of _data["logs"])
+                    this.logs!.push(item);
+            }
+            if (Array.isArray(_data["jobs"])) {
+                this.jobs = [] as any;
+                for (let item of _data["jobs"])
+                    this.jobs!.push(JobInfo.fromJS(item));
+            }
+        }
+    }
+
+    static fromJS(data: any): TestBrowserResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new TestBrowserResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["success"] = this.success;
+        data["isBlocked"] = this.isBlocked;
+        data["url"] = this.url;
+        data["title"] = this.title;
+        if (Array.isArray(this.logs)) {
+            data["logs"] = [];
+            for (let item of this.logs)
+                data["logs"].push(item);
+        }
+        if (Array.isArray(this.jobs)) {
+            data["jobs"] = [];
+            for (let item of this.jobs)
+                data["jobs"].push(item ? item.toJSON() : <any>undefined);
+        }
+        return data;
+    }
+}
+
+export interface ITestBrowserResponse {
+    success?: boolean;
+    isBlocked?: boolean;
+    url?: string | undefined;
+    title?: string | undefined;
+    logs?: string[];
+    jobs?: JobInfo[] | undefined;
+}
+
+export class JobInfo implements IJobInfo {
+    title?: string;
+    company?: string | undefined;
+    tags?: string | undefined;
+    postedTime?: string | undefined;
+    description?: string | undefined;
+
+    constructor(data?: IJobInfo) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.title = _data["title"];
+            this.company = _data["company"];
+            this.tags = _data["tags"];
+            this.postedTime = _data["postedTime"];
+            this.description = _data["description"];
+        }
+    }
+
+    static fromJS(data: any): JobInfo {
+        data = typeof data === 'object' ? data : {};
+        let result = new JobInfo();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["title"] = this.title;
+        data["company"] = this.company;
+        data["tags"] = this.tags;
+        data["postedTime"] = this.postedTime;
+        data["description"] = this.description;
+        return data;
+    }
+}
+
+export interface IJobInfo {
+    title?: string;
+    company?: string | undefined;
+    tags?: string | undefined;
+    postedTime?: string | undefined;
+    description?: string | undefined;
 }
 
 export class TestRemoteYeahResponse implements ITestRemoteYeahResponse {

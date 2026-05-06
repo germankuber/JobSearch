@@ -2,6 +2,7 @@ using JobSearch.Api.Features.JobAlerts.Create;
 using JobSearch.Api.Features.JobAlerts.Get;
 using JobSearch.Api.Features.JobAlerts.GetAll;
 using JobSearch.Api.Features.JobAlerts.GetAllProviders;
+using JobSearch.Api.Features.JobAlerts.Run;
 using JobSearch.Api.Features.JobAlerts.TestFiltering;
 using JobSearch.Api.Features.JobAlerts.Update;
 
@@ -14,7 +15,8 @@ public enum JobAlertsEndpointNames
     GetAllJobAlertConfigurations,
     GetAllJobAlertProviders,
     UpdateJobAlertConfiguration,
-    TestJobAlertFiltering
+    TestJobAlertFiltering,
+    RunJobAlert
 }
 
 public enum JobAlertsTags
@@ -32,6 +34,7 @@ public static class JobAlertsConfiguration
         app.MapGetAllJobAlertProvidersEndpoint();
         app.MapUpdateJobAlertConfigurationEndpoint();
         app.MapTestJobAlertFilteringEndpoint();
+        app.MapRunJobAlertEndpoint();
         return app;
     }
 }

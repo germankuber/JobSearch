@@ -114,7 +114,10 @@ public static class ServicesConfiguration
         // Register AI Completion Providers
         services.Configure<AiProviderSettings>(configuration.GetSection(AiProviderSettings.SectionName));
         services.AddScoped<OpenAiCompletionProvider>();
-        services.AddScoped<OllamaCompletionProvider>();
+        services.AddHttpClient<OllamaCompletionProvider>(client =>
+        {
+            client.Timeout = TimeSpan.FromMinutes(5);
+        });
         services.AddScoped<IAiCompletionProviderFactory, AiCompletionProviderFactory>();
 
         // Register LinkedIn Feed AI Service

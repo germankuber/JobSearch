@@ -1,14 +1,34 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bell, Plus, Loader2, CheckCircle, Circle, Briefcase, Clock, Filter, Pencil, Eye } from "lucide-react";
+import { Bell, Plus, Loader2, CheckCircle, Circle, Briefcase, Clock, Filter, Pencil, Eye, Play } from "lucide-react";
 import { Button } from "@/shared/ui";
 import { apiClient, JobAlertConfigurationDto } from "@/shared/api";
+
+interface RunFeedback {
+  type: "success" | "error";
+  message: string;
+}
 
 export function JobAlertsPage() {
   const navigate = useNavigate();
   const [configurations, setConfigurations] = useState<JobAlertConfigurationDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [runningId, setRunningId] = useState<string | null>(null);
+  const [runStartedAt, setRunStartedAt] = useState<number | null>(null);
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [runFeedback, setRunFeedback] = useState<Record<string, RunFeedback>>({});
+
+  useEffect(() => {
+    if (!runStartedAt) {
+      setElapsedSeconds(0);
+      return;
+    }
+    const tick = () => setElapsedSeconds(Math.floor((Date.now() - runStartedAt) / 1000));
+    tick();
+    const interval = window.setInterval(tick, 1000);
+    return () => window.clearInterval(interval);
+  }, [runStartedAt]);
 
   const fetchConfigurations = async () => {
     try {
@@ -19,6 +39,43 @@ export function JobAlertsPage() {
       console.error(err);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const setFeedback = (id: string, feedback: RunFeedback) => {
+    setRunFeedback((prev) => ({ ...prev, [id]: feedback }));
+    window.setTimeout(() => {
+      setRunFeedback((prev) => {
+        const next = { ...prev };
+        delete next[id];
+        return next;
+      });
+    }, 6000);
+  };
+
+  const handleRun = async (id: string) => {
+    setRunningId(id);
+    setRunStartedAt(Date.now());
+    try {
+      const result = await apiClient.runJobAlert(id);
+      setFeedback(id, {
+        type: "success",
+        message: `Listo: ${result.jobsFetched ?? 0} ofertas obtenidas, ${result.jobsAdded ?? 0} nuevas, ${result.jobsEnqueued ?? 0} en cola para IA.`,
+      });
+      await fetchConfigurations();
+    } catch (err) {
+      const status = (err as { status?: number })?.status;
+      const message =
+        status === 409
+          ? "Ya esta corriendo. Espera a que termine."
+          : status === 504
+          ? "Tardo mas de 5 minutos. Algun provider esta lento o caido."
+          : "Error al ejecutar la alerta. Revisa los logs del backend.";
+      setFeedback(id, { type: "error", message });
+      console.error(err);
+    } finally {
+      setRunningId(null);
+      setRunStartedAt(null);
     }
   };
 
@@ -176,6 +233,19 @@ export function JobAlertsPage() {
                   <Button
                     variant="ghost"
                     size="icon"
+                    onClick={() => handleRun(config.id!)}
+                    disabled={runningId === config.id}
+                    title="Ejecutar ahora"
+                  >
+                    {runningId === config.id ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Play className="h-4 w-4" />
+                    )}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
                     onClick={() => navigate(`/job-offers?configurationId=${config.id}`)}
                     title="Ver ofertas"
                   >
@@ -191,6 +261,27 @@ export function JobAlertsPage() {
                   </Button>
                 </div>
               </div>
+
+              {runningId === config.id && (
+                <div className="mt-3 flex items-center gap-2 rounded-md border border-blue-500/40 bg-blue-500/10 px-3 py-2 text-sm text-blue-600">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>
+                    Ejecutando providers ({elapsedSeconds}s) — puede tardar hasta 5 min. No cierres la pestana.
+                  </span>
+                </div>
+              )}
+
+              {config.id && runFeedback[config.id] && (
+                <div
+                  className={`mt-3 rounded-md border px-3 py-2 text-sm ${
+                    runFeedback[config.id].type === "success"
+                      ? "border-green-500/40 bg-green-500/10 text-green-600"
+                      : "border-destructive/40 bg-destructive/10 text-destructive"
+                  }`}
+                >
+                  {runFeedback[config.id].message}
+                </div>
+              )}
             </div>
           ))}
         </div>
