@@ -11,4 +11,7 @@ public record GetJobAlertConfigurationResponse(
     int ScoreThreshold,
     bool IsActive,
     DateTime CreatedAt,
-    DateTime UpdatedAt);
+    DateTime UpdatedAt,
+    string? LinkedInSearchUrl,
+    string? LinkedInKeywords,
+    string? LinkedInLocation);

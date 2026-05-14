@@ -22,6 +22,9 @@ export function JobAlertsConfigPage() {
         aiFilteringPrompt: formData.aiFilteringPrompt || undefined,
         scoreThreshold: formData.scoreThreshold,
         isActive: formData.isActive,
+        linkedInSearchUrl: formData.linkedInSearchUrl.trim() || undefined,
+        linkedInKeywords: formData.linkedInKeywords.trim() || undefined,
+        linkedInLocation: formData.linkedInLocation.trim() || undefined,
       });
 
       await apiClient.createJobAlertConfiguration(command);

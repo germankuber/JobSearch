@@ -19,6 +19,17 @@ public interface IJobFetchProvider
     /// <param name="cancellationToken">Cancellation token</param>
     /// <returns>List of raw job offers</returns>
     Task<IEnumerable<RawJobOffer>> FetchAsync(string url, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Fetches job offers using configuration-specific parameters (e.g. user-pasted
+    /// LinkedIn URL or per-alert keywords). Default delegates to the URL-only overload
+    /// so existing providers don't need changes.
+    /// </summary>
+    Task<IEnumerable<RawJobOffer>> FetchAsync(
+        string url,
+        JobAlertConfiguration configuration,
+        CancellationToken cancellationToken = default)
+        => FetchAsync(url, cancellationToken);
 }
 
 /// <summary>

@@ -17,7 +17,10 @@ public static class Endpoint
                     request.ExcludeKeywords,
                     request.AiFilteringPrompt,
                     request.ScoreThreshold,
-                    request.IsActive)))
+                    request.IsActive,
+                    request.LinkedInSearchUrl,
+                    request.LinkedInKeywords,
+                    request.LinkedInLocation)))
             .WithName(nameof(JobAlertsEndpointNames.UpdateJobAlertConfiguration))
             .WithTags(nameof(JobAlertsTags.JobAlerts))
             .Produces<UpdateJobAlertConfigurationResponse>(StatusCodes.Status200OK)
@@ -33,4 +36,7 @@ public record UpdateJobAlertConfigurationRequest(
     List<string> ExcludeKeywords,
     string? AiFilteringPrompt,
     int ScoreThreshold,
-    bool IsActive);
+    bool IsActive,
+    string? LinkedInSearchUrl = null,
+    string? LinkedInKeywords = null,
+    string? LinkedInLocation = null);

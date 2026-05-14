@@ -9072,6 +9072,9 @@ export class CreateJobAlertConfigurationResponse implements ICreateJobAlertConfi
     scoreThreshold?: number;
     isActive?: boolean;
     createdAt?: Date;
+    linkedInSearchUrl?: string | undefined;
+    linkedInKeywords?: string | undefined;
+    linkedInLocation?: string | undefined;
 
     constructor(data?: ICreateJobAlertConfigurationResponse) {
         if (data) {
@@ -9106,6 +9109,9 @@ export class CreateJobAlertConfigurationResponse implements ICreateJobAlertConfi
             this.scoreThreshold = _data["scoreThreshold"];
             this.isActive = _data["isActive"];
             this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : <any>undefined;
+            this.linkedInSearchUrl = _data["linkedInSearchUrl"];
+            this.linkedInKeywords = _data["linkedInKeywords"];
+            this.linkedInLocation = _data["linkedInLocation"];
         }
     }
 
@@ -9140,6 +9146,9 @@ export class CreateJobAlertConfigurationResponse implements ICreateJobAlertConfi
         data["scoreThreshold"] = this.scoreThreshold;
         data["isActive"] = this.isActive;
         data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : <any>undefined;
+        data["linkedInSearchUrl"] = this.linkedInSearchUrl;
+        data["linkedInKeywords"] = this.linkedInKeywords;
+        data["linkedInLocation"] = this.linkedInLocation;
         return data;
     }
 }
@@ -9155,6 +9164,9 @@ export interface ICreateJobAlertConfigurationResponse {
     scoreThreshold?: number;
     isActive?: boolean;
     createdAt?: Date;
+    linkedInSearchUrl?: string | undefined;
+    linkedInKeywords?: string | undefined;
+    linkedInLocation?: string | undefined;
 }
 
 export class CreateJobAlertConfigurationCommand implements ICreateJobAlertConfigurationCommand {
@@ -9166,6 +9178,9 @@ export class CreateJobAlertConfigurationCommand implements ICreateJobAlertConfig
     aiFilteringPrompt?: string | undefined;
     scoreThreshold?: number;
     isActive?: boolean;
+    linkedInSearchUrl?: string | undefined;
+    linkedInKeywords?: string | undefined;
+    linkedInLocation?: string | undefined;
 
     constructor(data?: ICreateJobAlertConfigurationCommand) {
         if (data) {
@@ -9198,6 +9213,9 @@ export class CreateJobAlertConfigurationCommand implements ICreateJobAlertConfig
             this.aiFilteringPrompt = _data["aiFilteringPrompt"];
             this.scoreThreshold = _data["scoreThreshold"];
             this.isActive = _data["isActive"];
+            this.linkedInSearchUrl = _data["linkedInSearchUrl"];
+            this.linkedInKeywords = _data["linkedInKeywords"];
+            this.linkedInLocation = _data["linkedInLocation"];
         }
     }
 
@@ -9230,6 +9248,9 @@ export class CreateJobAlertConfigurationCommand implements ICreateJobAlertConfig
         data["aiFilteringPrompt"] = this.aiFilteringPrompt;
         data["scoreThreshold"] = this.scoreThreshold;
         data["isActive"] = this.isActive;
+        data["linkedInSearchUrl"] = this.linkedInSearchUrl;
+        data["linkedInKeywords"] = this.linkedInKeywords;
+        data["linkedInLocation"] = this.linkedInLocation;
         return data;
     }
 }
@@ -9243,6 +9264,9 @@ export interface ICreateJobAlertConfigurationCommand {
     aiFilteringPrompt?: string | undefined;
     scoreThreshold?: number;
     isActive?: boolean;
+    linkedInSearchUrl?: string | undefined;
+    linkedInKeywords?: string | undefined;
+    linkedInLocation?: string | undefined;
 }
 
 export class GetJobAlertConfigurationResponse implements IGetJobAlertConfigurationResponse {
@@ -9257,6 +9281,9 @@ export class GetJobAlertConfigurationResponse implements IGetJobAlertConfigurati
     isActive?: boolean;
     createdAt?: Date;
     updatedAt?: Date;
+    linkedInSearchUrl?: string | undefined;
+    linkedInKeywords?: string | undefined;
+    linkedInLocation?: string | undefined;
 
     constructor(data?: IGetJobAlertConfigurationResponse) {
         if (data) {
@@ -9292,6 +9319,9 @@ export class GetJobAlertConfigurationResponse implements IGetJobAlertConfigurati
             this.isActive = _data["isActive"];
             this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : <any>undefined;
             this.updatedAt = _data["updatedAt"] ? new Date(_data["updatedAt"].toString()) : <any>undefined;
+            this.linkedInSearchUrl = _data["linkedInSearchUrl"];
+            this.linkedInKeywords = _data["linkedInKeywords"];
+            this.linkedInLocation = _data["linkedInLocation"];
         }
     }
 
@@ -9327,6 +9357,9 @@ export class GetJobAlertConfigurationResponse implements IGetJobAlertConfigurati
         data["isActive"] = this.isActive;
         data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : <any>undefined;
         data["updatedAt"] = this.updatedAt ? this.updatedAt.toISOString() : <any>undefined;
+        data["linkedInSearchUrl"] = this.linkedInSearchUrl;
+        data["linkedInKeywords"] = this.linkedInKeywords;
+        data["linkedInLocation"] = this.linkedInLocation;
         return data;
     }
 }
@@ -9343,6 +9376,9 @@ export interface IGetJobAlertConfigurationResponse {
     isActive?: boolean;
     createdAt?: Date;
     updatedAt?: Date;
+    linkedInSearchUrl?: string | undefined;
+    linkedInKeywords?: string | undefined;
+    linkedInLocation?: string | undefined;
 }
 
 export class GetAllJobAlertConfigurationsResponse implements IGetAllJobAlertConfigurationsResponse {
@@ -9604,6 +9640,9 @@ export class UpdateJobAlertConfigurationResponse implements IUpdateJobAlertConfi
     scoreThreshold?: number;
     isActive?: boolean;
     updatedAt?: Date;
+    linkedInSearchUrl?: string | undefined;
+    linkedInKeywords?: string | undefined;
+    linkedInLocation?: string | undefined;
 
     constructor(data?: IUpdateJobAlertConfigurationResponse) {
         if (data) {
@@ -9638,6 +9677,9 @@ export class UpdateJobAlertConfigurationResponse implements IUpdateJobAlertConfi
             this.scoreThreshold = _data["scoreThreshold"];
             this.isActive = _data["isActive"];
             this.updatedAt = _data["updatedAt"] ? new Date(_data["updatedAt"].toString()) : <any>undefined;
+            this.linkedInSearchUrl = _data["linkedInSearchUrl"];
+            this.linkedInKeywords = _data["linkedInKeywords"];
+            this.linkedInLocation = _data["linkedInLocation"];
         }
     }
 
@@ -9672,6 +9714,9 @@ export class UpdateJobAlertConfigurationResponse implements IUpdateJobAlertConfi
         data["scoreThreshold"] = this.scoreThreshold;
         data["isActive"] = this.isActive;
         data["updatedAt"] = this.updatedAt ? this.updatedAt.toISOString() : <any>undefined;
+        data["linkedInSearchUrl"] = this.linkedInSearchUrl;
+        data["linkedInKeywords"] = this.linkedInKeywords;
+        data["linkedInLocation"] = this.linkedInLocation;
         return data;
     }
 }
@@ -9687,6 +9732,9 @@ export interface IUpdateJobAlertConfigurationResponse {
     scoreThreshold?: number;
     isActive?: boolean;
     updatedAt?: Date;
+    linkedInSearchUrl?: string | undefined;
+    linkedInKeywords?: string | undefined;
+    linkedInLocation?: string | undefined;
 }
 
 export class UpdateJobAlertConfigurationRequest implements IUpdateJobAlertConfigurationRequest {
@@ -9698,6 +9746,9 @@ export class UpdateJobAlertConfigurationRequest implements IUpdateJobAlertConfig
     aiFilteringPrompt?: string | undefined;
     scoreThreshold?: number;
     isActive?: boolean;
+    linkedInSearchUrl?: string | undefined;
+    linkedInKeywords?: string | undefined;
+    linkedInLocation?: string | undefined;
 
     constructor(data?: IUpdateJobAlertConfigurationRequest) {
         if (data) {
@@ -9730,6 +9781,9 @@ export class UpdateJobAlertConfigurationRequest implements IUpdateJobAlertConfig
             this.aiFilteringPrompt = _data["aiFilteringPrompt"];
             this.scoreThreshold = _data["scoreThreshold"];
             this.isActive = _data["isActive"];
+            this.linkedInSearchUrl = _data["linkedInSearchUrl"];
+            this.linkedInKeywords = _data["linkedInKeywords"];
+            this.linkedInLocation = _data["linkedInLocation"];
         }
     }
 
@@ -9762,6 +9816,9 @@ export class UpdateJobAlertConfigurationRequest implements IUpdateJobAlertConfig
         data["aiFilteringPrompt"] = this.aiFilteringPrompt;
         data["scoreThreshold"] = this.scoreThreshold;
         data["isActive"] = this.isActive;
+        data["linkedInSearchUrl"] = this.linkedInSearchUrl;
+        data["linkedInKeywords"] = this.linkedInKeywords;
+        data["linkedInLocation"] = this.linkedInLocation;
         return data;
     }
 }
@@ -9775,6 +9832,9 @@ export interface IUpdateJobAlertConfigurationRequest {
     aiFilteringPrompt?: string | undefined;
     scoreThreshold?: number;
     isActive?: boolean;
+    linkedInSearchUrl?: string | undefined;
+    linkedInKeywords?: string | undefined;
+    linkedInLocation?: string | undefined;
 }
 
 export class TestJobAlertFilteringResponse implements ITestJobAlertFilteringResponse {

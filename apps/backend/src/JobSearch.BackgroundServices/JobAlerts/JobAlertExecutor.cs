@@ -188,6 +188,7 @@ public class JobAlertExecutor(
 
         var fetchedJobsByProvider = await FetchAllProvidersAsync(
             providerFactory,
+            configuration,
             providers,
             cancellationToken);
 
@@ -220,6 +221,7 @@ public class JobAlertExecutor(
 
     private async Task<Dictionary<Guid, List<RawJobOffer>>> FetchAllProvidersAsync(
         IJobFetchProviderFactory providerFactory,
+        JobAlertConfiguration configuration,
         List<JobAlertProvider> providers,
         CancellationToken cancellationToken)
     {
@@ -243,7 +245,7 @@ public class JobAlertExecutor(
                 }
                 else
                 {
-                    jobs = await fetcher.FetchAsync(provider.Url, cancellationToken);
+                    jobs = await fetcher.FetchAsync(provider.Url, configuration, cancellationToken);
                 }
 
                 fetchedJobsByProvider[provider.Id] = [.. jobs];

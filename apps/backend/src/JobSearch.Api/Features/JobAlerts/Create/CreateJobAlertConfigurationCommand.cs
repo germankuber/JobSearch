@@ -11,4 +11,7 @@ public record CreateJobAlertConfigurationCommand(
     List<string> ExcludeKeywords,
     string? AiFilteringPrompt,
     int ScoreThreshold = 70,
-    bool IsActive = true) : IRequest<IResult>;
+    bool IsActive = true,
+    string? LinkedInSearchUrl = null,
+    string? LinkedInKeywords = null,
+    string? LinkedInLocation = null) : IRequest<IResult>;

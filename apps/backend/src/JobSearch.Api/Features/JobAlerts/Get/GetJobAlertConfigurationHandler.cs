@@ -30,7 +30,10 @@ public class GetJobAlertConfigurationHandler(ApplicationDbContext dbContext)
             configuration.ScoreThreshold,
             configuration.IsActive,
             configuration.CreatedAt,
-            configuration.UpdatedAt);
+            configuration.UpdatedAt,
+            configuration.LinkedInSearchUrl,
+            configuration.LinkedInKeywords,
+            configuration.LinkedInLocation);
 
         return Results.Ok(response);
     }

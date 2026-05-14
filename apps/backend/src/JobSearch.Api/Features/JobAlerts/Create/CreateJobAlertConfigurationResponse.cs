@@ -10,4 +10,7 @@ public record CreateJobAlertConfigurationResponse(
     string? AiFilteringPrompt,
     int ScoreThreshold,
     bool IsActive,
-    DateTime CreatedAt);
+    DateTime CreatedAt,
+    string? LinkedInSearchUrl,
+    string? LinkedInKeywords,
+    string? LinkedInLocation);

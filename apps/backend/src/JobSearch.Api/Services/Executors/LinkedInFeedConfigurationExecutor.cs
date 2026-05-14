@@ -110,6 +110,9 @@ public class LinkedInFeedConfigurationExecutor(
         await page.NavigateAsync(targetUrl, cancellationToken);
         await page.WaitAsync(3000, cancellationToken);
 
+        // Wait for the feed container to be visible before proceeding
+        await WaitForFeedContainerAsync(page, cancellationToken);
+
         var message = isCustomUrl
             ? "Navigated to LinkedIn search results"
             : "Navigated to LinkedIn feed";
@@ -119,6 +122,75 @@ public class LinkedInFeedConfigurationExecutor(
             process.Id,
             CurrentScroll: 0,
             Message: message));
+    }
+
+    private async Task WaitForFeedContainerAsync(BrowserPage page, CancellationToken cancellationToken)
+    {
+        const int maxRetries = 5;
+        const int retryDelayMs = 1000;
+
+        for (var i = 0; i < maxRetries; i++)
+        {
+            // Try new selector first, then legacy
+            var postCount = await page.CountAsync(LinkedInFeedSelectors.Feed.Post, cancellationToken);
+
+            if (postCount > 0)
+            {
+                logger.LogInformationEvent("linkedin-feed", "feed_container_found",
+                    ("PostCount", postCount),
+                    ("Selector", "new"));
+                return;
+            }
+
+            // Try legacy selector
+            postCount = await page.CountAsync(LinkedInFeedSelectors.Feed.PostLegacy, cancellationToken);
+            if (postCount > 0)
+            {
+                logger.LogInformationEvent("linkedin-feed", "feed_container_found",
+                    ("PostCount", postCount),
+                    ("Selector", "legacy"));
+                return;
+            }
+
+            logger.LogInformationEvent("linkedin-feed", "waiting_for_feed_container",
+                ("Attempt", i + 1),
+                ("MaxRetries", maxRetries));
+
+            // Scroll down a bit to trigger lazy loading
+            await page.EvaluateAsync("window.scrollBy(0, 300)", cancellationToken);
+            await page.WaitAsync(retryDelayMs, cancellationToken);
+        }
+
+        logger.LogWarningEvent("linkedin-feed", "feed_container_not_found_after_retries",
+            ("MaxRetries", maxRetries));
+    }
+
+    /// <summary>
+    /// Determines which post selector works for this session (new or legacy).
+    /// </summary>
+    private async Task<string> DeterminePostSelectorAsync(BrowserPage page, CancellationToken cancellationToken)
+    {
+        // Try new selector first
+        var newSelectorCount = await page.CountAsync(LinkedInFeedSelectors.Feed.Post, cancellationToken);
+        if (newSelectorCount > 0)
+        {
+            logger.LogInformationEvent("linkedin-feed", "using_new_post_selector",
+                ("PostCount", newSelectorCount));
+            return LinkedInFeedSelectors.Feed.Post;
+        }
+
+        // Try legacy selector
+        var legacySelectorCount = await page.CountAsync(LinkedInFeedSelectors.Feed.PostLegacy, cancellationToken);
+        if (legacySelectorCount > 0)
+        {
+            logger.LogInformationEvent("linkedin-feed", "using_legacy_post_selector",
+                ("PostCount", legacySelectorCount));
+            return LinkedInFeedSelectors.Feed.PostLegacy;
+        }
+
+        // Default to new selector even if nothing found (will fail gracefully)
+        logger.LogWarningEvent("linkedin-feed", "no_posts_found_with_any_selector");
+        return LinkedInFeedSelectors.Feed.Post;
     }
 
     private async Task<FeedProcessingStats> ProcessFeedPostsAsync(
@@ -154,6 +226,9 @@ public class LinkedInFeedConfigurationExecutor(
         var maxPostsToProcess = feedConfig.MaxPostsToProcess;
         var lastProcessedIndex = -1;
 
+        // Determine which selector works for this session
+        var postSelector = await DeterminePostSelectorAsync(page, cancellationToken);
+
         for (var scrollIteration = 0;
              stats.PostsProcessed < maxPostsToProcess;
              scrollIteration++)
@@ -164,16 +239,18 @@ public class LinkedInFeedConfigurationExecutor(
                 break;
             }
 
-            var postCount = await page.CountAsync(LinkedInFeedSelectors.Feed.Post, cancellationToken);
+            var postCount = await page.CountAsync(postSelector, cancellationToken);
 
             logger.LogInformationEvent("linkedin-feed", "posts_found_on_scroll",
                 ("ScrollIteration", scrollIteration),
                 ("PostCount", postCount),
-                ("LastProcessedIndex", lastProcessedIndex));
+                ("LastProcessedIndex", lastProcessedIndex),
+                ("Selector", postSelector));
 
             if (postCount == 0)
             {
-                logger.LogWarningEvent("linkedin-feed", "no_posts_found");
+                logger.LogWarningEvent("linkedin-feed", "no_posts_found",
+                    ("Selector", postSelector));
                 break;
             }
 
@@ -190,7 +267,7 @@ public class LinkedInFeedConfigurationExecutor(
             lastProcessedIndex = await ProcessPostsSequentiallyAsync(
                 page, process, feedConfig, postCount,
                 processedPostActions, enabledActionTypes, stats, maxPostsToProcess,
-                lastProcessedIndex, cancellationToken);
+                lastProcessedIndex, postSelector, cancellationToken);
         }
 
         return stats;
@@ -206,6 +283,7 @@ public class LinkedInFeedConfigurationExecutor(
         FeedProcessingStats stats,
         int maxPostsToProcess,
         int startFromIndex,
+        string postSelector,
         CancellationToken cancellationToken)
     {
         // Log cancellation token state at start of processing batch
@@ -227,11 +305,11 @@ public class LinkedInFeedConfigurationExecutor(
             }
 
             // Scroll to this post (human-like: scroll each post into view)
-            await ScrollToPostAsync(page, i, cancellationToken);
+            await ScrollToPostAsync(page, i, postSelector, cancellationToken);
             await page.WaitAsync(ScrollToPostPauseMs, cancellationToken);
 
             // Click "see more" if present to expand the post (human-like behavior)
-            var expandedPost = await TryExpandPostAsync(page, i, cancellationToken);
+            var expandedPost = await TryExpandPostAsync(page, i, postSelector, cancellationToken);
             if (expandedPost)
             {
                 await page.WaitAsync(ScrollToPostPauseMs, cancellationToken);
@@ -239,7 +317,7 @@ public class LinkedInFeedConfigurationExecutor(
 
             lastProcessedIndex = i;
 
-            var postUrn = await GetPostUrnAtIndexAsync(page, i, cancellationToken);
+            var postUrn = await GetPostUrnAtIndexAsync(page, i, postSelector, cancellationToken);
 
             // Check if post should be skipped (already processed or previously filtered)
             if (ShouldSkipPost(postUrn, processedPostActions, enabledActionTypes))
@@ -252,7 +330,7 @@ public class LinkedInFeedConfigurationExecutor(
 
             stats.PostsProcessed++;
 
-            var postText = await GetPostTextAsync(page, i, cancellationToken);
+            var postText = await GetPostTextAsync(page, i, postSelector, cancellationToken);
 
             if (string.IsNullOrEmpty(postText))
             {
@@ -355,7 +433,7 @@ public class LinkedInFeedConfigurationExecutor(
             await PublishPostProcessingAsync(process, stats, postText);
 
             // Extract author info for rate limiting
-            var (authorUrn, authorName) = await GetPostAuthorInfoAsync(page, i, cancellationToken);
+            var (authorUrn, authorName) = await GetPostAuthorInfoAsync(page, i, postSelector, cancellationToken);
 
             // Check author rate limit - skip post entirely if author has too many interactions
             if (!string.IsNullOrEmpty(authorUrn) &&
@@ -426,7 +504,7 @@ public class LinkedInFeedConfigurationExecutor(
             }
 
             // Extract post metrics (likes and comments count) for filtering
-            var (postLikeCount, postCommentCount) = await GetPostMetricsAsync(page, i, cancellationToken);
+            var (postLikeCount, postCommentCount) = await GetPostMetricsAsync(page, i, postSelector, cancellationToken);
 
             logger.LogInformationEvent("linkedin-feed", "post_metrics_extracted",
                 ("Index", i),
@@ -450,10 +528,11 @@ public class LinkedInFeedConfigurationExecutor(
         return lastProcessedIndex;
     }
 
-    private async Task ScrollToPostAsync(BrowserPage page, int index, CancellationToken cancellationToken)
+    private async Task ScrollToPostAsync(BrowserPage page, int index, string postSelector, CancellationToken cancellationToken)
     {
+        var escapedSelector = EscapeJsString(postSelector);
         var scrollScript = $@"(() => {{
-            const posts = document.querySelectorAll('{LinkedInFeedSelectors.Feed.Post}');
+            const posts = document.querySelectorAll('{escapedSelector}');
             if (posts[{index}]) {{
                 posts[{index}].scrollIntoView({{ behavior: 'smooth', block: 'center' }});
             }}
@@ -461,22 +540,31 @@ public class LinkedInFeedConfigurationExecutor(
         await page.EvaluateAsync(scrollScript, cancellationToken);
     }
 
-    private async Task<string?> GetPostUrnAtIndexAsync(BrowserPage page, int index, CancellationToken cancellationToken)
+    /// <summary>
+    /// Escapes a string for safe interpolation into JavaScript single-quoted strings.
+    /// </summary>
+    private static string EscapeJsString(string value) =>
+        value.Replace("\\", "\\\\").Replace("'", "\\'");
+
+    private async Task<string?> GetPostUrnAtIndexAsync(BrowserPage page, int index, string postSelector, CancellationToken cancellationToken)
     {
+        var escapedSelector = EscapeJsString(postSelector);
         var script = $@"(() => {{
-            const posts = document.querySelectorAll('{LinkedInFeedSelectors.Feed.Post}');
+            const posts = document.querySelectorAll('{escapedSelector}');
             return posts[{index}]?.getAttribute('{LinkedInFeedSelectors.Feed.PostUrnAttribute}') || null;
         }})()";
         return await page.EvaluateAsync<string?>(script, cancellationToken);
     }
 
-    private async Task<bool> TryExpandPostAsync(BrowserPage page, int index, CancellationToken cancellationToken)
+    private async Task<bool> TryExpandPostAsync(BrowserPage page, int index, string postSelector, CancellationToken cancellationToken)
     {
+        var escapedSelector = EscapeJsString(postSelector);
+        var escapedSeeMoreSelector = EscapeJsString(LinkedInFeedSelectors.Feed.SeeMoreButton);
         var script = $@"(() => {{
-            const posts = document.querySelectorAll('{LinkedInFeedSelectors.Feed.Post}');
+            const posts = document.querySelectorAll('{escapedSelector}');
             const post = posts[{index}];
             if (!post) return false;
-            const seeMoreBtn = post.querySelector('{LinkedInFeedSelectors.Feed.SeeMoreButton}');
+            const seeMoreBtn = post.querySelector('{escapedSeeMoreSelector}');
             if (seeMoreBtn && seeMoreBtn.offsetParent !== null) {{
                 seeMoreBtn.click();
                 return true;
@@ -535,12 +623,12 @@ public class LinkedInFeedConfigurationExecutor(
         return enabledActionTypes.All(action => completedActions.Contains(action));
     }
 
-    private async Task<string?> GetPostTextAsync(BrowserPage page, int index, CancellationToken cancellationToken)
+    private async Task<string?> GetPostTextAsync(BrowserPage page, int index, string postSelector, CancellationToken cancellationToken)
     {
         // Get text specifically from the post content area (div.update-components-text)
         // This avoids including button text, author names, etc.
         var textElements = await page.GetAllTextContentsNthAsync(
-            LinkedInFeedSelectors.Feed.Post,
+            postSelector,
             index,
             LinkedInFeedSelectors.Feed.PostText,
             cancellationToken);
@@ -560,22 +648,25 @@ public class LinkedInFeedConfigurationExecutor(
         return text;
     }
 
-    private async Task<(string? AuthorUrn, string? AuthorName)> GetPostAuthorInfoAsync(BrowserPage page, int index, CancellationToken cancellationToken)
+    private async Task<(string? AuthorUrn, string? AuthorName)> GetPostAuthorInfoAsync(BrowserPage page, int index, string postSelector, CancellationToken cancellationToken)
     {
         // Extract author name
         var authorName = await page.GetTextContentNthAsync(
-            LinkedInFeedSelectors.Feed.Post,
+            postSelector,
             index,
             cancellationToken);
 
+        var escapedSelector = EscapeJsString(postSelector);
+        var escapedAuthorLinkSelector = EscapeJsString(LinkedInFeedSelectors.Feed.PostAuthorLink);
+
         // Try to get from the post itself - look for the author container
         var script = $@"(() => {{
-            const posts = document.querySelectorAll('{LinkedInFeedSelectors.Feed.Post}');
+            const posts = document.querySelectorAll('{escapedSelector}');
             const post = posts[{index}];
             if (!post) return null;
 
             // Try to get author link from the actor container
-            const authorLink = post.querySelector('{LinkedInFeedSelectors.Feed.PostAuthorLink}');
+            const authorLink = post.querySelector('{escapedAuthorLinkSelector}');
             if (authorLink) {{
                 const href = authorLink.getAttribute('href');
                 if (href) {{
@@ -598,12 +689,13 @@ public class LinkedInFeedConfigurationExecutor(
         var authorUrn = await page.EvaluateAsync<string?>(script, cancellationToken);
 
         // Also get the display name
+        var escapedAuthorSelector = EscapeJsString(LinkedInFeedSelectors.Feed.PostAuthor);
         var nameScript = $@"(() => {{
-            const posts = document.querySelectorAll('{LinkedInFeedSelectors.Feed.Post}');
+            const posts = document.querySelectorAll('{escapedSelector}');
             const post = posts[{index}];
             if (!post) return null;
 
-            const nameEl = post.querySelector('{LinkedInFeedSelectors.Feed.PostAuthor}');
+            const nameEl = post.querySelector('{escapedAuthorSelector}');
             if (nameEl) {{
                 return nameEl.textContent?.trim();
             }}
@@ -867,12 +959,15 @@ public class LinkedInFeedConfigurationExecutor(
     private async Task<(int LikeCount, int CommentCount)> GetPostMetricsAsync(
         BrowserPage page,
         int index,
+        string postSelector,
         CancellationToken cancellationToken)
     {
+        var escapedSelector = EscapeJsString(postSelector);
+
         // Detailed debug script to understand what's happening
         // Returns a simple JSON object that Playwright can deserialize to JsonElement
         var debugScript = $@"(() => {{
-            const posts = document.querySelectorAll('{LinkedInFeedSelectors.Feed.Post}');
+            const posts = document.querySelectorAll('{escapedSelector}');
             const post = posts[{index}];
 
             if (!post) {{

@@ -31,6 +31,9 @@ export function JobAlertEditPage() {
         aiFilteringPrompt: response.aiFilteringPrompt || "",
         scoreThreshold: response.scoreThreshold ?? 70,
         isActive: response.isActive ?? true,
+        linkedInSearchUrl: response.linkedInSearchUrl || "",
+        linkedInKeywords: response.linkedInKeywords || "",
+        linkedInLocation: response.linkedInLocation || "",
       });
     } catch (err) {
       console.error("Error loading configuration:", err);
@@ -55,6 +58,9 @@ export function JobAlertEditPage() {
         aiFilteringPrompt: formData.aiFilteringPrompt || undefined,
         scoreThreshold: formData.scoreThreshold,
         isActive: formData.isActive,
+        linkedInSearchUrl: formData.linkedInSearchUrl.trim() || undefined,
+        linkedInKeywords: formData.linkedInKeywords.trim() || undefined,
+        linkedInLocation: formData.linkedInLocation.trim() || undefined,
       });
 
       await apiClient.updateJobAlertConfiguration(id, request);

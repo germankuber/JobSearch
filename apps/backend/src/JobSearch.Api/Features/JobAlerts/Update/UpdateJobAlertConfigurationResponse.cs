@@ -10,4 +10,7 @@ public record UpdateJobAlertConfigurationResponse(
     string? AiFilteringPrompt,
     int ScoreThreshold,
     bool IsActive,
-    DateTime UpdatedAt);
+    DateTime UpdatedAt,
+    string? LinkedInSearchUrl,
+    string? LinkedInKeywords,
+    string? LinkedInLocation);

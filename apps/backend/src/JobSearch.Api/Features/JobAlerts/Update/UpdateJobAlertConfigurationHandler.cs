@@ -46,6 +46,9 @@ public class UpdateJobAlertConfigurationHandler(ApplicationDbContext dbContext)
         configuration.ExcludeKeywords = request.ExcludeKeywords ?? [];
         configuration.AiFilteringPrompt = request.AiFilteringPrompt;
         configuration.ScoreThreshold = request.ScoreThreshold;
+        configuration.LinkedInSearchUrl = NullIfBlank(request.LinkedInSearchUrl);
+        configuration.LinkedInKeywords = NullIfBlank(request.LinkedInKeywords);
+        configuration.LinkedInLocation = NullIfBlank(request.LinkedInLocation);
         configuration.UpdatedAt = DateTime.UtcNow;
 
         // Update providers - remove old and add new
@@ -88,8 +91,14 @@ public class UpdateJobAlertConfigurationHandler(ApplicationDbContext dbContext)
             configuration.AiFilteringPrompt,
             configuration.ScoreThreshold,
             configuration.IsActive,
-            configuration.UpdatedAt);
+            configuration.UpdatedAt,
+            configuration.LinkedInSearchUrl,
+            configuration.LinkedInKeywords,
+            configuration.LinkedInLocation);
 
         return Results.Ok(response);
     }
+
+    private static string? NullIfBlank(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

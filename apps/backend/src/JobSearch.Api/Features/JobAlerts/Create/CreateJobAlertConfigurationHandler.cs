@@ -39,6 +39,9 @@ public class CreateJobAlertConfigurationHandler(ApplicationDbContext dbContext)
             ExcludeKeywords = request.ExcludeKeywords ?? [],
             AiFilteringPrompt = request.AiFilteringPrompt,
             ScoreThreshold = request.ScoreThreshold,
+            LinkedInSearchUrl = NullIfBlank(request.LinkedInSearchUrl),
+            LinkedInKeywords = NullIfBlank(request.LinkedInKeywords),
+            LinkedInLocation = NullIfBlank(request.LinkedInLocation),
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
         };
@@ -68,8 +71,14 @@ public class CreateJobAlertConfigurationHandler(ApplicationDbContext dbContext)
             configuration.AiFilteringPrompt,
             configuration.ScoreThreshold,
             configuration.IsActive,
-            configuration.CreatedAt);
+            configuration.CreatedAt,
+            configuration.LinkedInSearchUrl,
+            configuration.LinkedInKeywords,
+            configuration.LinkedInLocation);
 
         return Results.Created($"/api/job-alerts/configurations/{configuration.Id}", response);
     }
+
+    private static string? NullIfBlank(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

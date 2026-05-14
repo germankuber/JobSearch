@@ -1,7 +1,9 @@
 import { useState, useEffect } from "react";
-import { Loader2, X, Plus, Brain, FlaskConical, CheckCircle, XCircle } from "lucide-react";
+import { Loader2, X, Plus, Brain, FlaskConical, CheckCircle, XCircle, Linkedin } from "lucide-react";
 import { Button, Switch, Slider } from "@/shared/ui";
 import { apiClient, JobAlertProviderDto, TestJobAlertFilteringCommand } from "@/shared/api";
+
+const LINKEDIN_PROVIDER_NAME = "LinkedInGuestApi";
 
 export interface JobAlertFormData {
   name: string;
@@ -12,6 +14,9 @@ export interface JobAlertFormData {
   aiFilteringPrompt: string;
   scoreThreshold: number;
   isActive: boolean;
+  linkedInSearchUrl: string;
+  linkedInKeywords: string;
+  linkedInLocation: string;
 }
 
 export const defaultJobAlertFormData: JobAlertFormData = {
@@ -23,6 +28,9 @@ export const defaultJobAlertFormData: JobAlertFormData = {
   aiFilteringPrompt: "",
   scoreThreshold: 70,
   isActive: true,
+  linkedInSearchUrl: "",
+  linkedInKeywords: "",
+  linkedInLocation: "",
 };
 
 interface JobAlertConfigFormProps {
@@ -85,6 +93,18 @@ export function JobAlertConfigForm({
     if (formData.providerIds.length === 0) {
       setError("Debes seleccionar al menos un provider");
       return;
+    }
+
+    if (isLinkedInSelected) {
+      const hasUrl = formData.linkedInSearchUrl.trim().length > 0;
+      const hasKeywordsOrLocation =
+        formData.linkedInKeywords.trim().length > 0 ||
+        formData.linkedInLocation.trim().length > 0;
+
+      if (!hasUrl && !hasKeywordsOrLocation) {
+        setError("LinkedIn requiere una URL de busqueda o keywords/location");
+        return;
+      }
     }
 
     setError(null);
@@ -167,6 +187,12 @@ export function JobAlertConfigForm({
       setTestingFiltering(false);
     }
   };
+
+  const linkedInProviderId = providers.find(
+    (p) => p.name === LINKEDIN_PROVIDER_NAME,
+  )?.id;
+  const isLinkedInSelected =
+    !!linkedInProviderId && formData.providerIds.includes(linkedInProviderId);
 
   if (loadingProviders) {
     return (
@@ -253,6 +279,62 @@ export function JobAlertConfigForm({
           </div>
         )}
       </div>
+
+      {/* LinkedIn search params (only when LinkedIn provider is selected) */}
+      {isLinkedInSelected && (
+        <div className="rounded-lg border p-6 space-y-4">
+          <div className="flex items-center gap-2">
+            <Linkedin className="h-5 w-5 text-blue-600" />
+            <h2 className="text-lg font-semibold">Busqueda en LinkedIn</h2>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            Pega una URL de busqueda de LinkedIn O configura keywords y location.
+            Si pegas la URL, se usaran sus filtros (incluso los avanzados).
+          </p>
+
+          <div className="space-y-2">
+            <label className="text-sm font-medium">URL de busqueda (opcional)</label>
+            <input
+              type="text"
+              value={formData.linkedInSearchUrl}
+              onChange={(e) =>
+                setFormData((prev) => ({ ...prev, linkedInSearchUrl: e.target.value }))
+              }
+              placeholder="https://www.linkedin.com/jobs/search-results/?keywords=blockchain"
+              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            />
+          </div>
+
+          <div className="text-center text-xs text-muted-foreground">- O -</div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Keywords</label>
+              <input
+                type="text"
+                value={formData.linkedInKeywords}
+                onChange={(e) =>
+                  setFormData((prev) => ({ ...prev, linkedInKeywords: e.target.value }))
+                }
+                placeholder="Ej: blockchain engineer"
+                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Location</label>
+              <input
+                type="text"
+                value={formData.linkedInLocation}
+                onChange={(e) =>
+                  setFormData((prev) => ({ ...prev, linkedInLocation: e.target.value }))
+                }
+                placeholder="Ej: Remote, Argentina"
+                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+              />
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Keywords */}
       <div className="rounded-lg border p-6 space-y-4">

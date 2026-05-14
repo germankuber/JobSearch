@@ -71,6 +71,15 @@ public class JobAlertProviderSeeder : IDbSeeder
                 Url = "https://web3.career/remote-jobs",
                 FetchType = JobAlertFetchType.Scraping,
                 CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+            },
+            new()
+            {
+                Id = JobAlertProviderIds.LinkedInGuestApi,
+                Name = JobAlertProviderType.LinkedInGuestApi,
+                Description = "LinkedIn public guest API for job search results (no login required)",
+                Url = "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search",
+                FetchType = JobAlertFetchType.Api,
+                CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc)
             }
         };
 

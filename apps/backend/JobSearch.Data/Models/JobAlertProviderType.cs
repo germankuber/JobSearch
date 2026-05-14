@@ -8,5 +8,6 @@ public enum JobAlertProviderType
     RemoteOKApi,
     RemotiveApi,
     HireWeb3Rss,
-    Web3CareerScraping
+    Web3CareerScraping,
+    LinkedInGuestApi
 }

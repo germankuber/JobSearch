@@ -12,6 +12,10 @@ public static class DependencyInjection
         // Playwright-based providers (Cloudflare bypass): RemoteYeahRss, CryptoJobsListRss, WeWorkRemotelyRss, RemoteOKApi, RemotiveApi
         // HttpClient-based providers: HireWeb3Rss (Vercel, no Cloudflare)
         services.AddHttpClient<HireWeb3RssProvider>();
+        services.AddHttpClient<LinkedInGuestApiProvider>(client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(30);
+        });
         services.AddScoped<IJobFetchProvider, RemoteYeahRssProvider>();
         services.AddScoped<IJobFetchProvider, CryptoJobsListRssProvider>();
         services.AddScoped<IJobFetchProvider, WeWorkRemotelyRssProvider>();
@@ -19,6 +23,7 @@ public static class DependencyInjection
         services.AddScoped<IJobFetchProvider, RemotiveApiProvider>();
         services.AddScoped<IJobFetchProvider, HireWeb3RssProvider>();
         services.AddScoped<IJobFetchProvider, Web3CareerScrapingProvider>();
+        services.AddScoped<IJobFetchProvider>(sp => sp.GetRequiredService<LinkedInGuestApiProvider>());
         services.AddScoped<IJobFetchProviderFactory, JobFetchProviderFactory>();
 
         // Shared executor used by background services and the on-demand "Run" endpoint
