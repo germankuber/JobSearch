@@ -4,6 +4,7 @@ using JobSearch.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.SemanticKernel;
+using Microsoft.SemanticKernel.Connectors.OpenAI;
 
 namespace JobSearch.Api.Services.AI;
 
@@ -38,7 +39,13 @@ public class OpenAiAiCompletionService(
         builder.AddOpenAIChatCompletion(_settings.Model, globalConfig.OpenAiApiKey);
         var kernel = builder.Build();
 
-        var function = kernel.CreateFunctionFromPrompt(prompt);
+        var executionSettings = new OpenAIPromptExecutionSettings
+        {
+            MaxTokens = 8000,
+            Temperature = 0.2
+        };
+
+        var function = kernel.CreateFunctionFromPrompt(prompt, executionSettings);
         var result = await kernel.InvokeAsync(function, cancellationToken: cancellationToken);
 
         var content = result.GetValue<string>() ?? string.Empty;

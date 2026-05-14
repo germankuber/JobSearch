@@ -2,6 +2,7 @@ using JobSearch.Api.Interfaces;
 using JobSearch.Api.Services.AI;
 using JobSearch.Api.Services.JobDescription;
 using JobSearch.Api.Services.TextExtraction;
+using Microsoft.AspNetCore.Mvc;
 
 namespace JobSearch.Api.Features.ResumeAnalysis.Ats;
 
@@ -21,10 +22,10 @@ public static class Endpoint
 
     public static void MapAnalyzeResumeAtsEndpoint(this IEndpointRouteBuilder app) =>
         app.MapPost("/api/resume-analysis/ats", async (
-            IFormFile file,
-            string? jobDescription,
-            string? jobUrl,
-            string? company,
+            [FromForm] IFormFile file,
+            [FromForm] string? jobDescription,
+            [FromForm] string? jobUrl,
+            [FromForm] string? company,
             IResumeTextExtractorService textExtractor,
             IJobDescriptionFetcher jobDescriptionFetcher,
             IAtsAnalysisService atsAnalysis,

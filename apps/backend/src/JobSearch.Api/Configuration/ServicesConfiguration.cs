@@ -14,6 +14,7 @@ using JobSearch.Api.Services.Linkedin.FieldDetectors;
 using JobSearch.Api.Services.Startup;
 using JobSearch.Api.Services.Storage;
 using JobSearch.Api.Services.AI;
+using JobSearch.Api.Services.Documents;
 using JobSearch.Api.Services.JobDescription;
 using JobSearch.Api.Services.LinkedInPublish;
 using JobSearch.Api.Services.SearchFiltering;
@@ -120,6 +121,12 @@ public static class ServicesConfiguration
 
         // Register AI ATS Analysis Service
         services.AddScoped<IAtsAnalysisService, AtsAnalysisService>();
+
+        // Register AI Resume Tailoring Service
+        services.AddScoped<IResumeTailoringService, ResumeTailoringService>();
+
+        // Register Markdown -> DOCX converter
+        services.AddSingleton<IMarkdownToDocxConverter, MarkdownToDocxConverter>();
 
         // Register Job Description URL fetcher (URL -> Markdown via SmartReader + ReverseMarkdown)
         services.AddHttpClient("JobDescriptionFetcher");

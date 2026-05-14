@@ -108,6 +108,8 @@ export interface IJobSearchApiClient {
 
     analyzeResumeAts(jobDescription?: string | null | undefined, jobUrl?: string | null | undefined, company?: string | null | undefined, file?: FileParameter | null | undefined): Promise<AnalyzeResumeAtsResponse>;
 
+    tailorResume(jobDescription?: string | null | undefined, jobUrl?: string | null | undefined, company?: string | null | undefined, file?: FileParameter | null | undefined): Promise<void>;
+
     getGlobalConfiguration(): Promise<GetGlobalConfigurationResponse>;
 
     createGlobalConfiguration(command: CreateGlobalConfigurationCommand): Promise<CreateGlobalConfigurationResponse>;
@@ -2268,6 +2270,56 @@ export class JobSearchApiClient implements IJobSearchApiClient {
             });
         }
         return Promise.resolve<AnalyzeResumeAtsResponse>(null as any);
+    }
+
+    tailorResume(jobDescription?: string | null | undefined, jobUrl?: string | null | undefined, company?: string | null | undefined, file?: FileParameter | null | undefined, signal?: AbortSignal): Promise<void> {
+        let url_ = this.baseUrl + "/api/resume-analysis/tailor?";
+        if (jobDescription !== undefined && jobDescription !== null)
+            url_ += "jobDescription=" + encodeURIComponent("" + jobDescription) + "&";
+        if (jobUrl !== undefined && jobUrl !== null)
+            url_ += "jobUrl=" + encodeURIComponent("" + jobUrl) + "&";
+        if (company !== undefined && company !== null)
+            url_ += "company=" + encodeURIComponent("" + company) + "&";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = new FormData();
+        if (file !== null && file !== undefined)
+            content_.append("file", file.data, file.fileName ? file.fileName : "file");
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            signal,
+            headers: {
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processTailorResume(_response);
+        });
+    }
+
+    protected processTailorResume(response: Response): Promise<void> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            return;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status === 500) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<void>(null as any);
     }
 
     getGlobalConfiguration(signal?: AbortSignal): Promise<GetGlobalConfigurationResponse> {

@@ -8,9 +8,10 @@ import {
   X,
   Link as LinkIcon,
   Type,
+  FileDown,
 } from "lucide-react";
 import { Button } from "@/shared/ui";
-import { apiClient, type AnalyzeResumeAtsResponse } from "@/shared/api";
+import type { AnalyzeResumeAtsResponse } from "@/shared/api";
 import { AtsResultView } from "./AtsResultView";
 
 const ALLOWED_EXTENSIONS = [".pdf", ".docx"];
@@ -45,6 +46,7 @@ export function AtsAnalysisPage() {
   const [jobDescription, setJobDescription] = useState("");
   const [company, setCompany] = useState("");
   const [loading, setLoading] = useState(false);
+  const [tailoring, setTailoring] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<AnalyzeResumeAtsResponse | null>(null);
 
@@ -53,7 +55,8 @@ export function AtsAnalysisPage() {
     jobInputMode === "url"
       ? jobUrl.trim().length > 0 && isValidHttpUrl(jobUrl.trim())
       : jobDescription.trim().length > 0;
-  const canSubmit = isValidFile && hasJobInput && !loading;
+  const canSubmit = isValidFile && hasJobInput && !loading && !tailoring;
+  const canTailor = isValidFile && hasJobInput && !loading && !tailoring;
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const selected = event.target.files?.[0] ?? null;
@@ -85,6 +88,68 @@ export function AtsAnalysisPage() {
     setFile(null);
   };
 
+  const handleTailor = async () => {
+    if (!file || !hasJobInput) {
+      return;
+    }
+
+    setTailoring(true);
+    setError(null);
+
+    try {
+      const formData = new FormData();
+      formData.append("file", file, file.name);
+      if (jobInputMode === "text") {
+        formData.append("jobDescription", jobDescription);
+      } else {
+        formData.append("jobUrl", jobUrl.trim());
+      }
+      if (company.trim().length > 0) {
+        formData.append("company", company.trim());
+      }
+
+      const response = await fetch("/api/resume-analysis/tailor", {
+        method: "POST",
+        body: formData,
+      });
+
+      if (!response.ok) {
+        let message = `Error ${response.status}`;
+        try {
+          const body = await response.json();
+          if (body && typeof body.message === "string") {
+            message = body.message;
+          } else if (body && typeof body.detail === "string") {
+            message = body.detail;
+          }
+        } catch {
+          // ignore
+        }
+        throw new Error(message);
+      }
+
+      const blob = await response.blob();
+      const contentDisposition = response.headers.get("Content-Disposition") ?? "";
+      const filenameMatch = contentDisposition.match(/filename\*?=(?:UTF-8'')?"?([^";]+)"?/i);
+      const filename = filenameMatch
+        ? decodeURIComponent(filenameMatch[1])
+        : `cv-tailored-${new Date().toISOString().slice(0, 10)}.docx`;
+
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    } catch (err: unknown) {
+      setError(getErrorMessage(err));
+    } finally {
+      setTailoring(false);
+    }
+  };
+
   const handleSubmit = async () => {
     if (!file || !hasJobInput) {
       return;
@@ -95,13 +160,39 @@ export function AtsAnalysisPage() {
     setResult(null);
 
     try {
-      const response = await apiClient.analyzeResumeAts(
-        jobInputMode === "text" ? jobDescription : undefined,
-        jobInputMode === "url" ? jobUrl.trim() : undefined,
-        company.trim() || undefined,
-        { data: file, fileName: file.name },
-      );
-      setResult(response);
+      const formData = new FormData();
+      formData.append("file", file, file.name);
+      if (jobInputMode === "text") {
+        formData.append("jobDescription", jobDescription);
+      } else {
+        formData.append("jobUrl", jobUrl.trim());
+      }
+      if (company.trim().length > 0) {
+        formData.append("company", company.trim());
+      }
+
+      const response = await fetch("/api/resume-analysis/ats", {
+        method: "POST",
+        body: formData,
+      });
+
+      if (!response.ok) {
+        let message = `Error ${response.status}`;
+        try {
+          const body = await response.json();
+          if (body && typeof body.message === "string") {
+            message = body.message;
+          } else if (body && typeof body.detail === "string") {
+            message = body.detail;
+          }
+        } catch {
+          // ignore
+        }
+        throw new Error(message);
+      }
+
+      const data: AnalyzeResumeAtsResponse = await response.json();
+      setResult(data);
     } catch (err: unknown) {
       setError(getErrorMessage(err));
     } finally {
@@ -275,7 +366,20 @@ export function AtsAnalysisPage() {
         </div>
       )}
 
-      <div className="flex justify-end">
+      <div className="flex justify-end gap-2">
+        <Button
+          variant="outline"
+          onClick={handleTailor}
+          disabled={!canTailor}
+          title="Reescribe tu CV para alinearlo con la búsqueda y descarga un .docx"
+        >
+          {tailoring ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <FileDown className="h-4 w-4" />
+          )}
+          {tailoring ? "Reescribiendo..." : "Reescribir CV"}
+        </Button>
         <Button onClick={handleSubmit} disabled={!canSubmit}>
           {loading ? (
             <Loader2 className="h-4 w-4 animate-spin" />
