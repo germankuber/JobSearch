@@ -14,6 +14,7 @@ using JobSearch.Api.Services.Linkedin.FieldDetectors;
 using JobSearch.Api.Services.Startup;
 using JobSearch.Api.Services.Storage;
 using JobSearch.Api.Services.AI;
+using JobSearch.Api.Services.JobDescription;
 using JobSearch.Api.Services.LinkedInPublish;
 using JobSearch.Api.Services.SearchFiltering;
 using JobSearch.Api.Services.TextExtraction;
@@ -103,6 +104,26 @@ public static class ServicesConfiguration
 
         // Register AI Text Processing Service
         services.AddScoped<ITextProcessingService, SemanticKernelTextProcessingService>();
+
+        // Register AI Completion Service (provider configurable via AiProvider settings)
+        services.Configure<AiProviderSettings>(configuration.GetSection(AiProviderSettings.SectionName));
+        var aiProviderSettings = configuration.GetSection(AiProviderSettings.SectionName).Get<AiProviderSettings>() ?? new AiProviderSettings();
+        if (aiProviderSettings.Provider == AiProviderType.Ollama)
+        {
+            services.AddHttpClient("Ollama");
+            services.AddScoped<IAiCompletionService, OllamaAiCompletionService>();
+        }
+        else
+        {
+            services.AddScoped<IAiCompletionService, OpenAiAiCompletionService>();
+        }
+
+        // Register AI ATS Analysis Service
+        services.AddScoped<IAtsAnalysisService, AtsAnalysisService>();
+
+        // Register Job Description URL fetcher (URL -> Markdown via SmartReader + ReverseMarkdown)
+        services.AddHttpClient("JobDescriptionFetcher");
+        services.AddScoped<IJobDescriptionFetcher, JobDescriptionFetcher>();
 
         // Register LinkedIn Feed AI Service
         services.AddScoped<ILinkedInFeedAiService, LinkedInFeedAiService>();

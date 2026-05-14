@@ -1,5 +1,5 @@
 import { NavLink, useLocation } from "react-router-dom";
-import { Settings, Home, Briefcase, Lock, Rss, Users, Send } from "lucide-react";
+import { Settings, Home, Briefcase, Lock, Rss, Users, Send, Sparkles } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -27,6 +27,7 @@ const navItems: NavItem[] = [
   { to: "/feeds", icon: Rss, label: "Feeds", requiresResume: true },
   { to: "/linkedin-publish", icon: Send, label: "Publicar", requiresResume: true },
   { to: "/interactions", icon: Users, label: "Interacciones", requiresResume: true },
+  { to: "/ats-analysis", icon: Sparkles, label: "Análisis ATS" },
   { to: "/settings", icon: Settings, label: "Settings" },
 ];
 

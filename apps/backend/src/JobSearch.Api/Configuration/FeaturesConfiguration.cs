@@ -12,6 +12,7 @@ using JobSearch.Api.Features.Processes;
 using JobSearch.Api.Features.Providers;
 using JobSearch.Api.Features.RemoteYeahConfigurations;
 using JobSearch.Api.Features.Resume;
+using JobSearch.Api.Features.ResumeAnalysis;
 using JobSearch.Api.Features.GlobalConfiguration;
 using JobSearch.Api.Features.AppliedJobs;
 using JobSearch.Api.Features.RewriteConfigurations;
@@ -31,6 +32,7 @@ public static class FeaturesConfiguration
            .MapFormQuestionsFeature()
            .MapProcessesFeature()
            .MapResumeFeature()
+           .MapResumeAnalysisFeature()
            .MapGlobalConfigurationFeature()
            .MapAppliedJobsFeature()
            .MapRewriteConfigurationsFeature()

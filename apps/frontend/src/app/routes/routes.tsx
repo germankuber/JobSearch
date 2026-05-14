@@ -28,6 +28,7 @@ import { LinkedInPublishPage } from "@/pages/linkedin-publish";
 import { LinkedInPublishNewPage } from "@/pages/linkedin-publish/new";
 import { LinkedInPublishEditPage } from "@/pages/linkedin-publish/edit";
 import { LinkedInPublishDetailPage } from "@/pages/linkedin-publish/detail";
+import { AtsAnalysisPage } from "@/pages/ats-analysis";
 
 export const router = createBrowserRouter([
   {
@@ -153,6 +154,10 @@ export const router = createBrowserRouter([
       {
         path: "linkedin-publish/:id/edit",
         element: <LinkedInPublishEditPage />,
+      },
+      {
+        path: "ats-analysis",
+        element: <AtsAnalysisPage />,
       },
     ],
   },

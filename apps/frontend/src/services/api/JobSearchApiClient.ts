@@ -106,6 +106,8 @@ export interface IJobSearchApiClient {
 
     deleteResume(): Promise<DeleteResumeResponse>;
 
+    analyzeResumeAts(jobDescription?: string | null | undefined, jobUrl?: string | null | undefined, company?: string | null | undefined, file?: FileParameter | null | undefined): Promise<AnalyzeResumeAtsResponse>;
+
     getGlobalConfiguration(): Promise<GetGlobalConfigurationResponse>;
 
     createGlobalConfiguration(command: CreateGlobalConfigurationCommand): Promise<CreateGlobalConfigurationResponse>;
@@ -2212,6 +2214,60 @@ export class JobSearchApiClient implements IJobSearchApiClient {
             });
         }
         return Promise.resolve<DeleteResumeResponse>(null as any);
+    }
+
+    analyzeResumeAts(jobDescription?: string | null | undefined, jobUrl?: string | null | undefined, company?: string | null | undefined, file?: FileParameter | null | undefined, signal?: AbortSignal): Promise<AnalyzeResumeAtsResponse> {
+        let url_ = this.baseUrl + "/api/resume-analysis/ats?";
+        if (jobDescription !== undefined && jobDescription !== null)
+            url_ += "jobDescription=" + encodeURIComponent("" + jobDescription) + "&";
+        if (jobUrl !== undefined && jobUrl !== null)
+            url_ += "jobUrl=" + encodeURIComponent("" + jobUrl) + "&";
+        if (company !== undefined && company !== null)
+            url_ += "company=" + encodeURIComponent("" + company) + "&";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = new FormData();
+        if (file !== null && file !== undefined)
+            content_.append("file", file.data, file.fileName ? file.fileName : "file");
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            signal,
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processAnalyzeResumeAts(_response);
+        });
+    }
+
+    protected processAnalyzeResumeAts(response: Response): Promise<AnalyzeResumeAtsResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = AnalyzeResumeAtsResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status === 500) {
+            return response.text().then((_responseText) => {
+            return throwException("A server side error occurred.", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<AnalyzeResumeAtsResponse>(null as any);
     }
 
     getGlobalConfiguration(signal?: AbortSignal): Promise<GetGlobalConfigurationResponse> {
@@ -8400,6 +8456,245 @@ export class DeleteResumeResponse implements IDeleteResumeResponse {
 export interface IDeleteResumeResponse {
     deleted?: boolean;
     message?: string;
+}
+
+export class AnalyzeResumeAtsResponse implements IAnalyzeResumeAtsResponse {
+    overallScore?: number;
+    maxScore?: number;
+    verdict?: Verdict;
+    verdictLine?: string;
+    knockoutFails?: AtsKnockoutFail[];
+    criticalGaps?: AtsCriticalGap[];
+    recommendations?: AtsRecommendation[];
+    analyzedAt?: Date;
+
+    constructor(data?: IAnalyzeResumeAtsResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.overallScore = _data["overallScore"];
+            this.maxScore = _data["maxScore"];
+            this.verdict = _data["verdict"];
+            this.verdictLine = _data["verdictLine"];
+            if (Array.isArray(_data["knockoutFails"])) {
+                this.knockoutFails = [] as any;
+                for (let item of _data["knockoutFails"])
+                    this.knockoutFails!.push(AtsKnockoutFail.fromJS(item));
+            }
+            if (Array.isArray(_data["criticalGaps"])) {
+                this.criticalGaps = [] as any;
+                for (let item of _data["criticalGaps"])
+                    this.criticalGaps!.push(AtsCriticalGap.fromJS(item));
+            }
+            if (Array.isArray(_data["recommendations"])) {
+                this.recommendations = [] as any;
+                for (let item of _data["recommendations"])
+                    this.recommendations!.push(AtsRecommendation.fromJS(item));
+            }
+            this.analyzedAt = _data["analyzedAt"] ? new Date(_data["analyzedAt"].toString()) : <any>undefined;
+        }
+    }
+
+    static fromJS(data: any): AnalyzeResumeAtsResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new AnalyzeResumeAtsResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["overallScore"] = this.overallScore;
+        data["maxScore"] = this.maxScore;
+        data["verdict"] = this.verdict;
+        data["verdictLine"] = this.verdictLine;
+        if (Array.isArray(this.knockoutFails)) {
+            data["knockoutFails"] = [];
+            for (let item of this.knockoutFails)
+                data["knockoutFails"].push(item ? item.toJSON() : <any>undefined);
+        }
+        if (Array.isArray(this.criticalGaps)) {
+            data["criticalGaps"] = [];
+            for (let item of this.criticalGaps)
+                data["criticalGaps"].push(item ? item.toJSON() : <any>undefined);
+        }
+        if (Array.isArray(this.recommendations)) {
+            data["recommendations"] = [];
+            for (let item of this.recommendations)
+                data["recommendations"].push(item ? item.toJSON() : <any>undefined);
+        }
+        data["analyzedAt"] = this.analyzedAt ? this.analyzedAt.toISOString() : <any>undefined;
+        return data;
+    }
+}
+
+export interface IAnalyzeResumeAtsResponse {
+    overallScore?: number;
+    maxScore?: number;
+    verdict?: Verdict;
+    verdictLine?: string;
+    knockoutFails?: AtsKnockoutFail[];
+    criticalGaps?: AtsCriticalGap[];
+    recommendations?: AtsRecommendation[];
+    analyzedAt?: Date;
+}
+
+export enum Verdict {
+    Apply = "Apply",
+    ApplyWithCaveats = "ApplyWithCaveats",
+    ApplyViaReferralOnly = "ApplyViaReferralOnly",
+    Skip = "Skip",
+}
+
+export class AtsKnockoutFail implements IAtsKnockoutFail {
+    requirement?: string;
+    severity?: KnockoutSeverity;
+    notes?: string;
+
+    constructor(data?: IAtsKnockoutFail) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.requirement = _data["requirement"];
+            this.severity = _data["severity"];
+            this.notes = _data["notes"];
+        }
+    }
+
+    static fromJS(data: any): AtsKnockoutFail {
+        data = typeof data === 'object' ? data : {};
+        let result = new AtsKnockoutFail();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["requirement"] = this.requirement;
+        data["severity"] = this.severity;
+        data["notes"] = this.notes;
+        return data;
+    }
+}
+
+export interface IAtsKnockoutFail {
+    requirement?: string;
+    severity?: KnockoutSeverity;
+    notes?: string;
+}
+
+export enum KnockoutSeverity {
+    PossiblyNegotiable = "PossiblyNegotiable",
+    LikelyBlocker = "LikelyBlocker",
+    HardBlocker = "HardBlocker",
+}
+
+export class AtsCriticalGap implements IAtsCriticalGap {
+    jobDescriptionWants?: string;
+    cvShows?: string;
+    severity?: GapSeverity;
+
+    constructor(data?: IAtsCriticalGap) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.jobDescriptionWants = _data["jobDescriptionWants"];
+            this.cvShows = _data["cvShows"];
+            this.severity = _data["severity"];
+        }
+    }
+
+    static fromJS(data: any): AtsCriticalGap {
+        data = typeof data === 'object' ? data : {};
+        let result = new AtsCriticalGap();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["jobDescriptionWants"] = this.jobDescriptionWants;
+        data["cvShows"] = this.cvShows;
+        data["severity"] = this.severity;
+        return data;
+    }
+}
+
+export interface IAtsCriticalGap {
+    jobDescriptionWants?: string;
+    cvShows?: string;
+    severity?: GapSeverity;
+}
+
+export enum GapSeverity {
+    Minor = "Minor",
+    Major = "Major",
+    Blocker = "Blocker",
+}
+
+export class AtsRecommendation implements IAtsRecommendation {
+    section?: string;
+    change?: string;
+    estimatedScoreImpact?: number;
+
+    constructor(data?: IAtsRecommendation) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.section = _data["section"];
+            this.change = _data["change"];
+            this.estimatedScoreImpact = _data["estimatedScoreImpact"];
+        }
+    }
+
+    static fromJS(data: any): AtsRecommendation {
+        data = typeof data === 'object' ? data : {};
+        let result = new AtsRecommendation();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["section"] = this.section;
+        data["change"] = this.change;
+        data["estimatedScoreImpact"] = this.estimatedScoreImpact;
+        return data;
+    }
+}
+
+export interface IAtsRecommendation {
+    section?: string;
+    change?: string;
+    estimatedScoreImpact?: number;
 }
 
 export class GetGlobalConfigurationResponse implements IGetGlobalConfigurationResponse {
